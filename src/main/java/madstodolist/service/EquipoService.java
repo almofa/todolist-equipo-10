@@ -135,4 +135,24 @@ public class EquipoService {
         equipoRepository.delete(equipo);
     }
 
+    @Transactional
+    public Equipo transferirLiderazgo(Long equipoId, Long nuevoLiderId, Long usuarioActualId) {
+        Equipo equipo = equipoRepository.findById(equipoId)
+                .orElseThrow(() -> new IllegalArgumentException("El equipo no existe"));
+
+        if (equipo.getLider() == null || !equipo.getLider().getId().equals(usuarioActualId)) {
+            throw new SecurityException("Solo el líder actual puede transferir el liderazgo");
+        }
+
+        Usuario nuevoLider = usuarioRepository.findById(nuevoLiderId)
+                .orElseThrow(() -> new IllegalArgumentException("El usuario no existe"));
+
+        if (!equipo.getUsuarios().contains(nuevoLider)) {
+            throw new IllegalArgumentException("El nuevo líder debe pertenecer al equipo");
+        }
+
+        equipo.setLider(nuevoLider);
+        return equipoRepository.save(equipo);
+    }
+
 }

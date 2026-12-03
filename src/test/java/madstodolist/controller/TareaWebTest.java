@@ -394,4 +394,51 @@ public class TareaWebTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=pendientes&prioridad=ALTA"));
     }
+
+    @Test
+    public void prioridadInvalidaMinusculasContadoresYRedireccionCodificada() throws Exception {
+        // GIVEN: 2 tareas MEDIA pendientes ("Lavar coche", "Renovar DNI") y 1 tarea ALTA pendiente
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaMediaId = ids.get("tareaId");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea urgente", "ALTA");
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        String urlBase = "/usuarios/" + usuarioId + "/tareas";
+
+        // 1. Prioridad desconocida en GET no devuelve 500, hace fallback a TODAS
+        this.mockMvc.perform(get(urlBase).param("prioridad", "urgente"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Lavar coche"),
+                        containsString("Tarea urgente")
+                )));
+
+        // 2. Prioridad en minúsculas (?prioridad=alta) selecciona "ALTA" y ajusta contadores
+        this.mockMvc.perform(get(urlBase).param("prioridad", "alta"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("value=\"ALTA\" selected=\"selected\""),
+                        containsString("Todas (1)"),
+                        containsString("Pendientes (1)"),
+                        containsString("Completadas (0)")
+                )));
+
+        // 3. POST con prioridad inválida en creación y edición devuelve 400 Bad Request
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea manipulada")
+                        .param("prioridad", "URGENTE"))
+                .andExpect(status().isBadRequest());
+
+        this.mockMvc.perform(post("/tareas/" + tareaMediaId + "/editar")
+                        .param("titulo", "Tarea editada manipulada")
+                        .param("prioridad", "URGENTE"))
+                .andExpect(status().isBadRequest());
+
+        // 4. Redirección al completar con caracteres especiales ({x}) codifica sin lanzar 500
+        this.mockMvc.perform(post("/tareas/" + tareaMediaId + "/completar")
+                        .param("estado", "todas&extra=1")
+                        .param("prioridad", "{x}"))
+                .andExpect(status().is3xxRedirection());
+    }
 }

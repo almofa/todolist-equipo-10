@@ -38,7 +38,7 @@ public class TareaController {
 
     private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
-    
+
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (!idUsuario.equals(idUsuarioLogeado))
@@ -101,11 +101,12 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         // Contadores para mostrar en las pestañas de filtrado
-        long numPendientes = tareaService.contarTareasPorEstado(idUsuario, false);
-        long numCompletadas = tareaService.contarTareasPorEstado(idUsuario, true);
+        List<TareaData> tareasMismaPrioridad = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, "todas", prioridadNormalizada);
+        long numCompletadas = tareasMismaPrioridad.stream().filter(TareaData::isCompletada).count();
+        long numPendientes = tareasMismaPrioridad.size() - numCompletadas;
         model.addAttribute("numPendientes", numPendientes);
         model.addAttribute("numCompletadas", numCompletadas);
-        model.addAttribute("numTodas", numPendientes + numCompletadas);
+        model.addAttribute("numTodas", tareasMismaPrioridad.size());
         return "listaTareas";
     }
 

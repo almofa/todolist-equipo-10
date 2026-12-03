@@ -279,10 +279,28 @@ public class TareaController {
         String columnaNorm = (columna == null) ? "" : columna.trim().toUpperCase();
         int nuevoProgreso;
         if ("PENDIENTES".equals(columnaNorm)) {
+            if (tarea.isCompletada() && tarea.getSubtareas() != null) {
+                for (SubtareaData sub : tarea.getSubtareas()) {
+                    if (sub.isCompletada()) {
+                        tareaService.alternarSubtarea(sub.getId());
+                    }
+                }
+            }
             nuevoProgreso = 0;
         } else if ("EN_CURSO".equals(columnaNorm)) {
-            int actual = (tarea.getProgreso() != null) ? tarea.getProgreso() : 0;
-            nuevoProgreso = (actual > 0 && actual < 100) ? actual : 50;
+            if (tarea.isCompletada()) {
+                if (tarea.getSubtareas() != null) {
+                    for (SubtareaData sub : tarea.getSubtareas()) {
+                        if (sub.isCompletada()) {
+                            tareaService.alternarSubtarea(sub.getId());
+                        }
+                    }
+                }
+                nuevoProgreso = 0;
+            } else {
+                int actual = (tarea.getProgreso() != null) ? tarea.getProgreso() : 0;
+                nuevoProgreso = (actual < 100) ? actual : 0;
+            }
         } else if ("HECHAS".equals(columnaNorm)) {
             nuevoProgreso = 100;
         } else {

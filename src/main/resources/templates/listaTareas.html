@@ -75,7 +75,9 @@
                     <span id="puntosEsfuerzoValor" th:text="${puntosEsfuerzoPendientes}">0</span> pts
                 </strong>
             </div>
-            <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+            <a class="btn btn-primary mr-2" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
+            <a class="btn btn-info mr-2" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Ver calendario</a>
+            <a class="btn btn-success" th:href="@{/usuarios/{id}/tareas/estadisticas(id=${usuario.id})}">Ver estadísticas</a>
         </div>
     </div>
 
@@ -217,11 +219,13 @@
     </div>
 
     <div class="mt-3">
+        <a class="btn btn-primary" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">Nueva tarea</a>
+        <a class="btn btn-info" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Ver calendario</a>
+        <a class="btn btn-success" th:href="@{/usuarios/{id}/tareas/estadisticas(id=${usuario.id})}">Ver estadísticas</a>
         <a class="btn btn-link" href="/logout">Salir</a>
     </div>
 </div>
 
-<!-- Fragmento reutilizable de tarjeta Kanban -->
 <!-- Fragmento reutilizable de tarjeta Kanban -->
 <th:block th:if="${false}">
     <div th:fragment="tarjetaKanban(tarea)"
@@ -235,127 +239,128 @@
          draggable="true"
          ondragstart="iniciarArrastre(event)"
          ondragend="finalizarArrastre(event)">
-    <div class="card-body p-2">
-        <!-- Badges superiores -->
-        <div class="d-flex justify-content-between align-items-center flex-wrap mb-1">
-            <div>
-                <span th:if="${tarea.dificultad == 'FACIL'}" class="badge badge-success">Fácil · 1 pt</span>
-                <span th:if="${tarea.dificultad == 'MEDIA' or tarea.dificultad == null}" class="badge badge-warning">Media · 2 pts</span>
-                <span th:if="${tarea.dificultad == 'DIFICIL'}" class="badge badge-danger">Difícil · 3 pts</span>
+        <div class="card-body p-2">
+            <!-- Badges superiores -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap mb-1">
+                <div>
+                    <span th:if="${tarea.dificultad == 'FACIL'}" class="badge badge-success">Fácil · 1 pt</span>
+                    <span th:if="${tarea.dificultad == 'MEDIA' or tarea.dificultad == null}" class="badge badge-warning">Media · 2 pts</span>
+                    <span th:if="${tarea.dificultad == 'DIFICIL'}" class="badge badge-danger">Difícil · 3 pts</span>
 
-                <span th:if="${tarea.prioridad == 'ALTA'}" class="badge badge-outline-danger border border-danger text-danger ml-1">Prioridad Alta</span>
-                <span th:if="${tarea.prioridad == 'MEDIA' or tarea.prioridad == null}" class="badge border border-secondary text-secondary ml-1">Prioridad Media</span>
-                <span th:if="${tarea.prioridad == 'BAJA'}" class="badge border border-info text-info ml-1">Prioridad Baja</span>
-            </div>
-            <small class="text-muted" th:text="'#' + ${tarea.id}"></small>
-        </div>
-
-        <!-- Título -->
-        <h6 class="card-title font-weight-bold mb-2 tarea-titulo"
-            th:text="${tarea.titulo}"
-            th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''"></h6>
-
-        <!-- Barra de progreso -->
-        <div class="progress mb-2" style="height: 14px;">
-            <div class="progress-bar"
-                 th:id="'progress-bar-' + ${tarea.id}"
-                 th:classappend="'bg-' + ${tarea.colorProgreso}"
-                 role="progressbar"
-                 th:style="'width:' + ${tarea.progreso} + '%'"
-                 th:attr="aria-valuenow=${tarea.progreso}"
-                 aria-valuemin="0"
-                 aria-valuemax="100"
-                 th:text="${tarea.progreso + '%'}">
-            </div>
-        </div>
-
-        <!-- Selector de progreso si no tiene subtareas -->
-        <div class="mb-2" th:if="${tarea.subtareas == null or tarea.subtareas.empty}">
-            <form th:action="@{/tareas/{id}/progreso(id=${tarea.id})}" method="post" class="form-inline">
-                <select name="progreso" class="form-control form-control-sm mr-1 py-0" style="height: 26px; font-size: 0.8rem;">
-                    <option value="0" th:selected="${tarea.progreso == 0}">0%</option>
-                    <option value="25" th:selected="${tarea.progreso == 25}">25%</option>
-                    <option value="50" th:selected="${tarea.progreso == 50}">50%</option>
-                    <option value="75" th:selected="${tarea.progreso == 75}">75%</option>
-                    <option value="100" th:selected="${tarea.progreso == 100}">100%</option>
-                </select>
-                <button type="submit" class="btn btn-outline-primary btn-xs">Guardar %</button>
-            </form>
-        </div>
-
-        <!-- Subtareas integradas -->
-        <div class="border-top pt-2 mt-2">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <small class="font-weight-bold text-secondary">
-                    Subtareas
-                    <span th:if="${tarea.subtareas != null and !tarea.subtareas.empty}"
-                          th:text="'(' + ${#lists.size(tarea.subtareas.?[completada])} + '/' + ${tarea.subtareas.size()} + ')'"></span>
-                </small>
+                    <span th:if="${tarea.prioridad == 'ALTA'}" class="badge badge-outline-danger border border-danger text-danger ml-1">Prioridad Alta</span>
+                    <span th:if="${tarea.prioridad == 'MEDIA' or tarea.prioridad == null}" class="badge border border-secondary text-secondary ml-1">Prioridad Media</span>
+                    <span th:if="${tarea.prioridad == 'BAJA'}" class="badge border border-info text-info ml-1">Prioridad Baja</span>
+                </div>
+                <small class="text-muted" th:text="'#' + ${tarea.id}"></small>
             </div>
 
-            <ul class="list-unstyled mb-1" th:if="${tarea.subtareas != null and !tarea.subtareas.empty}">
-                <li class="d-flex justify-content-between align-items-center py-1 border-bottom"
-                    th:each="sub : ${tarea.subtareas}">
-                    <div class="small mr-1">
-                        <span class="badge mr-1"
-                              th:classappend="${sub.completada} ? 'badge-success' : 'badge-secondary'"
-                              th:text="${sub.completada} ? 'Hecha' : 'Pendiente'"></span>
-                        <span th:text="${sub.titulo}"
-                              th:style="${sub.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''"></span>
-                    </div>
-                    <div class="d-flex align-items-center flex-wrap">
-                        <form th:action="@{/subtareas/{id}/editar(id=${sub.id})}" method="post" class="form-inline mr-1">
-                            <input type="text" name="titulo" th:value="${sub.titulo}"
-                                   class="form-control form-control-sm mr-1 py-0"
-                                   style="width: 110px; height: 24px; font-size: 0.75rem;" required />
-                            <button type="submit" class="btn btn-outline-primary btn-xs">Editar</button>
-                        </form>
-                        <form th:action="@{/subtareas/{id}/completar(id=${sub.id})}" method="post" class="mr-1">
-                            <button type="submit"
-                                    th:class="${sub.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"
-                                    th:text="${sub.completada} ? 'Reabrir' : 'Terminar'"></button>
-                        </form>
-                        <form th:action="@{/subtareas/{id}/borrar(id=${sub.id})}" method="post"
-                              onsubmit="return confirm('¿Estás seguro/a de que quieres borrar esta subtarea?');">
-                            <button type="submit" class="btn btn-danger btn-xs">Borrar</button>
-                        </form>
-                    </div>
-                </li>
-            </ul>
+            <!-- Título -->
+            <h6 class="card-title font-weight-bold mb-2 tarea-titulo"
+                th:text="${tarea.titulo}"
+                th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''"></h6>
 
-            <form th:action="@{/tareas/{id}/subtareas(id=${tarea.id})}" method="post" class="form-inline mt-1">
-                <input type="text" name="titulo" class="form-control form-control-sm mr-1 py-0"
-                       style="height: 25px; font-size: 0.8rem; flex: 1;" placeholder="Nueva subtarea..." required />
-                <button type="submit" class="btn btn-outline-success btn-xs">+ Subtarea</button>
-            </form>
-        </div>
-
-        <!-- Acciones rápidas y movimiento Kanban -->
-        <div class="d-flex justify-content-between align-items-center flex-wrap border-top pt-2 mt-2">
-            <div class="btn-group btn-group-sm" role="group" aria-label="Mover columna">
-                <button type="button" class="btn btn-outline-secondary btn-xs"
-                        th:onclick="'moverTarjetaPorBoton(' + ${tarea.id} + ', \'PENDIENTES\')'">Pendiente</button>
-                <button type="button" class="btn btn-outline-primary btn-xs"
-                        th:onclick="'moverTarjetaPorBoton(' + ${tarea.id} + ', \'EN_CURSO\')'">En curso</button>
+            <!-- Barra de progreso -->
+            <div class="progress mb-2" style="height: 14px;">
+                <div class="progress-bar"
+                     th:id="'progress-bar-' + ${tarea.id}"
+                     th:classappend="'bg-' + ${tarea.colorProgreso}"
+                     role="progressbar"
+                     th:style="'width:' + ${tarea.progreso} + '%'"
+                     th:attr="aria-valuenow=${tarea.progreso}"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     th:text="${tarea.progreso + '%'}">
+                </div>
             </div>
 
-            <div>
-                <form th:action="@{/tareas/{id}/completar(id=${tarea.id})}" method="post" style="display:inline;">
-                    <input type="hidden" name="estado" th:value="${estadoSeleccionado}" />
-                    <input type="hidden" name="prioridad" th:value="${prioridadSeleccionada}" />
-                    <input type="hidden" name="dificultad" th:value="${dificultadSeleccionada}" />
-                    <input type="hidden" name="orden" th:value="${ordenSeleccionado}" />
-                    <button type="submit"
-                            th:class="${tarea.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"
-                            th:text="${tarea.completada} ? 'Reabrir' : 'Completar'"></button>
+            <!-- Selector de progreso si no tiene subtareas -->
+            <div class="mb-2" th:if="${tarea.subtareas == null or tarea.subtareas.empty}">
+                <form th:action="@{/tareas/{id}/progreso(id=${tarea.id})}" method="post" class="form-inline">
+                    <select name="progreso" class="form-control form-control-sm mr-1 py-0" style="height: 26px; font-size: 0.8rem;">
+                        <option value="0" th:selected="${tarea.progreso == 0}">0%</option>
+                        <option value="25" th:selected="${tarea.progreso == 25}">25%</option>
+                        <option value="50" th:selected="${tarea.progreso == 50}">50%</option>
+                        <option value="75" th:selected="${tarea.progreso == 75}">75%</option>
+                        <option value="100" th:selected="${tarea.progreso == 100}">100%</option>
+                    </select>
+                    <button type="submit" class="btn btn-outline-primary btn-xs">Guardar %</button>
                 </form>
-                <a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
-                <button class="btn btn-danger btn-xs" style="cursor: pointer;"
-                        th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+            </div>
+
+            <!-- Subtareas integradas -->
+            <div class="border-top pt-2 mt-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <small class="font-weight-bold text-secondary">
+                        Subtareas
+                        <span th:if="${tarea.subtareas != null and !tarea.subtareas.empty}"
+                              th:text="'(' + ${#lists.size(tarea.subtareas.?[completada])} + '/' + ${tarea.subtareas.size()} + ')'"></span>
+                    </small>
+                </div>
+
+                <ul class="list-unstyled mb-1" th:if="${tarea.subtareas != null and !tarea.subtareas.empty}">
+                    <li class="d-flex justify-content-between align-items-center py-1 border-bottom"
+                        th:each="sub : ${tarea.subtareas}">
+                        <div class="small mr-1">
+                            <span class="badge mr-1"
+                                  th:classappend="${sub.completada} ? 'badge-success' : 'badge-secondary'"
+                                  th:text="${sub.completada} ? 'Hecha' : 'Pendiente'"></span>
+                            <span th:text="${sub.titulo}"
+                                  th:style="${sub.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''"></span>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap">
+                            <form th:action="@{/subtareas/{id}/editar(id=${sub.id})}" method="post" class="form-inline mr-1">
+                                <input type="text" name="titulo" th:value="${sub.titulo}"
+                                       class="form-control form-control-sm mr-1 py-0"
+                                       style="width: 110px; height: 24px; font-size: 0.75rem;" required />
+                                <button type="submit" class="btn btn-outline-primary btn-xs">Editar</button>
+                            </form>
+                            <form th:action="@{/subtareas/{id}/completar(id=${sub.id})}" method="post" class="mr-1">
+                                <button type="submit"
+                                        th:class="${sub.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"
+                                        th:text="${sub.completada} ? 'Reabrir' : 'Terminar'"></button>
+                            </form>
+                            <form th:action="@{/subtareas/{id}/borrar(id=${sub.id})}" method="post"
+                                  onsubmit="return confirm('¿Estás seguro/a de que quieres borrar esta subtarea?');">
+                                <button type="submit" class="btn btn-danger btn-xs">Borrar</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+
+                <form th:action="@{/tareas/{id}/subtareas(id=${tarea.id})}" method="post" class="form-inline mt-1">
+                    <input type="text" name="titulo" class="form-control form-control-sm mr-1 py-0"
+                           style="height: 25px; font-size: 0.8rem; flex: 1;" placeholder="Nueva subtarea..." required />
+                    <button type="submit" class="btn btn-outline-success btn-xs">+ Subtarea</button>
+                </form>
+            </div>
+
+            <!-- Acciones rápidas y movimiento Kanban -->
+            <div class="d-flex justify-content-between align-items-center flex-wrap border-top pt-2 mt-2">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Mover columna">
+                    <button type="button" class="btn btn-outline-secondary btn-xs"
+                            th:onclick="'moverTarjetaPorBoton(' + ${tarea.id} + ', \'PENDIENTES\')'">Pendiente</button>
+                    <button type="button" class="btn btn-outline-primary btn-xs"
+                            th:onclick="'moverTarjetaPorBoton(' + ${tarea.id} + ', \'EN_CURSO\')'">En curso</button>
+                </div>
+
+                <div>
+                    <form th:action="@{/tareas/{id}/completar(id=${tarea.id})}" method="post" style="display:inline;">
+                        <input type="hidden" name="estado" th:value="${estadoSeleccionado}" />
+                        <input type="hidden" name="prioridad" th:value="${prioridadSeleccionada}" />
+                        <input type="hidden" name="dificultad" th:value="${dificultadSeleccionada}" />
+                        <input type="hidden" name="orden" th:value="${ordenSeleccionado}" />
+                        <button type="submit"
+                                th:class="${tarea.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"
+                                th:text="${tarea.completada} ? 'Reabrir' : 'Completar'"></button>
+                    </form>
+                    <a class="btn btn-primary btn-xs" th:href="@{/tareas/{id}/editar(id=${tarea.id})}">editar</a>
+                    <button class="btn btn-danger btn-xs" style="cursor: pointer;"
+                            th:onclick="'del(\'/tareas/' + ${tarea.id} + '\')'">borrar</button>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</th:block>
 
 <div th:replace="fragments::javascript"/>
 

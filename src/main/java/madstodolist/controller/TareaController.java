@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -20,13 +21,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import javax.servlet.http.HttpSession;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.format.DateTimeParseException;
+import java.util.*;
 import java.util.stream.Collectors;
 
 @Controller
@@ -391,5 +389,130 @@ public class TareaController {
         Long idUsuario = tareaService.borrarSubtarea(idSubtarea);
         flash.addFlashAttribute("mensaje", "Subtarea eliminada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
+    @GetMapping("/usuarios/{id}/tareas/calendario")
+    public String calendarioTareas(@PathVariable("id") Long idUsuario,
+                                   @RequestParam(value = "mes", required = false) String mesParam,
+                                   Model model) {
+        Long idLogeado = managerUserSession.usuarioLogeado();
+        if (idLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
+        }
+
+        YearMonth mesActual;
+        try {
+            mesActual = (mesParam == null || mesParam.trim().isEmpty())
+                    ? YearMonth.now()
+                    : YearMonth.parse(mesParam.trim());
+        } catch (DateTimeParseException e) {
+            mesActual = YearMonth.now();
+        }
+
+        List<TareaData> tareas = tareaService.allTareasUsuario(idUsuario);
+
+        LocalDate primerDiaMes = mesActual.atDay(1);
+        int desplazamientoLunes = primerDiaMes.getDayOfWeek().getValue() - 1;
+        LocalDate fechaCelda = primerDiaMes.minusDays(desplazamientoLunes);
+
+        List semanas = new ArrayList<>();
+        for (int s = 0; s < 6; s++) {
+            List semana = new ArrayList<>();
+            boolean hayDiaDelMesEnSemana = false;
+            for (int d = 0; d < 7; d++) {
+                LocalDate diaActual = fechaCelda;
+                boolean enMes = diaActual.getMonth().equals(mesActual.getMonth())
+                        && diaActual.getYear() == mesActual.getYear();
+                if (enMes) {
+                    hayDiaDelMesEnSemana = true;
+                }
+
+                List<TareaData> tareasDia = tareas.stream()
+                        .filter(t -> estaEnDia(t, diaActual))
+                        .collect(Collectors.toList());
+
+                Map<String, Object> celda = new HashMap<>();
+                celda.put("fecha", diaActual);
+                celda.put("enMes", enMes);
+                celda.put("tareas", tareasDia);
+                semana.add(celda);
+
+                fechaCelda = fechaCelda.plusDays(1);
+            }
+            if (hayDiaDelMesEnSemana || s < 4) {
+                semanas.add(semana);
+            }
+        }
+
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("mesActual", mesActual);
+        model.addAttribute("mesAnterior", mesActual.minusMonths(1).toString());
+        model.addAttribute("mesSiguiente", mesActual.plusMonths(1).toString());
+        model.addAttribute("semanas", semanas);
+        model.addAttribute("tareas", tareas);
+        return "calendarioTareas";
+    }
+
+    private boolean estaEnDia(TareaData tarea, LocalDate dia) {
+        LocalDate inicio = tarea.getFechaInicio();
+        LocalDate fin = tarea.getFechaFin();
+        if (inicio == null && fin == null) {
+            return false;
+        }
+        if (inicio != null && fin != null) {
+            return !dia.isBefore(inicio) && !dia.isAfter(fin);
+        }
+        if (inicio != null) {
+            return dia.equals(inicio);
+        }
+        return dia.equals(fin);
+    }
+
+    @PostMapping("/tareas/{id}/fechas")
+    public String actualizarFechas(@PathVariable("id") Long idTarea,
+                                   @RequestParam(value = "fechaFin", required = false) String fechaFinStr,
+                                   RedirectAttributes flash) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        try {
+            LocalDate fin = (fechaFinStr == null || fechaFinStr.trim().isEmpty())
+                    ? null : LocalDate.parse(fechaFinStr.trim());
+            tareaService.actualizarFechaFinTarea(idTarea, fin);
+            flash.addFlashAttribute("mensaje", "Fecha prevista de finalización actualizada");
+        } catch (DateTimeParseException e) {
+            flash.addFlashAttribute("error", "Formato de fecha no válido");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas/calendario";
+    }
+
+    @GetMapping("/usuarios/{id}/tareas/estadisticas")
+    public String estadisticasTareas(@PathVariable("id") Long idUsuario, Model model) {
+        Long idLogeado = managerUserSession.usuarioLogeado();
+        if (idLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
+        }
+
+        EstadisticasTareaData estadisticas = tareaService.obtenerEstadisticasUsuario(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("estadisticas", estadisticas);
+        return "estadisticasTareas";
     }
 }

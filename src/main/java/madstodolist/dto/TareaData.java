@@ -1,6 +1,7 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +18,9 @@ public class TareaData implements Serializable {
     private String dificultad;
     private Integer progreso = 0;
     private List<SubtareaData> subtareas = new ArrayList<>();
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+
 
     public Long getId() {
         return id;
@@ -108,6 +112,45 @@ public class TareaData implements Serializable {
     public void setSubtareas(List<SubtareaData> subtareas) {
         this.subtareas = subtareas;
     }
+
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
+    }
+
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
+    }
+
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
+
+    public String getColorCalendario() {
+        String[] fondos = {
+                "#dbeafe", // Azul
+                "#dcfce7", // Verde
+                "#fef3c7", // Amarillo
+                "#fce7f3", // Rosa
+                "#e0e7ff", // Violeta
+                "#ffedd5"  // Naranja
+        };
+        String[] bordes = {
+                "#3b82f6",
+                "#22c55e",
+                "#f59e0b",
+                "#ec4899",
+                "#6366f1",
+                "#f97316"
+        };
+        Long idTarea = this.getId();
+        int idx = (idTarea == null) ? 0 : (int) (Math.abs(idTarea) % fondos.length);
+        return "background-color: " + fondos[idx] + "; border-left: 4px solid " + bordes[idx] + ";";
+    }
+
 
     @Override
     public boolean equals(Object o) {

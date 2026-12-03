@@ -13,7 +13,15 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import madstodolist.service.TareaServiceException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import javax.servlet.http.HttpSession;
 import java.util.List;
 
@@ -29,10 +37,21 @@ public class TareaController {
     @Autowired
     ManagerUserSession managerUserSession;
 
+    private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
+
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (!idUsuario.equals(idUsuarioLogeado))
             throw new UsuarioNoLogeadoException();
+    }
+
+    private String normalizarPrioridad(String prioridad) {
+        if (prioridad == null || prioridad.trim().isEmpty()) {
+            return "TODAS";
+        }
+        String normalizada = prioridad.trim().toUpperCase();
+        return PRIORIDADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
     }
 
     @GetMapping("/usuarios/{id}/tareas/nueva")
@@ -43,6 +62,11 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
+
+        if (tareaData.getPrioridad() == null) {
+            tareaData.setPrioridad("MEDIA");
+        }
+
         model.addAttribute("usuario", usuario);
         return "formNuevaTarea";
     }
@@ -53,8 +77,11 @@ public class TareaController {
                              HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
-
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo());
+        try {
+            tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
+        }catch (TareaServiceException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -62,21 +89,25 @@ public class TareaController {
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value="id") Long idUsuario,
                                 @RequestParam(value="estado", required=false, defaultValue="todas") String estado,
+                                @RequestParam(value="prioridad", required=false, defaultValue="TODAS") String prioridad,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
+        String prioridadNormalizada = normalizarPrioridad(prioridad);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstado(idUsuario, estado);
+        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridadNormalizada);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("estadoSeleccionado", estado);
+        model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         // Contadores para mostrar en las pestañas de filtrado
-        long numPendientes = tareaService.contarTareasPorEstado(idUsuario, false);
-        long numCompletadas = tareaService.contarTareasPorEstado(idUsuario, true);
+        List<TareaData> tareasMismaPrioridad = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, "todas", prioridadNormalizada);
+        long numCompletadas = tareasMismaPrioridad.stream().filter(TareaData::isCompletada).count();
+        long numPendientes = tareasMismaPrioridad.size() - numCompletadas;
         model.addAttribute("numPendientes", numPendientes);
         model.addAttribute("numCompletadas", numCompletadas);
-        model.addAttribute("numTodas", numPendientes + numCompletadas);
+        model.addAttribute("numTodas", tareasMismaPrioridad.size());
         return "listaTareas";
     }
 
@@ -93,6 +124,7 @@ public class TareaController {
 
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
+        tareaData.setPrioridad(tarea.getPrioridad());
         return "formEditarTarea";
     }
 
@@ -108,7 +140,11 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo());
+        try {
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+        } catch (TareaServiceException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }
@@ -132,6 +168,7 @@ public class TareaController {
     @PostMapping("/tareas/{id}/completar")
     public String cambiarEstadoTarea(@PathVariable(value="id") Long idTarea,
                                      @RequestParam(value="estado", required=false, defaultValue="todas") String estado,
+                                     @RequestParam(value="prioridad", required=false, defaultValue="TODAS") String prioridad,
                                      RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -143,7 +180,15 @@ public class TareaController {
 
         tareaService.cambiarEstadoCompletada(idTarea);
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado");
-        return "redirect:/usuarios/" + idUsuario + "/tareas?estado=" + estado;
+
+        String prioridadNormalizada = normalizarPrioridad(prioridad);
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/usuarios/{id}/tareas")
+                .queryParam("estado", estado);
+        if (!"TODAS".equals(prioridadNormalizada)) {
+            uriBuilder.queryParam("prioridad", prioridadNormalizada);
+        }
+        String redirectUrl = uriBuilder.buildAndExpand(idUsuario).encode().toUriString();
+        return "redirect:" + redirectUrl;
     }
 
     @PostMapping("/tareas/{id}/progreso")

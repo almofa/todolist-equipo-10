@@ -119,4 +119,26 @@ public class TareaData implements Serializable {
 
     public List<SubtareaData> getSubtareas() { return subtareas; }
     public void setSubtareas(List<SubtareaData> subtareas) { this.subtareas = subtareas; }
+
+    public String getColorCalendario() {
+        String[] fondos = {
+                "#dbeafe", // Azul
+                "#dcfce7", // Verde
+                "#fef3c7", // Amarillo
+                "#fce7f3", // Rosa
+                "#e0e7ff", // Violeta
+                "#ffedd5"  // Naranja
+        };
+        String[] bordes = {
+                "#3b82f6",
+                "#22c55e",
+                "#f59e0b",
+                "#ec4899",
+                "#6366f1",
+                "#f97316"
+        };
+        Long idTarea = this.getId();
+        int idx = (idTarea == null) ? 0 : (int) (Math.abs(idTarea) % fondos.length);
+        return "background-color: " + fondos[idx] + "; border-left: 4px solid " + bordes[idx] + ";";
+    }
 }

@@ -37,6 +37,18 @@ public class Equipo implements Serializable {
         this.descripcion = descripcion;
     }
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "lider_id")
+    private Usuario lider;
+
+    public Usuario getLider() {
+        return lider;
+    }
+
+    public void setLider(Usuario lider) {
+        this.lider = lider;
+    }
+
     // Getters y Setters previos
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }

@@ -15,7 +15,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import madstodolist.service.TareaServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import javax.servlet.http.HttpSession;
 import java.util.List;
@@ -32,8 +36,9 @@ public class TareaController {
     @Autowired
     ManagerUserSession managerUserSession;
 
-    private static final Set<String> PRIORIDADES_FILTRO_VALIDAS = Set.of("TODAS", "ALTA", "MEDIA", "BAJA");
-
+    private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
+    
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (!idUsuario.equals(idUsuarioLogeado))
@@ -174,10 +179,13 @@ public class TareaController {
         tareaService.cambiarEstadoCompletada(idTarea);
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado");
 
-        String redirectUrl = "/usuarios/" + idUsuario + "/tareas?estado=" + estado;
-        if (prioridad != null && !prioridad.equalsIgnoreCase("TODAS")) {
-            redirectUrl += "&prioridad=" + prioridad;
+        String prioridadNormalizada = normalizarPrioridad(prioridad);
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/usuarios/{id}/tareas")
+                .queryParam("estado", estado);
+        if (!"TODAS".equals(prioridadNormalizada)) {
+            uriBuilder.queryParam("prioridad", prioridadNormalizada);
         }
+        String redirectUrl = uriBuilder.buildAndExpand(idUsuario).encode().toUriString();
         return "redirect:" + redirectUrl;
     }
 }

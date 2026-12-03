@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Subtarea;
@@ -14,6 +15,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -120,6 +123,10 @@ public class TareaService {
         if (dificultadValida != null) {
             tarea.setDificultad(dificultadValida);
         }
+        if (tarea.getFechaInicio() == null) {
+            tarea.setFechaInicio(LocalDate.now());
+        }
+
         tareaRepository.save(tarea);
         return mapearTarea(tarea);
     }
@@ -399,5 +406,62 @@ public class TareaService {
         subtareaRepository.delete(subtarea);
         recalcularProgresoDesdeSubtareas(tarea);
         return idUsuario;
+    }
+
+    @Transactional
+    public TareaData actualizarFechaFinTarea(Long idTarea, LocalDate fechaFin) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        if (tarea.getFechaInicio() == null) {
+            tarea.setFechaInicio(LocalDate.now());
+        }
+        if (fechaFin != null && fechaFin.isBefore(tarea.getFechaInicio())) {
+            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la fecha de creación (" + tarea.getFechaInicio() + ")");
+        }
+        tarea.setFechaFin(fechaFin);
+        tarea = tareaRepository.save(tarea);
+        return mapearTarea(tarea);
+    }
+    @Transactional(readOnly = true)
+    public EstadisticasTareaData obtenerEstadisticasUsuario(Long idUsuario) {
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+
+        long total = tareas.size();
+        long completadas = tareas.stream().filter(TareaData::isCompletada).count();
+        long pendientes = total - completadas;
+
+        int porcentajeCompletadas = (total > 0)
+                ? (int) Math.round((completadas * 100.0) / total)
+                : 0;
+
+        int progresoMedio = (total > 0)
+                ? (int) Math.round(tareas.stream()
+                                   .mapToInt(t -> t.getProgreso() != null ? t.getProgreso() : 0)
+                                   .average()
+                                   .orElse(0.0))
+                : 0;
+
+        long totalSubs = 0;
+        long subsCompletadas = 0;
+        for (TareaData tarea : tareas) {
+            if (tarea.getSubtareas() != null) {
+                totalSubs += tarea.getSubtareas().size();
+                subsCompletadas += tarea.getSubtareas().stream()
+                        .filter(SubtareaData::isCompletada)
+                        .count();
+            }
+        }
+        long subsPendientes = totalSubs - subsCompletadas;
+
+        EstadisticasTareaData stats = new EstadisticasTareaData();
+        stats.setTotalTareas(total);
+        stats.setTareasCompletadas(completadas);
+        stats.setTareasPendientes(pendientes);
+        stats.setPorcentajeCompletadas(porcentajeCompletadas);
+        stats.setProgresoMedio(progresoMedio);
+        stats.setTotalSubtareas(totalSubs);
+        stats.setSubtareasCompletadas(subsCompletadas);
+        stats.setSubtareasPendientes(subsPendientes);
+        return stats;
     }
 }

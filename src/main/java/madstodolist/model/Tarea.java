@@ -3,6 +3,7 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -27,11 +28,18 @@ public class Tarea implements Serializable {
     private String prioridad = "MEDIA";
 
     @NotNull
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'MEDIA'")
     private String dificultad = "MEDIA";
 
     @Column(nullable = false, columnDefinition = "integer default 0")
     private Integer progreso = 0;
+
+    @Column(name = "fecha_inicio")
+    private LocalDate fechaInicio;
+
+    @Column(name = "fecha_fin")
+    private LocalDate fechaFin;
+
 
     @NotNull
     @ManyToOne
@@ -45,6 +53,8 @@ public class Tarea implements Serializable {
 
     public Tarea(Usuario usuario, String titulo) {
         this.titulo = titulo;
+        this.fechaInicio = LocalDate.now();
+
         setUsuario(usuario);
     }
 
@@ -101,6 +111,23 @@ public class Tarea implements Serializable {
             this.progreso = progreso;
         }
     }
+
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
+    }
+
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
+    }
+
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
+
 
     public Usuario getUsuario() {
         return usuario;

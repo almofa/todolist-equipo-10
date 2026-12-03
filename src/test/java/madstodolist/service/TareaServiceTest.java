@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -469,5 +470,38 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
                 usuarioId, "todas", "TODAS", "IMPOSIBLE", "RECIENTES"))
                 .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void testEstadisticasUsuarioSinTareasYConProgresoCoherente() {
+        UsuarioData usuarioVacio = new UsuarioData();
+        usuarioVacio.setEmail("vacio.stats@ua.es");
+        usuarioVacio.setPassword("123");
+        usuarioVacio = usuarioService.registrar(usuarioVacio);
+
+        EstadisticasTareaData statsVacio = tareaService.obtenerEstadisticasUsuario(usuarioVacio.getId());
+        assertThat(statsVacio.getTotalTareas()).isEqualTo(0);
+        assertThat(statsVacio.getTareasCompletadas()).isEqualTo(0);
+        assertThat(statsVacio.getTareasPendientes()).isEqualTo(0);
+        assertThat(statsVacio.getPorcentajeCompletadas()).isEqualTo(0);
+        assertThat(statsVacio.getProgresoMedio()).isEqualTo(0);
+        assertThat(statsVacio.getTotalSubtareas()).isEqualTo(0);
+        assertThat(statsVacio.getSubtareasCompletadas()).isEqualTo(0);
+        assertThat(statsVacio.getSubtareasPendientes()).isEqualTo(0);
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tarea1Id = ids.get("tareaId");
+
+        // tarea1 -> completada (100%), tarea2 -> pendiente (0%) -> completadas 1/2 (50%), progreso medio 50%
+        tareaService.cambiarEstadoCompletada(tarea1Id);
+
+        EstadisticasTareaData stats = tareaService.obtenerEstadisticasUsuario(usuarioId);
+        assertThat(stats.getTotalTareas()).isEqualTo(2);
+        assertThat(stats.getTareasCompletadas()).isEqualTo(1);
+        assertThat(stats.getTareasPendientes()).isEqualTo(1);
+        assertThat(stats.getTareasCompletadas() + stats.getTareasPendientes()).isEqualTo(stats.getTotalTareas());
+        assertThat(stats.getPorcentajeCompletadas()).isEqualTo(50);
+        assertThat(stats.getProgresoMedio()).isEqualTo(50);
     }
 }

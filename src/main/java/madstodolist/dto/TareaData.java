@@ -1,6 +1,8 @@
 package madstodolist.dto;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 public class TareaData implements Serializable {
@@ -14,6 +16,7 @@ public class TareaData implements Serializable {
     private String prioridad;
     private String dificultad;
     private Integer progreso = 0;
+    private List<SubtareaData> subtareas = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -96,6 +99,14 @@ public class TareaData implements Serializable {
             return 1;
         }
         return 2;
+    }
+
+    public List<SubtareaData> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<SubtareaData> subtareas) {
+        this.subtareas = subtareas;
     }
 
     @Override

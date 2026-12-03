@@ -3,6 +3,8 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -35,6 +37,9 @@ public class Tarea implements Serializable {
     @ManyToOne
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
+
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Subtarea> subtareas = new ArrayList<>();
 
     public Tarea() {}
 
@@ -106,6 +111,14 @@ public class Tarea implements Serializable {
             this.usuario = usuario;
             usuario.addTarea(this);
         }
+    }
+
+    public List<Subtarea> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<Subtarea> subtareas) {
+        this.subtareas = subtareas;
     }
 
     @Override

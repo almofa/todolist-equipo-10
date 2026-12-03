@@ -12,7 +12,11 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import madstodolist.service.TareaServiceException;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Set;
 import javax.servlet.http.HttpSession;
 import java.util.List;
 
@@ -28,6 +32,8 @@ public class TareaController {
     @Autowired
     ManagerUserSession managerUserSession;
 
+    private static final Set<String> PRIORIDADES_FILTRO_VALIDAS = Set.of("TODAS", "ALTA", "MEDIA", "BAJA");
+
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
         if (!idUsuario.equals(idUsuarioLogeado))
@@ -38,7 +44,8 @@ public class TareaController {
         if (prioridad == null || prioridad.trim().isEmpty()) {
             return "TODAS";
         }
-        return prioridad.trim().toUpperCase();
+        String normalizada = prioridad.trim().toUpperCase();
+        return PRIORIDADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
     }
 
     @GetMapping("/usuarios/{id}/tareas/nueva")
@@ -64,8 +71,11 @@ public class TareaController {
                              HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
-
-        tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
+        try {
+            tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
+        }catch (TareaServiceException e){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
      }
@@ -123,7 +133,11 @@ public class TareaController {
 
         comprobarUsuarioLogeado(idUsuario);
 
-        tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+        try {
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+        } catch (TareaServiceException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
     }

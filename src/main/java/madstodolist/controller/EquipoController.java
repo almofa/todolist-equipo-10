@@ -67,13 +67,13 @@ public class EquipoController {
     public String crearEquipo(@RequestParam("nombre") String nombre,
                               @RequestParam(value = "descripcion", required = false) String descripcion,
                               RedirectAttributes flash) {
-        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        managerUserSession.comprobarUsuarioLogeado();
 
         try {
             if (descripcion != null) {
-                equipoService.crearEquipo(nombre, descripcion, idUsuario);
+                equipoService.crearEquipo(nombre, descripcion);
             } else {
-                equipoService.crearEquipo(nombre, null, idUsuario);
+                equipoService.crearEquipo(nombre);
             }
             flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
         } catch (EquipoServiceException | EquipoControllerException e) {

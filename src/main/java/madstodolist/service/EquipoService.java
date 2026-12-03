@@ -41,6 +41,24 @@ public class EquipoService {
         return modelMapper.map(equipo, EquipoData.class);
     }
 
+    @Transactional
+    public EquipoData crearEquipo(String nombre, String descripcion, Long idUsuarioCreador) {
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new EquipoServiceException("El nombre del equipo no puede estar vacío");
+        }
+        Equipo equipo = new Equipo(nombre, descripcion);
+
+        if (idUsuarioCreador != null) {
+            Usuario creador = usuarioRepository.findById(idUsuarioCreador)
+                    .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
+            equipo.setLider(creador);
+            equipo.addUsuario(creador);
+        }
+
+        equipoRepository.save(equipo);
+        return modelMapper.map(equipo, EquipoData.class);
+    }
+
     @Transactional(readOnly = true)
     public EquipoData recuperarEquipo(Long id) {
         Equipo equipo = equipoRepository.findById(id)

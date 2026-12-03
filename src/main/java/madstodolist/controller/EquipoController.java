@@ -50,8 +50,11 @@ public class EquipoController {
 
         try {
             EquipoData equipo = equipoService.recuperarEquipo(idEquipo);
+            UsuarioData lider = (equipo.getLiderId() != null) ? usuarioService.findById(equipo.getLiderId()) : null;
+
             model.addAttribute("usuario", usuario);
             model.addAttribute("equipo", equipo);
+            model.addAttribute("lider", lider);
             model.addAttribute("usuarios", equipoService.usuariosEquipo(idEquipo));
             return "detalleEquipo";
         } catch (EquipoServiceException e) {
@@ -68,9 +71,9 @@ public class EquipoController {
 
         try {
             if (descripcion != null) {
-                equipoService.crearEquipo(nombre, descripcion);
+                equipoService.crearEquipo(nombre, descripcion, idUsuario);
             } else {
-                equipoService.crearEquipo(nombre);
+                equipoService.crearEquipo(nombre, null, idUsuario);
             }
             flash.addFlashAttribute("mensaje", "Equipo creado correctamente");
         } catch (EquipoServiceException | EquipoControllerException e) {
@@ -164,12 +167,13 @@ public class EquipoController {
     }
 
     @PostMapping("/equipos/{idEquipo}/transferir-liderazgo")
-    public String transferirLiderazgo(@PathVariable(value = "idEquipo") Long idEquipo,
-                                      @RequestParam(value = "nuevoLiderId") Long nuevoLiderId,
-                                      @RequestParam(value = "usuarioActualId") Long usuarioActualId,
+    public String transferirLiderazgo(@PathVariable("idEquipo") Long idEquipo,
+                                      @RequestParam("nuevoLiderId") Long nuevoLiderId,
                                       RedirectAttributes flash) {
+        Long idUsuarioActual = managerUserSession.comprobarUsuarioLogeado();
+
         try {
-            equipoService.transferirLiderazgo(idEquipo, nuevoLiderId, usuarioActualId);
+            equipoService.transferirLiderazgo(idEquipo, nuevoLiderId, idUsuarioActual);
             flash.addFlashAttribute("mensaje", "Liderazgo transferido correctamente");
         } catch (IllegalArgumentException | SecurityException e) {
             flash.addFlashAttribute("error", e.getMessage());

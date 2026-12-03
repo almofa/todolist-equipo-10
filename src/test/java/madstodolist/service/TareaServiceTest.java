@@ -380,4 +380,101 @@ public class TareaServiceTest {
         assertThat(reabierta.isCompletada()).isFalse();
         assertThat(reabierta.getProgreso()).isEqualTo(0);
     }
+
+    @Test
+    public void testCrearYModificarTareaConDificultad() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaPorDefectoId = ids.get("tareaId");
+
+        // Una tarea creada sin especificar dificultad debe tener "MEDIA"
+        TareaData tareaPorDefecto = tareaService.findById(tareaPorDefectoId);
+        assertThat(tareaPorDefecto.getDificultad()).isEqualTo("MEDIA");
+
+        // Crear tarea con prioridad ALTA y dificultad DIFICIL
+        TareaData tareaDificil = tareaService.nuevaTareaUsuario(usuarioId, "Arquitectura limpia", "ALTA", "DIFICIL");
+        assertThat(tareaDificil.getPrioridad()).isEqualTo("ALTA");
+        assertThat(tareaDificil.getDificultad()).isEqualTo("DIFICIL");
+        assertThat(tareaService.findById(tareaDificil.getId()).getDificultad()).isEqualTo("DIFICIL");
+
+        // Modificar tarea cambiando prioridad a MEDIA y dificultad a FACIL
+        TareaData tareaModificada = tareaService.modificaTarea(tareaDificil.getId(), "Arquitectura v2", "MEDIA", "FACIL");
+        assertThat(tareaModificada.getTitulo()).isEqualTo("Arquitectura v2");
+        assertThat(tareaModificada.getPrioridad()).isEqualTo("MEDIA");
+        assertThat(tareaModificada.getDificultad()).isEqualTo("FACIL");
+        assertThat(tareaService.findById(tareaDificil.getId()).getDificultad()).isEqualTo("FACIL");
+    }
+
+    @Test
+    public void testCrearYModificarTareaConDificultadNoValidaLanzaExcepcion() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+
+        assertThatThrownBy(() -> tareaService.nuevaTareaUsuario(usuarioId, "Tarea rara", "ALTA", "IMPOSIBLE"))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.modificaTarea(tareaId, "Nuevo titulo", "MEDIA", "EXTREMA"))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.modificaTarea(9999L, "Inexistente", "MEDIA", "FACIL"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void testDificultadConEspaciosYMinusculasSeNormaliza() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Tarea normalizada", " baja ", "  facil  ");
+        assertThat(tarea.getPrioridad()).isEqualTo("BAJA");
+        assertThat(tarea.getDificultad()).isEqualTo("FACIL");
+    }
+
+    @Test
+    public void testFiltrarYOrdenarTareasPorEstadoPrioridadYDificultad() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        // addUsuarioTareasBD crea "Lavar coche" (MEDIA, MEDIA) y "Renovar DNI" (MEDIA, MEDIA)
+
+        TareaData tFacilBaja = tareaService.nuevaTareaUsuario(usuarioId, "Tarea facil baja", "BAJA", "FACIL");
+        TareaData tDificilAlta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea dificil alta", "ALTA", "DIFICIL");
+        TareaData tDificilCompletada = tareaService.nuevaTareaUsuario(usuarioId, "Tarea dificil hecha", "ALTA", "DIFICIL");
+        tareaService.cambiarEstadoCompletada(tDificilCompletada.getId());
+
+        // 1. Filtrado combinado: pendientes + ALTA + DIFICIL
+        List<TareaData> pendientesAltaDificil = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "ALTA", "DIFICIL", "RECIENTES");
+        assertThat(pendientesAltaDificil).hasSize(1);
+        assertThat(pendientesAltaDificil.get(0).getId()).isEqualTo(tDificilAlta.getId());
+
+        // 2. Ordenar por DIFICULTAD descendente (DIFICIL -> MEDIA -> FACIL)
+        List<TareaData> ordenDificultad = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "TODAS", "TODAS", "DIFICULTAD");
+        assertThat(ordenDificultad).hasSize(4);
+        assertThat(ordenDificultad.get(0).getDificultad()).isEqualTo("DIFICIL");
+        assertThat(ordenDificultad.get(3).getDificultad()).isEqualTo("FACIL");
+
+        // 3. Ordenar por PRIORIDAD descendente (ALTA -> MEDIA -> BAJA)
+        List<TareaData> ordenPrioridad = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "TODAS", "TODAS", "PRIORIDAD");
+        assertThat(ordenPrioridad).hasSize(4);
+        assertThat(ordenPrioridad.get(0).getPrioridad()).isEqualTo("ALTA");
+        assertThat(ordenPrioridad.get(3).getPrioridad()).isEqualTo("BAJA");
+
+        // 4. Ordenar por RECIENTES (ID descendente)
+        List<TareaData> ordenRecientes = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "TODAS", "TODAS", "RECIENTES");
+        assertThat(ordenRecientes.get(0).getId()).isEqualTo(tDificilAlta.getId());
+    }
+
+    @Test
+    public void testFiltrarConDificultadInvalidaLanzaExcepcion() {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+
+        assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "IMPOSIBLE", "RECIENTES"))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }

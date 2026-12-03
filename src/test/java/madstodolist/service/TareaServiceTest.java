@@ -338,6 +338,11 @@ public class TareaServiceTest {
         assertThat(completada.getProgreso()).isEqualTo(100);
         assertThat(completada.getColorProgreso()).isEqualTo("success");
         assertThat(completada.isCompletada()).isTrue();
+
+        TareaData devueltaAEnCurso = tareaService.actualizarProgreso(tarea.getId(), 50);
+        assertThat(devueltaAEnCurso.getProgreso()).isEqualTo(50);
+        assertThat(devueltaAEnCurso.getColorProgreso()).isEqualTo("info");
+        assertThat(devueltaAEnCurso.isCompletada()).isFalse();
     }
 
     @Test

@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.TareaService;
@@ -211,6 +212,75 @@ public class TareaController {
         } catch (TareaServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
+    @PostMapping("/tareas/{id}/subtareas")
+    public String crearSubtarea(@PathVariable("id") Long idTarea,
+                                @RequestParam("titulo") String titulo,
+                                RedirectAttributes flash) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
+        }
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        try {
+            tareaService.crearSubtarea(idTarea, titulo);
+            flash.addFlashAttribute("mensaje", "Subtarea creada correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/subtareas/{id}/completar")
+    public String alternarSubtarea(@PathVariable("id") Long idSubtarea,
+                                   RedirectAttributes flash) {
+        SubtareaData subtarea = tareaService.findSubtareaById(idSubtarea);
+        if (subtarea == null) {
+            throw new TareaNotFoundException();
+        }
+        TareaData tarea = tareaService.findById(subtarea.getTareaId());
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        tareaService.alternarSubtarea(idSubtarea);
+        flash.addFlashAttribute("mensaje", "Estado de la subtarea actualizado");
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/subtareas/{id}/editar")
+    public String editarSubtarea(@PathVariable("id") Long idSubtarea,
+                                 @RequestParam("titulo") String titulo,
+                                 RedirectAttributes flash) {
+        SubtareaData subtarea = tareaService.findSubtareaById(idSubtarea);
+        if (subtarea == null) {
+            throw new TareaNotFoundException();
+        }
+        TareaData tarea = tareaService.findById(subtarea.getTareaId());
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        try {
+            tareaService.modificarSubtarea(idSubtarea, titulo);
+            flash.addFlashAttribute("mensaje", "Subtarea modificada correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas";
+    }
+
+    @PostMapping("/subtareas/{id}/borrar")
+    public String borrarSubtarea(@PathVariable("id") Long idSubtarea,
+                                 RedirectAttributes flash) {
+        SubtareaData subtarea = tareaService.findSubtareaById(idSubtarea);
+        if (subtarea == null) {
+            throw new TareaNotFoundException();
+        }
+        TareaData tarea = tareaService.findById(subtarea.getTareaId());
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        Long idUsuario = tareaService.borrarSubtarea(idSubtarea);
+        flash.addFlashAttribute("mensaje", "Subtarea eliminada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }

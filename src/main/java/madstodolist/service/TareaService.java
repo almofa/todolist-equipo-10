@@ -1,6 +1,9 @@
 package madstodolist.service;
 
+import madstodolist.dto.SubtareaData;
+import madstodolist.model.Subtarea;
 import madstodolist.model.Tarea;
+import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.model.Usuario;
 import madstodolist.repository.UsuarioRepository;
@@ -30,6 +33,8 @@ public class TareaService {
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
+    private SubtareaRepository subtareaRepository;
+    @Autowired
     private ModelMapper modelMapper;
 
     private static final Set<String> PRIORIDADES_VALIDAS =
@@ -46,6 +51,17 @@ public class TareaService {
         return normalizada;
     }
 
+    private TareaData mapearTarea(Tarea tarea) {
+        TareaData dto = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getId() != null) {
+            List<SubtareaData> subs = subtareaRepository.findByTareaIdOrderByIdAsc(tarea.getId())
+                    .stream()
+                    .map(s -> modelMapper.map(s, SubtareaData.class))
+                    .collect(Collectors.toList());
+            dto.setSubtareas(subs);
+        }
+        return dto;
+    }
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -65,7 +81,7 @@ public class TareaService {
             tarea.setPrioridad(prioridadValida);
         }
         tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional(readOnly = true)
@@ -75,11 +91,9 @@ public class TareaService {
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
-        // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
         Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
         return tareas;
     }
@@ -110,7 +124,7 @@ public class TareaService {
         }
 
         return tareas.stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
     }
 
@@ -119,7 +133,7 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -140,7 +154,7 @@ public class TareaService {
             tarea.setPrioridad(prioridadValida);
         }
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -184,7 +198,7 @@ public class TareaService {
         }
         return tareaRepository.findByUsuarioIdAndCompletadaOrderByIdAsc(idUsuario, completada)
                 .stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
     }
 
@@ -210,7 +224,7 @@ public class TareaService {
         }
 
         tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -228,6 +242,86 @@ public class TareaService {
             tarea.setProgreso(0);
         }
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
+    }
+
+    private void recalcularProgresoDesdeSubtareas(Tarea tarea) {
+        List<Subtarea> subs = subtareaRepository.findByTareaIdOrderByIdAsc(tarea.getId());
+        if (subs.isEmpty()) {
+            return;
+        }
+        long completadas = subs.stream().filter(Subtarea::isCompletada).count();
+        int porcentaje = (int) ((completadas * 100L) / subs.size());
+        tarea.setProgreso(porcentaje);
+        tarea.setCompletada(porcentaje == 100);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public SubtareaData findSubtareaById(Long idSubtarea) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea).orElse(null);
+        if (subtarea == null) return null;
+        return modelMapper.map(subtarea, SubtareaData.class);
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubtareaData> subtareasDeTarea(Long idTarea) {
+        if (!tareaRepository.existsById(idTarea)) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        return subtareaRepository.findByTareaIdOrderByIdAsc(idTarea).stream()
+                .map(s -> modelMapper.map(s, SubtareaData.class))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public SubtareaData crearSubtarea(Long idTarea, String titulo) {
+        if (titulo == null || titulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la subtarea no puede estar vacío");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+
+        Subtarea subtarea = new Subtarea(tarea, titulo.trim());
+        subtarea = subtareaRepository.save(subtarea);
+        recalcularProgresoDesdeSubtareas(tarea);
+        return modelMapper.map(subtarea, SubtareaData.class);
+    }
+
+    @Transactional
+    public SubtareaData modificarSubtarea(Long idSubtarea, String nuevoTitulo) {
+        if (nuevoTitulo == null || nuevoTitulo.trim().isEmpty()) {
+            throw new TareaServiceException("El título de la subtarea no puede estar vacío");
+        }
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new TareaServiceException("No existe subtarea con id " + idSubtarea));
+
+        subtarea.setTitulo(nuevoTitulo.trim());
+        subtarea = subtareaRepository.save(subtarea);
+        return modelMapper.map(subtarea, SubtareaData.class);
+    }
+
+    @Transactional
+    public SubtareaData alternarSubtarea(Long idSubtarea) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new TareaServiceException("No existe subtarea con id " + idSubtarea));
+
+        subtarea.setCompletada(!subtarea.isCompletada());
+        subtarea = subtareaRepository.save(subtarea);
+        recalcularProgresoDesdeSubtareas(subtarea.getTarea());
+        return modelMapper.map(subtarea, SubtareaData.class);
+    }
+
+    @Transactional
+    public Long borrarSubtarea(Long idSubtarea) {
+        Subtarea subtarea = subtareaRepository.findById(idSubtarea)
+                .orElseThrow(() -> new TareaServiceException("No existe subtarea con id " + idSubtarea));
+
+        Tarea tarea = subtarea.getTarea();
+        Long idUsuario = tarea.getUsuario().getId();
+        tarea.getSubtareas().remove(subtarea);
+        subtareaRepository.delete(subtarea);
+        recalcularProgresoDesdeSubtareas(tarea);
+        return idUsuario;
     }
 }

@@ -20,6 +20,9 @@ public class Tarea implements Serializable {
     @NotNull
     @Column(nullable = false)
     private String prioridad = "MEDIA";
+    @NotNull
+    @Column(nullable = false)
+    private String dificultad = "MEDIA";
 
     @NotNull
     // Relación muchos-a-uno entre tareas y usuario
@@ -71,6 +74,14 @@ public class Tarea implements Serializable {
 
     public void setPrioridad(String prioridad) {
         this.prioridad = prioridad;
+    }
+
+    public String getDificultad() {
+        return dificultad;
+    }
+
+    public void setDificultad(String dificultad) {
+        this.dificultad = dificultad;
     }
 
     // Getters y setters de la relación muchos-a-uno con Usuario

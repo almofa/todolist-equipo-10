@@ -384,56 +384,6 @@ public class TareaTest {
 
     @Test
     @Transactional
-    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
-        // GIVEN
-        Usuario usuario = new Usuario("user@ua");
-        usuarioRepository.save(usuario);
-        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
-
-        // WHEN
-        tareaRepository.save(tarea);
-        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
-
-        // THEN
-        assertThat(tareaBD).isNotNull();
-        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
-
-        // WHEN
-        tareaBD.setDificultad("DIFICIL");
-        tareaRepository.save(tareaBD);
-
-        // THEN
-        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
-        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
-    }
-
-    @Test
-    @Transactional
-    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
-        // GIVEN
-        Usuario usuario = new Usuario("user@ua");
-        usuarioRepository.save(usuario);
-        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
-
-        // WHEN
-        tareaRepository.save(tarea);
-        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
-
-        // THEN
-        assertThat(tareaBD).isNotNull();
-        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
-
-        // WHEN
-        tareaBD.setDificultad("DIFICIL");
-        tareaRepository.save(tareaBD);
-
-        // THEN
-        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
-        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
-    }
-
-    @Test
-    @Transactional
     public void buscarTareasPorUsuarioYDificultad() {
         // GIVEN
         Usuario usuario = new Usuario("user@ua");

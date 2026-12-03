@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.modelmapper.ModelMapper;
 
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
 import java.util.Arrays;
@@ -323,5 +324,39 @@ public class TareaService {
         subtareaRepository.delete(subtarea);
         recalcularProgresoDesdeSubtareas(tarea);
         return idUsuario;
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String prioridad,
+                                       LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
+            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la de inicio");
+        }
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
+        }
+        String prioridadValida = normalizarYValidarPrioridad(prioridad);
+        Tarea tarea = new Tarea(usuario, tituloTarea);
+        if (prioridadValida != null) {
+            tarea.setPrioridad(prioridadValida);
+        }
+        tarea.setFechaInicio(fechaInicio);
+        tarea.setFechaFin(fechaFin);
+        tareaRepository.save(tarea);
+        return mapearTarea(tarea);
+    }
+
+    @Transactional
+    public TareaData actualizarFechasTarea(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
+            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la de inicio");
+        }
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
+        tarea.setFechaInicio(fechaInicio);
+        tarea.setFechaFin(fechaFin);
+        tarea = tareaRepository.save(tarea);
+        return mapearTarea(tarea);
     }
 }

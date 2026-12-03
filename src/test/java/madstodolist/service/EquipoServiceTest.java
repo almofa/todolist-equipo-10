@@ -307,57 +307,118 @@ public class EquipoServiceTest {
 
     @Test
     public void transferirLiderazgoCambiaElLiderSiLoSolicitaElLiderActual() {
-        Usuario lider = new Usuario("lider@test.com");
-        lider.setId(1L);
+        UsuarioData liderData = new UsuarioData();
+        liderData.setEmail("lider@test.com");
+        liderData.setPassword("123");
+        liderData = usuarioService.registrar(liderData);
 
-        Usuario miembro = new Usuario("miembro@test.com");
-        miembro.setId(2L);
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro@test.com");
+        miembroData.setPassword("123");
+        miembroData = usuarioService.registrar(miembroData);
 
-        Equipo equipo = new Equipo("Equipo A");
-        equipo.setId(10L);
-        equipo.setLider(lider);
-        equipo.addUsuario(lider);
-        equipo.addUsuario(miembro);
+        EquipoData equipoData = equipoService.crearEquipo("Equipo A");
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), liderData.getId());
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), miembroData.getId());
+        equipoService.asignarLiderInicial(equipoData.getId(), liderData.getId());
 
-        Equipo actualizado = equipoService.transferirLiderazgo(equipo.getId(), miembro.getId(), lider.getId());
+        Equipo actualizado = equipoService.transferirLiderazgo(
+                equipoData.getId(), miembroData.getId(), liderData.getId()
+        );
 
-        assertEquals(miembro.getId(), actualizado.getLider().getId());
+        assertEquals(miembroData.getId(), actualizado.getLider().getId());
     }
 
     @Test
     public void transferirLiderazgoFallaSiNoLoSolicitaElLiderActual() {
-        Usuario lider = new Usuario("lider@test.com");
-        lider.setId(1L);
+        UsuarioData liderData = new UsuarioData();
+        liderData.setEmail("lider2@test.com");
+        liderData.setPassword("123");
+        liderData = usuarioService.registrar(liderData);
 
-        Usuario otro = new Usuario("otro@test.com");
-        otro.setId(2L);
+        UsuarioData otroData = new UsuarioData();
+        otroData.setEmail("otro2@test.com");
+        otroData.setPassword("123");
+        otroData = usuarioService.registrar(otroData);
 
-        Equipo equipo = new Equipo("Equipo B");
-        equipo.setId(10L);
-        equipo.setLider(lider);
-        equipo.addUsuario(lider);
-        equipo.addUsuario(otro);
+        EquipoData equipoData = equipoService.crearEquipo("Equipo B");
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), liderData.getId());
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), otroData.getId());
+        equipoService.asignarLiderInicial(equipoData.getId(), liderData.getId());
+
+        Long equipoId = equipoData.getId();
+        Long otroId = otroData.getId();
 
         assertThrows(SecurityException.class, () ->
-                equipoService.transferirLiderazgo(equipo.getId(), otro.getId(), otro.getId())
+                equipoService.transferirLiderazgo(equipoId, otroId, otroId)
         );
     }
 
     @Test
     public void transferirLiderazgoFallaSiElNuevoLiderNoPerteneceAlEquipo() {
-        Usuario lider = new Usuario("lider@test.com");
-        lider.setId(1L);
+        UsuarioData liderData = new UsuarioData();
+        liderData.setEmail("lider3@test.com");
+        liderData.setPassword("123");
+        liderData = usuarioService.registrar(liderData);
 
-        Usuario externo = new Usuario("externo@test.com");
-        externo.setId(3L);
+        UsuarioData externoData = new UsuarioData();
+        externoData.setEmail("externo3@test.com");
+        externoData.setPassword("123");
+        externoData = usuarioService.registrar(externoData);
 
-        Equipo equipo = new Equipo("Equipo C");
-        equipo.setId(10L);
-        equipo.setLider(lider);
-        equipo.addUsuario(lider);
+        EquipoData equipoData = equipoService.crearEquipo("Equipo C");
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), liderData.getId());
+        equipoService.asignarLiderInicial(equipoData.getId(), liderData.getId());
+
+        Long equipoId = equipoData.getId();
+        Long externoId = externoData.getId();
+        Long liderId = liderData.getId();
 
         assertThrows(IllegalArgumentException.class, () ->
-                equipoService.transferirLiderazgo(equipo.getId(), externo.getId(), lider.getId())
+                equipoService.transferirLiderazgo(equipoId, externoId, liderId)
         );
+    }
+
+    @Test
+    public void transferirLiderazgoFallaSiEsElMismoLider() {
+        UsuarioData liderData = new UsuarioData();
+        liderData.setEmail("lider4@test.com");
+        liderData.setPassword("123");
+        liderData = usuarioService.registrar(liderData);
+
+        EquipoData equipoData = equipoService.crearEquipo("Equipo D");
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), liderData.getId());
+        equipoService.asignarLiderInicial(equipoData.getId(), liderData.getId());
+
+        Long equipoId = equipoData.getId();
+        Long liderId = liderData.getId();
+
+        assertThrows(IllegalArgumentException.class, () ->
+                equipoService.transferirLiderazgo(equipoId, liderId, liderId)
+        );
+    }
+
+    @Test
+    public void alSalirElLiderSeReasignaOtroMiembroSiExiste() {
+        UsuarioData liderData = new UsuarioData();
+        liderData.setEmail("lider5@test.com");
+        liderData.setPassword("123");
+        liderData = usuarioService.registrar(liderData);
+
+        UsuarioData miembroData = new UsuarioData();
+        miembroData.setEmail("miembro5@test.com");
+        miembroData.setPassword("123");
+        miembroData = usuarioService.registrar(miembroData);
+
+        EquipoData equipoData = equipoService.crearEquipo("Equipo E");
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), liderData.getId());
+        equipoService.añadirUsuarioAEquipo(equipoData.getId(), miembroData.getId());
+        equipoService.asignarLiderInicial(equipoData.getId(), liderData.getId());
+
+        equipoService.eliminarUsuarioDeEquipo(equipoData.getId(), liderData.getId());
+
+        EquipoData actualizado = equipoService.recuperarEquipo(equipoData.getId());
+        assertThat(actualizado.getLiderId()).isNotNull();
+        assertThat(actualizado.getLiderId()).isEqualTo(miembroData.getId());
     }
 }

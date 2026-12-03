@@ -42,18 +42,36 @@
                       th:text="${'ID #' + equipo.liderId}"></span>
             </p>
 
-            <form th:if="${usuario != null and equipo != null and equipo.liderId != null and equipo.liderId == usuario.id}"
-                  th:action="@{/equipos/{id}/transferir-liderazgo(id=${equipo.id})}"
+            <!-- Asignar líder cuando el equipo no tiene líder y el usuario pertenece al equipo -->
+            <form th:if="${equipo != null and equipo.liderId == null and usuario != null and usuarios != null and #lists.contains(usuarios, usuario)}"
+                  th:action="@{/equipos/{id}/asignar-lider(id=${equipo.id})}"
                   method="post"
-                  class="d-flex align-items-center gap-2 flex-wrap">
-                <select name="nuevoLiderId" class="form-select w-auto">
-                    <option th:each="miembro : ${usuarios}"
-                            th:value="${miembro.id}"
-                            th:text="${miembro.email}">
-                    </option>
-                </select>
-                <button type="submit" class="btn btn-warning btn-sm">Transferir liderazgo</button>
+                  class="d-inline">
+                <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
+                <button type="submit" class="btn btn-primary btn-sm">Asignarme como líder</button>
             </form>
+
+            <!-- Transferir liderazgo si el usuario actual es el líder y hay otros miembros -->
+            <div th:if="${usuario != null and equipo != null and equipo.liderId != null and equipo.liderId == usuario.id}">
+                <form th:if="${usuarios != null and !#lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                      th:action="@{/equipos/{id}/transferir-liderazgo(id=${equipo.id})}"
+                      method="post"
+                      class="d-flex align-items-center gap-2 flex-wrap">
+                    <select name="nuevoLiderId" class="form-select w-auto">
+                        <option th:each="miembro : ${usuarios}"
+                                th:if="${miembro.id != equipo.liderId}"
+                                th:value="${miembro.id}"
+                                th:text="${miembro.email}">
+                        </option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm">Transferir liderazgo</button>
+                </form>
+
+                <small th:if="${usuarios == null or #lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                       class="text-muted">
+                    No hay otros miembros en el equipo a los que transferir el liderazgo.
+                </small>
+            </div>
         </div>
     </div>
 

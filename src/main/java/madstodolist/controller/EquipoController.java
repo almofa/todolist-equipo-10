@@ -168,14 +168,35 @@ public class EquipoController {
 
     @PostMapping("/equipos/{idEquipo}/transferir-liderazgo")
     public String transferirLiderazgo(@PathVariable("idEquipo") Long idEquipo,
-                                      @RequestParam("nuevoLiderId") Long nuevoLiderId,
+                                      @RequestParam(value = "nuevoLiderId", required = false) Long nuevoLiderId,
                                       RedirectAttributes flash) {
         Long idUsuarioActual = managerUserSession.comprobarUsuarioLogeado();
+
+        if (nuevoLiderId == null) {
+            flash.addFlashAttribute("error", "Debes seleccionar un miembro para transferir el liderazgo");
+            return "redirect:/equipos/" + idEquipo;
+        }
 
         try {
             equipoService.transferirLiderazgo(idEquipo, nuevoLiderId, idUsuarioActual);
             flash.addFlashAttribute("mensaje", "Liderazgo transferido correctamente");
         } catch (IllegalArgumentException | SecurityException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/asignar-lider")
+    public String asignarLider(@PathVariable("idEquipo") Long idEquipo,
+                               @RequestParam(value = "usuarioId", required = false) Long usuarioId,
+                               RedirectAttributes flash) {
+        Long idUsuarioSolicitante = managerUserSession.comprobarUsuarioLogeado();
+        Long idObjetivo = (usuarioId != null) ? usuarioId : idUsuarioSolicitante;
+
+        try {
+            equipoService.asignarLiderInicial(idEquipo, idObjetivo);
+            flash.addFlashAttribute("mensaje", "Líder asignado correctamente");
+        } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos/" + idEquipo;

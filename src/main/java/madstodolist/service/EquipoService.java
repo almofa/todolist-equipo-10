@@ -104,7 +104,35 @@ public class EquipoService {
             throw new EquipoServiceException("El usuario no pertenece al equipo");
         }
 
+        boolean eraLider = equipo.getLider() != null && equipo.getLider().getId().equals(idUsuario);
+
         equipo.removeUsuario(usuario);
+
+        if (eraLider) {
+            Usuario siguienteLider = equipo.getUsuarios().stream().findFirst().orElse(null);
+            equipo.setLider(siguienteLider);
+            equipoRepository.save(equipo);
+        }
+    }
+
+    @Transactional
+    public void asignarLiderInicial(Long idEquipo, Long idNuevoLider) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+
+        if (equipo.getLider() != null) {
+            throw new EquipoServiceException("El equipo ya tiene un líder asignado; usa transferir liderazgo");
+        }
+
+        Usuario nuevoLider = usuarioRepository.findById(idNuevoLider)
+                .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
+
+        if (!equipo.getUsuarios().contains(nuevoLider)) {
+            throw new EquipoServiceException("El usuario debe pertenecer al equipo para ser líder");
+        }
+
+        equipo.setLider(nuevoLider);
+        equipoRepository.save(equipo);
     }
 
     @Transactional(readOnly = true)
@@ -160,6 +188,10 @@ public class EquipoService {
 
         if (equipo.getLider() == null || !equipo.getLider().getId().equals(usuarioActualId)) {
             throw new SecurityException("Solo el líder actual puede transferir el liderazgo");
+        }
+
+        if (equipo.getLider().getId().equals(nuevoLiderId)) {
+            throw new IllegalArgumentException("Ya eres el líder actual del equipo");
         }
 
         Usuario nuevoLider = usuarioRepository.findById(nuevoLiderId)

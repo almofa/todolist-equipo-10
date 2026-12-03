@@ -2,6 +2,8 @@ package madstodolist.dto;
 
 import javax.persistence.Column;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Data Transfer Object para la clase Tarea
@@ -102,4 +104,9 @@ public class TareaData implements Serializable {
     public int hashCode() {
         return Objects.hash(id);
     }
+
+    private List<SubtareaData> subtareas = new ArrayList<>();
+
+    public List<SubtareaData> getSubtareas() { return subtareas; }
+    public void setSubtareas(List<SubtareaData> subtareas) { this.subtareas = subtareas; }
 }

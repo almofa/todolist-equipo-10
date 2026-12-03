@@ -2,6 +2,7 @@ package madstodolist.dto;
 
 import javax.persistence.Column;
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -99,6 +100,15 @@ public class TareaData implements Serializable {
         TareaData tareaData = (TareaData) o;
         return Objects.equals(id, tareaData.id);
     }
+
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
+
+    public LocalDate getFechaInicio() { return fechaInicio; }
+    public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
+
+    public LocalDate getFechaFin() { return fechaFin; }
+    public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
 
     @Override
     public int hashCode() {

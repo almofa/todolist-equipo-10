@@ -33,6 +33,8 @@ public class TareaService {
     @Autowired
     private TareaRepository tareaRepository;
     @Autowired
+    private SubtareaRepository subtareaRepository;
+    @Autowired
     private ModelMapper modelMapper;
 
     private static final Set<String> PRIORIDADES_VALIDAS =
@@ -49,6 +51,17 @@ public class TareaService {
         return normalizada;
     }
 
+    private TareaData mapearTarea(Tarea tarea) {
+        TareaData dto = modelMapper.map(tarea, TareaData.class);
+        if (tarea.getId() != null) {
+            List<SubtareaData> subs = subtareaRepository.findByTareaIdOrderByIdAsc(tarea.getId())
+                    .stream()
+                    .map(s -> modelMapper.map(s, SubtareaData.class))
+                    .collect(Collectors.toList());
+            dto.setSubtareas(subs);
+        }
+        return dto;
+    }
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
@@ -68,7 +81,7 @@ public class TareaService {
             tarea.setPrioridad(prioridadValida);
         }
         tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional(readOnly = true)
@@ -78,11 +91,9 @@ public class TareaService {
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
-        // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
         List<TareaData> tareas = usuario.getTareas().stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
         Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
         return tareas;
     }
@@ -113,7 +124,7 @@ public class TareaService {
         }
 
         return tareas.stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
     }
 
@@ -122,7 +133,7 @@ public class TareaService {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
         if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -143,7 +154,7 @@ public class TareaService {
             tarea.setPrioridad(prioridadValida);
         }
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -187,7 +198,7 @@ public class TareaService {
         }
         return tareaRepository.findByUsuarioIdAndCompletadaOrderByIdAsc(idUsuario, completada)
                 .stream()
-                .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .map(this::mapearTarea)
                 .collect(Collectors.toList());
     }
 
@@ -213,7 +224,7 @@ public class TareaService {
         }
 
         tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
 
     @Transactional
@@ -231,11 +242,8 @@ public class TareaService {
             tarea.setProgreso(0);
         }
         tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
+        return mapearTarea(tarea);
     }
-
-    @Autowired
-    private SubtareaRepository subtareaRepository;
 
     private void recalcularProgresoDesdeSubtareas(Tarea tarea) {
         List<Subtarea> subs = subtareaRepository.findByTareaIdOrderByIdAsc(tarea.getId());

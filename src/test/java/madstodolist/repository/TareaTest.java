@@ -356,4 +356,113 @@ public class TareaTest {
         assertThat(altasPendientes).hasSize(1);
         assertThat(altasPendientes.get(0).getTitulo()).isEqualTo("Tarea urgente");
     }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
+
+        // WHEN
+        tareaRepository.save(tarea);
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
+
+        // WHEN
+        tareaBD.setDificultad("DIFICIL");
+        tareaRepository.save(tareaBD);
+
+        // THEN
+        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
+    }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
+
+        // WHEN
+        tareaRepository.save(tarea);
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
+
+        // WHEN
+        tareaBD.setDificultad("DIFICIL");
+        tareaRepository.save(tareaBD);
+
+        // THEN
+        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
+    }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
+
+        // WHEN
+        tareaRepository.save(tarea);
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
+
+        // WHEN
+        tareaBD.setDificultad("DIFICIL");
+        tareaRepository.save(tareaBD);
+
+        // THEN
+        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
+    }
+
+    @Test
+    @Transactional
+    public void buscarTareasPorUsuarioYDificultad() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tareaDificil = new Tarea(usuario, "Tarea compleja");
+        tareaDificil.setDificultad("DIFICIL");
+
+        Tarea tareaMedia = new Tarea(usuario, "Tarea estandar");
+        // Por defecto es MEDIA
+
+        Tarea tareaDificilCompletada = new Tarea(usuario, "Tarea compleja hecha");
+        tareaDificilCompletada.setDificultad("DIFICIL");
+        tareaDificilCompletada.setCompletada(true);
+
+        tareaRepository.save(tareaDificil);
+        tareaRepository.save(tareaMedia);
+        tareaRepository.save(tareaDificilCompletada);
+
+        // WHEN
+        java.util.List<Tarea> dificiles = tareaRepository.findByUsuarioIdAndDificultadOrderByIdAsc(usuario.getId(), "DIFICIL");
+        java.util.List<Tarea> dificilesPendientes = tareaRepository.findByUsuarioIdAndCompletadaAndDificultadOrderByIdAsc(usuario.getId(), false, "DIFICIL");
+
+        // THEN
+        assertThat(dificiles).hasSize(2);
+        assertThat(dificiles).extracting(Tarea::getTitulo).containsExactly("Tarea compleja", "Tarea compleja hecha");
+
+        assertThat(dificilesPendientes).hasSize(1);
+        assertThat(dificilesPendientes.get(0).getTitulo()).isEqualTo("Tarea compleja");
+    }
+
 }

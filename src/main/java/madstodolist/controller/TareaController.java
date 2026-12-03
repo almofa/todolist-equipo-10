@@ -1,8 +1,8 @@
 package madstodolist.controller;
 
 import madstodolist.authentication.ManagerUserSession;
-import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -10,21 +10,24 @@ import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import madstodolist.service.TareaServiceException;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import javax.servlet.http.HttpSession;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
-import javax.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Controller
 public class TareaController {
@@ -41,10 +44,17 @@ public class TareaController {
     private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
 
+    private static final Set<String> DIFICULTADES_FILTRO_VALIDAS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "FACIL", "MEDIA", "DIFICIL")));
+
+    private static final Set<String> ORDENES_VALIDOS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("RECIENTES", "PRIORIDAD", "DIFICULTAD")));
+
     private void comprobarUsuarioLogeado(Long idUsuario) {
         Long idUsuarioLogeado = managerUserSession.usuarioLogeado();
-        if (!idUsuario.equals(idUsuarioLogeado))
+        if (!idUsuario.equals(idUsuarioLogeado)) {
             throw new UsuarioNoLogeadoException();
+        }
     }
 
     private String normalizarPrioridad(String prioridad) {
@@ -55,8 +65,39 @@ public class TareaController {
         return PRIORIDADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
     }
 
+    private String normalizarDificultad(String dificultad) {
+        if (dificultad == null || dificultad.trim().isEmpty()) {
+            return "TODAS";
+        }
+        String normalizada = dificultad.trim().toUpperCase();
+        return DIFICULTADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
+    }
+
+    private String normalizarOrden(String orden) {
+        if (orden == null || orden.trim().isEmpty()) {
+            return "RECIENTES";
+        }
+        String normalizada = orden.trim().toUpperCase();
+        return ORDENES_VALIDOS.contains(normalizada) ? normalizada : "RECIENTES";
+    }
+
+    private String construirUrlListado(Long idUsuario, String estado, String prioridad, String dificultad, String orden) {
+        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/usuarios/{id}/tareas")
+                .queryParam("estado", (estado == null || estado.trim().isEmpty()) ? "todas" : estado);
+        if (!"TODAS".equals(prioridad)) {
+            uriBuilder.queryParam("prioridad", prioridad);
+        }
+        if (!"TODAS".equals(dificultad)) {
+            uriBuilder.queryParam("dificultad", dificultad);
+        }
+        if (!"RECIENTES".equals(orden)) {
+            uriBuilder.queryParam("orden", orden);
+        }
+        return uriBuilder.buildAndExpand(idUsuario).encode().toUriString();
+    }
+
     @GetMapping("/usuarios/{id}/tareas/nueva")
-    public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
+    public String formNuevaTarea(@PathVariable(value = "id") Long idUsuario,
                                  @ModelAttribute TareaData tareaData, Model model,
                                  HttpSession session) {
 
@@ -67,53 +108,91 @@ public class TareaController {
         if (tareaData.getPrioridad() == null) {
             tareaData.setPrioridad("MEDIA");
         }
+        if (tareaData.getDificultad() == null) {
+            tareaData.setDificultad("MEDIA");
+        }
 
         model.addAttribute("usuario", usuario);
         return "formNuevaTarea";
     }
 
     @PostMapping("/usuarios/{id}/tareas/nueva")
-    public String nuevaTarea(@PathVariable(value="id") Long idUsuario, @ModelAttribute TareaData tareaData,
+    public String nuevaTarea(@PathVariable(value = "id") Long idUsuario, @ModelAttribute TareaData tareaData,
                              Model model, RedirectAttributes flash,
                              HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
         try {
-            tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad());
-        }catch (TareaServiceException e){
+            tareaService.nuevaTareaUsuario(idUsuario, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad());
+        } catch (TareaServiceException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
         return "redirect:/usuarios/" + idUsuario + "/tareas";
-     }
+    }
 
     @GetMapping("/usuarios/{id}/tareas")
-    public String listadoTareas(@PathVariable(value="id") Long idUsuario,
-                                @RequestParam(value="estado", required=false, defaultValue="todas") String estado,
-                                @RequestParam(value="prioridad", required=false, defaultValue="TODAS") String prioridad,
+    public String listadoTareas(@PathVariable(value = "id") Long idUsuario,
+                                @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,
+                                @RequestParam(value = "prioridad", required = false, defaultValue = "TODAS") String prioridad,
+                                @RequestParam(value = "dificultad", required = false, defaultValue = "TODAS") String dificultad,
+                                @RequestParam(value = "orden", required = false, defaultValue = "RECIENTES") String orden,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
         String prioridadNormalizada = normalizarPrioridad(prioridad);
+        String dificultadNormalizada = normalizarDificultad(dificultad);
+        String ordenNormalizado = normalizarOrden(orden);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridadNormalizada);
+        List<TareaData> tareas = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                idUsuario, estado, prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+
+        List<TareaData> tareasPorHacer = tareas.stream()
+                .filter(t -> !t.isCompletada() && (t.getProgreso() == null || t.getProgreso() == 0))
+                .collect(Collectors.toList());
+
+        List<TareaData> tareasEnCurso = tareas.stream()
+                .filter(t -> !t.isCompletada() && t.getProgreso() != null && t.getProgreso() > 0 && t.getProgreso() < 100)
+                .collect(Collectors.toList());
+
+        List<TareaData> tareasHechas = tareas.stream()
+                .filter(TareaData::isCompletada)
+                .collect(Collectors.toList());
+
+        List<TareaData> tareasMismosFiltros = tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                idUsuario, "todas", prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+        long numCompletadas = tareasMismosFiltros.stream().filter(TareaData::isCompletada).count();
+        long numPendientes = tareasMismosFiltros.size() - numCompletadas;
+        int puntosEsfuerzoPendientes = tareasMismosFiltros.stream()
+                .filter(t -> !t.isCompletada())
+                .mapToInt(TareaData::getPuntosEsfuerzo)
+                .sum();
+
+        boolean hayFiltrosActivos = !"todas".equalsIgnoreCase(estado)
+                || !"TODAS".equals(prioridadNormalizada)
+                || !"TODAS".equals(dificultadNormalizada)
+                || !"RECIENTES".equals(ordenNormalizado);
+
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
+        model.addAttribute("tareasPorHacer", tareasPorHacer);
+        model.addAttribute("tareasEnCurso", tareasEnCurso);
+        model.addAttribute("tareasHechas", tareasHechas);
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
-        // Contadores para mostrar en las pestañas de filtrado
-        List<TareaData> tareasMismaPrioridad = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, "todas", prioridadNormalizada);
-        long numCompletadas = tareasMismaPrioridad.stream().filter(TareaData::isCompletada).count();
-        long numPendientes = tareasMismaPrioridad.size() - numCompletadas;
+        model.addAttribute("dificultadSeleccionada", dificultadNormalizada);
+        model.addAttribute("ordenSeleccionado", ordenNormalizado);
         model.addAttribute("numPendientes", numPendientes);
         model.addAttribute("numCompletadas", numCompletadas);
-        model.addAttribute("numTodas", tareasMismaPrioridad.size());
+        model.addAttribute("numTodas", tareasMismosFiltros.size());
+        model.addAttribute("puntosEsfuerzoPendientes", puntosEsfuerzoPendientes);
+        model.addAttribute("hayFiltrosActivos", hayFiltrosActivos);
         return "listaTareas";
     }
 
     @GetMapping("/tareas/{id}/editar")
-    public String formEditaTarea(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+    public String formEditaTarea(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
                                  Model model, HttpSession session) {
 
         TareaData tarea = tareaService.findById(idTarea);
@@ -126,11 +205,12 @@ public class TareaController {
         model.addAttribute("tarea", tarea);
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
+        tareaData.setDificultad(tarea.getDificultad() != null ? tarea.getDificultad() : "MEDIA");
         return "formEditarTarea";
     }
 
     @PostMapping("/tareas/{id}/editar")
-    public String grabaTareaModificada(@PathVariable(value="id") Long idTarea, @ModelAttribute TareaData tareaData,
+    public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -138,11 +218,10 @@ public class TareaController {
         }
 
         Long idUsuario = tarea.getUsuarioId();
-
         comprobarUsuarioLogeado(idUsuario);
 
         try {
-            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad());
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad());
         } catch (TareaServiceException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
@@ -152,9 +231,7 @@ public class TareaController {
 
     @DeleteMapping("/tareas/{id}")
     @ResponseBody
-    // La anotación @ResponseBody sirve para que la cadena devuelta sea la resupuesta
-    // de la petición HTTP, en lugar de una plantilla thymeleaf
-    public String borrarTarea(@PathVariable(value="id") Long idTarea, RedirectAttributes flash, HttpSession session) {
+    public String borrarTarea(@PathVariable(value = "id") Long idTarea, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
             throw new TareaNotFoundException();
@@ -167,9 +244,11 @@ public class TareaController {
     }
 
     @PostMapping("/tareas/{id}/completar")
-    public String cambiarEstadoTarea(@PathVariable(value="id") Long idTarea,
-                                     @RequestParam(value="estado", required=false, defaultValue="todas") String estado,
-                                     @RequestParam(value="prioridad", required=false, defaultValue="TODAS") String prioridad,
+    public String cambiarEstadoTarea(@PathVariable(value = "id") Long idTarea,
+                                     @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,
+                                     @RequestParam(value = "prioridad", required = false, defaultValue = "TODAS") String prioridad,
+                                     @RequestParam(value = "dificultad", required = false, defaultValue = "TODAS") String dificultad,
+                                     @RequestParam(value = "orden", required = false, defaultValue = "RECIENTES") String orden,
                                      RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -183,13 +262,43 @@ public class TareaController {
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado");
 
         String prioridadNormalizada = normalizarPrioridad(prioridad);
-        UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/usuarios/{id}/tareas")
-                .queryParam("estado", estado);
-        if (!"TODAS".equals(prioridadNormalizada)) {
-            uriBuilder.queryParam("prioridad", prioridadNormalizada);
+        String dificultadNormalizada = normalizarDificultad(dificultad);
+        String ordenNormalizado = normalizarOrden(orden);
+
+        return "redirect:" + construirUrlListado(idUsuario, estado, prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+    }
+
+    @PostMapping("/tareas/{id}/estado-kanban")
+    @ResponseBody
+    public ResponseEntity<?> moverTarjetaKanban(@PathVariable("id") Long idTarea,
+                                                @RequestParam("columna") String columna) {
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea == null) {
+            throw new TareaNotFoundException();
         }
-        String redirectUrl = uriBuilder.buildAndExpand(idUsuario).encode().toUriString();
-        return "redirect:" + redirectUrl;
+        comprobarUsuarioLogeado(tarea.getUsuarioId());
+
+        String columnaNorm = (columna == null) ? "" : columna.trim().toUpperCase();
+        int nuevoProgreso;
+        if ("PENDIENTES".equals(columnaNorm)) {
+            nuevoProgreso = 0;
+        } else if ("EN_CURSO".equals(columnaNorm)) {
+            int actual = (tarea.getProgreso() != null) ? tarea.getProgreso() : 0;
+            nuevoProgreso = (actual > 0 && actual < 100) ? actual : 50;
+        } else if ("HECHAS".equals(columnaNorm)) {
+            nuevoProgreso = 100;
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Columna Kanban no válida: " + columna);
+        }
+
+        TareaData actualizada = tareaService.actualizarProgreso(idTarea, nuevoProgreso);
+        Map<String, Object> respuesta = new HashMap<>();
+        respuesta.put("id", actualizada.getId());
+        respuesta.put("progreso", actualizada.getProgreso());
+        respuesta.put("colorProgreso", actualizada.getColorProgreso());
+        respuesta.put("completada", actualizada.isCompletada());
+        respuesta.put("puntosEsfuerzo", actualizada.getPuntosEsfuerzo());
+        return ResponseEntity.ok(respuesta);
     }
 
     @PostMapping("/tareas/{id}/progreso")
@@ -284,4 +393,3 @@ public class TareaController {
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }
-

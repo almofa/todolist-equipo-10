@@ -28,7 +28,7 @@ public class Tarea implements Serializable {
     private String prioridad = "MEDIA";
 
     @NotNull
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'MEDIA'")
     private String dificultad = "MEDIA";
 
     @Column(nullable = false, columnDefinition = "integer default 0")

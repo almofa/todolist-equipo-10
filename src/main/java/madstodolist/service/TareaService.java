@@ -279,10 +279,7 @@ public class TareaService {
 
         int valor = (nuevoProgreso == null) ? 0 : Math.max(0, Math.min(100, nuevoProgreso));
         tarea.setProgreso(valor);
-
-        if (valor == 100) {
-            tarea.setCompletada(true);
-        }
+        tarea.setCompletada(valor == 100);
 
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);

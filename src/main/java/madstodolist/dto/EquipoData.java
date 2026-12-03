@@ -36,6 +36,28 @@ public class EquipoData {
         return descripcion;
     }
 
+    private Integer progreso = 0;
+
+    public Integer getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(Integer progreso) {
+        this.progreso = progreso;
+    }
+
+    public String getColorProgreso() {
+        int p = (progreso != null) ? progreso : 0;
+        if (p >= 100) {
+            return "success";
+        } else if (p >= 50) {
+            return "info";
+        } else if (p > 0) {
+            return "warning";
+        }
+        return "secondary";
+    }
+
     public void setDescripcion(String descripcion) {
         this.descripcion = descripcion;
     }

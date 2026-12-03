@@ -79,6 +79,25 @@ public class Tarea implements Serializable {
         return usuario;
     }
 
+    @Column(nullable = false)
+    private Integer progreso = 0;
+
+    public Integer getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(Integer progreso) {
+        if (progreso == null) {
+            this.progreso = 0;
+        } else if (progreso < 0) {
+            this.progreso = 0;
+        } else if (progreso > 100) {
+            this.progreso = 100;
+        } else {
+            this.progreso = progreso;
+        }
+    }
+
     // Método para establecer la relación con el usuario
 
     public void setUsuario(Usuario usuario) {

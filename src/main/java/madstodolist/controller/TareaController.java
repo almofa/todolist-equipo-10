@@ -34,6 +34,13 @@ public class TareaController {
             throw new UsuarioNoLogeadoException();
     }
 
+    private String normalizarPrioridad(String prioridad) {
+        if (prioridad == null || prioridad.trim().isEmpty()) {
+            return "TODAS";
+        }
+        return prioridad.trim().toUpperCase();
+    }
+
     @GetMapping("/usuarios/{id}/tareas/nueva")
     public String formNuevaTarea(@PathVariable(value="id") Long idUsuario,
                                  @ModelAttribute TareaData tareaData, Model model,
@@ -70,13 +77,14 @@ public class TareaController {
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
+        String prioridadNormalizada = normalizarPrioridad(prioridad);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
-        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridad);
+        List<TareaData> tareas = tareaService.allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridadNormalizada);
         model.addAttribute("usuario", usuario);
         model.addAttribute("tareas", tareas);
         model.addAttribute("estadoSeleccionado", estado);
-        model.addAttribute("prioridadSeleccionada", prioridad);
+        model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         // Contadores para mostrar en las pestañas de filtrado
         long numPendientes = tareaService.contarTareasPorEstado(idUsuario, false);
         long numCompletadas = tareaService.contarTareasPorEstado(idUsuario, true);

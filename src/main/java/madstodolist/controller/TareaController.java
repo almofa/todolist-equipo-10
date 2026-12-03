@@ -195,7 +195,16 @@ public class TareaController {
     public String actualizarProgreso(@PathVariable("id") Long idTarea,
                                      @RequestParam("progreso") Integer progreso,
                                      RedirectAttributes flash) {
-        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea != null) {
+            comprobarUsuarioLogeado(tarea.getUsuarioId());
+        }
+
         try {
             tareaService.actualizarProgreso(idTarea, progreso);
             flash.addFlashAttribute("mensaje", "Progreso actualizado correctamente");

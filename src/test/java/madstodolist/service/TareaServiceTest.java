@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import org.junit.jupiter.api.Test;
@@ -379,5 +380,77 @@ public class TareaServiceTest {
         TareaData reabierta = tareaService.cambiarEstadoCompletada(tarea.getId());
         assertThat(reabierta.isCompletada()).isFalse();
         assertThat(reabierta.getProgreso()).isEqualTo(0);
+    }
+
+    @Test
+    public void crearListarEditarAlternarYBorrarSubtareasRecalculaProgreso() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("subtareas.service@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Preparar entrega");
+
+        // 1. Crear dos subtareas -> total 2, completadas 0 -> progreso 0%
+        SubtareaData sub1 = tareaService.crearSubtarea(tarea.getId(), "Escribir código");
+        SubtareaData sub2 = tareaService.crearSubtarea(tarea.getId(), "Pasar tests");
+
+        List<SubtareaData> lista = tareaService.subtareasDeTarea(tarea.getId());
+        assertThat(lista).hasSize(2);
+        assertThat(tareaService.findById(tarea.getId()).getProgreso()).isEqualTo(0);
+        assertThat(tareaService.findById(tarea.getId()).isCompletada()).isFalse();
+
+        // 2. Editar subtarea
+        SubtareaData sub1Editada = tareaService.modificarSubtarea(sub1.getId(), "Escribir código y javadoc");
+        assertThat(sub1Editada.getTitulo()).isEqualTo("Escribir código y javadoc");
+
+        // 3. Terminar una de dos subtareas -> progreso 50%
+        tareaService.alternarSubtarea(sub1.getId());
+        TareaData trasUnaCompletada = tareaService.findById(tarea.getId());
+        assertThat(trasUnaCompletada.getProgreso()).isEqualTo(50);
+        assertThat(trasUnaCompletada.isCompletada()).isFalse();
+
+        // 4. Terminar la segunda subtarea -> progreso 100% y tarea padre completada
+        tareaService.alternarSubtarea(sub2.getId());
+        TareaData trasTodasCompletadas = tareaService.findById(tarea.getId());
+        assertThat(trasTodasCompletadas.getProgreso()).isEqualTo(100);
+        assertThat(trasTodasCompletadas.isCompletada()).isTrue();
+
+        // 5. Borrar una subtarea -> queda 1 completada de 1 -> progreso 100%
+        Long usuarioIdDevuelto = tareaService.borrarSubtarea(sub1.getId());
+        assertThat(usuarioIdDevuelto).isEqualTo(usuario.getId());
+        assertThat(tareaService.subtareasDeTarea(tarea.getId())).hasSize(1);
+        assertThat(tareaService.findById(tarea.getId()).getProgreso()).isEqualTo(100);
+
+        // Borrar la última subtarea restante
+        tareaService.borrarSubtarea(sub2.getId());
+        assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
+    }
+
+    @Test
+    public void operacionesSubtareaConTituloVacioOIdInexistenteLanzanExcepcion() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("subtareas.error@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea validación");
+
+        assertThatThrownBy(() -> tareaService.crearSubtarea(tarea.getId(), "   "))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.crearSubtarea(999999L, "Subtarea válida"))
+                .isInstanceOf(TareaServiceException.class);
+
+        SubtareaData sub = tareaService.crearSubtarea(tarea.getId(), "Subtarea inicial");
+
+        assertThatThrownBy(() -> tareaService.modificarSubtarea(sub.getId(), ""))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.alternarSubtarea(999999L))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.borrarSubtarea(999999L))
+                .isInstanceOf(TareaServiceException.class);
     }
 }

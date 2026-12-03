@@ -162,4 +162,18 @@ public class EquipoController {
 
         return "redirect:/equipos";
     }
+
+    @PostMapping("/equipos/{idEquipo}/transferir-liderazgo")
+    public String transferirLiderazgo(@PathVariable(value = "idEquipo") Long idEquipo,
+                                      @RequestParam(value = "nuevoLiderId") Long nuevoLiderId,
+                                      @RequestParam(value = "usuarioActualId") Long usuarioActualId,
+                                      RedirectAttributes flash) {
+        try {
+            equipoService.transferirLiderazgo(idEquipo, nuevoLiderId, usuarioActualId);
+            flash.addFlashAttribute("mensaje", "Liderazgo transferido correctamente");
+        } catch (IllegalArgumentException | SecurityException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
 }

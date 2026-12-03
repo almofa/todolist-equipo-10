@@ -64,6 +64,22 @@
     </div>
 </div>
 
+<p>
+    <strong>Líder actual:</strong>
+    <span th:text="${equipo != null and equipo.lider != null ? (equipo.lider?.nombre != null ? equipo.lider?.nombre : equipo.lider?.email) : 'Sin asignar'}"></span>
+</p>
+
+<form th:action="@{/equipos/{id}/transferir-liderazgo(id=${equipo.id})}" method="post">
+    <input type="hidden" name="usuarioActualId" th:value="${usuarioActual.id}" />
+    <select name="nuevoLiderId" class="form-select d-inline w-auto">
+        <option th:each="miembro : ${equipo.usuarios}"
+                th:value="${miembro.id}"
+                th:text="${miembro.nombre != null ? miembro.nombre : miembro.email}">
+        </option>
+    </select>
+    <button type="submit" class="btn btn-warning btn-sm">Transferir liderazgo</button>
+</form>
+
 <div th:replace="fragments :: javascript"></div>
 </body>
 </html>

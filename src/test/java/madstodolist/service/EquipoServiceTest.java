@@ -1,11 +1,16 @@
 package madstodolist.service;
 
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Equipo;
+import madstodolist.model.Usuario;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import madstodolist.dto.EquipoData;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -298,5 +303,61 @@ public class EquipoServiceTest {
         EquipoData equipoActualizado = equipoService.recuperarEquipo(equipo.getId());
         assertThat(equipoActualizado.getNombre()).isEqualTo("Proyecto Beta v2");
         assertThat(equipoActualizado.getDescripcion()).isEqualTo("Descripción actualizada");
+    }
+
+    @Test
+    public void transferirLiderazgoCambiaElLiderSiLoSolicitaElLiderActual() {
+        Usuario lider = new Usuario("lider@test.com");
+        lider.setId(1L);
+
+        Usuario miembro = new Usuario("miembro@test.com");
+        miembro.setId(2L);
+
+        Equipo equipo = new Equipo("Equipo A");
+        equipo.setId(10L);
+        equipo.setLider(lider);
+        equipo.addUsuario(lider);
+        equipo.addUsuario(miembro);
+
+        Equipo actualizado = equipoService.transferirLiderazgo(equipo.getId(), miembro.getId(), lider.getId());
+
+        assertEquals(miembro.getId(), actualizado.getLider().getId());
+    }
+
+    @Test
+    public void transferirLiderazgoFallaSiNoLoSolicitaElLiderActual() {
+        Usuario lider = new Usuario("lider@test.com");
+        lider.setId(1L);
+
+        Usuario otro = new Usuario("otro@test.com");
+        otro.setId(2L);
+
+        Equipo equipo = new Equipo("Equipo B");
+        equipo.setId(10L);
+        equipo.setLider(lider);
+        equipo.addUsuario(lider);
+        equipo.addUsuario(otro);
+
+        assertThrows(SecurityException.class, () ->
+                equipoService.transferirLiderazgo(equipo.getId(), otro.getId(), otro.getId())
+        );
+    }
+
+    @Test
+    public void transferirLiderazgoFallaSiElNuevoLiderNoPerteneceAlEquipo() {
+        Usuario lider = new Usuario("lider@test.com");
+        lider.setId(1L);
+
+        Usuario externo = new Usuario("externo@test.com");
+        externo.setId(3L);
+
+        Equipo equipo = new Equipo("Equipo C");
+        equipo.setId(10L);
+        equipo.setLider(lider);
+        equipo.addUsuario(lider);
+
+        assertThrows(IllegalArgumentException.class, () ->
+                equipoService.transferirLiderazgo(equipo.getId(), externo.getId(), lider.getId())
+        );
     }
 }

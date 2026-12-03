@@ -37,7 +37,7 @@ public class Equipo implements Serializable {
         this.descripcion = descripcion;
     }
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "lider_id")
     private Usuario lider;
 

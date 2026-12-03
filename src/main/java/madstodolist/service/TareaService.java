@@ -1,24 +1,24 @@
 package madstodolist.service;
 
-import madstodolist.model.Tarea;
-import madstodolist.repository.TareaRepository;
-import madstodolist.model.Usuario;
-import madstodolist.repository.UsuarioRepository;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Tarea;
+import madstodolist.model.Usuario;
+import madstodolist.repository.TareaRepository;
+import madstodolist.repository.UsuarioRepository;
+import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.modelmapper.ModelMapper;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
-
 
 @Service
 public class TareaService {
@@ -33,7 +33,13 @@ public class TareaService {
     private ModelMapper modelMapper;
 
     private static final Set<String> PRIORIDADES_VALIDAS =
-            new HashSet<>(Arrays.asList("ALTA", "MEDIA", "BAJA"));
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("ALTA", "MEDIA", "BAJA")));
+
+    private static final Set<String> DIFICULTADES_VALIDAS =
+            Collections.unmodifiableSet(new HashSet<>(Arrays.asList("FACIL", "MEDIA", "DIFICIL")));
+
+    private static final Comparator<TareaData> POR_ID_DESC =
+            Comparator.comparing(TareaData::getId, Comparator.nullsLast(Comparator.reverseOrder()));
 
     private String normalizarYValidarPrioridad(String prioridad) {
         if (prioridad == null || prioridad.trim().isEmpty()) {
@@ -46,23 +52,56 @@ public class TareaService {
         return normalizada;
     }
 
+    private String normalizarYValidarDificultad(String dificultad) {
+        if (dificultad == null || dificultad.trim().isEmpty()) {
+            return null;
+        }
+        String normalizada = dificultad.trim().toUpperCase();
+        if (!DIFICULTADES_VALIDAS.contains(normalizada)) {
+            throw new TareaServiceException("Dificultad no válida: " + dificultad);
+        }
+        return normalizada;
+    }
+
+    private int pesoPrioridad(String prioridad) {
+        if ("ALTA".equals(prioridad)) return 3;
+        if ("MEDIA".equals(prioridad)) return 2;
+        if ("BAJA".equals(prioridad)) return 1;
+        return 0;
+    }
+
+    private int pesoDificultad(String dificultad) {
+        if ("DIFICIL".equals(dificultad)) return 3;
+        if ("MEDIA".equals(dificultad)) return 2;
+        if ("FACIL".equals(dificultad)) return 1;
+        return 0;
+    }
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea) {
-        return nuevaTareaUsuario(idUsuario, tituloTarea, null);
+        return nuevaTareaUsuario(idUsuario, tituloTarea, null, null);
     }
 
     @Transactional
     public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String prioridad) {
-        logger.debug("Añadiendo tarea " + tituloTarea + " con prioridad " + prioridad + " al usuario " + idUsuario);
+        return nuevaTareaUsuario(idUsuario, tituloTarea, prioridad, null);
+    }
+
+    @Transactional
+    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String prioridad, String dificultad) {
+        logger.debug("Añadiendo tarea " + tituloTarea + " con prioridad " + prioridad + " y dificultad " + dificultad + " al usuario " + idUsuario);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
         }
         String prioridadValida = normalizarYValidarPrioridad(prioridad);
+        String dificultadValida = normalizarYValidarDificultad(dificultad);
         Tarea tarea = new Tarea(usuario, tituloTarea);
         if (prioridadValida != null) {
             tarea.setPrioridad(prioridadValida);
+        }
+        if (dificultadValida != null) {
+            tarea.setDificultad(dificultadValida);
         }
         tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);
@@ -75,13 +114,10 @@ public class TareaService {
         if (usuario == null) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
-        // Hacemos uso de Java Stream API para mapear la lista de entidades a DTOs.
-        List<TareaData> tareas = usuario.getTareas().stream()
+        return usuario.getTareas().stream()
                 .map(tarea -> modelMapper.map(tarea, TareaData.class))
+                .sorted(Comparator.comparing(TareaData::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .collect(Collectors.toList());
-        // Ordenamos la lista por id de tarea
-        Collections.sort(tareas, (a, b) -> a.getId() < b.getId() ? -1 : a.getId() == b.getId() ? 0 : 1);
-        return tareas;
     }
 
     @Transactional(readOnly = true)
@@ -115,29 +151,68 @@ public class TareaService {
     }
 
     @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioFiltradasYOrdenadas(Long idUsuario, String estado, String prioridad, String dificultad, String orden) {
+        logger.debug("Filtrando y ordenando tareas de usuario " + idUsuario + " estado=" + estado + " prioridad=" + prioridad + " dificultad=" + dificultad + " orden=" + orden);
+        List<TareaData> tareas = allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridad);
+
+        String dificultadNorm = (dificultad == null) ? "" : dificultad.trim();
+        if (!dificultadNorm.isEmpty() && !dificultadNorm.equalsIgnoreCase("todas")) {
+            String dificultadValida = normalizarYValidarDificultad(dificultadNorm);
+            tareas = tareas.stream()
+                    .filter(t -> dificultadValida.equals(t.getDificultad()))
+                    .collect(Collectors.toList());
+        }
+
+        String ordenNorm = (orden == null) ? "RECIENTES" : orden.trim().toUpperCase();
+        Comparator<TareaData> comparador;
+        if ("DIFICULTAD".equals(ordenNorm)) {
+            comparador = Comparator.comparingInt((TareaData t) -> pesoDificultad(t.getDificultad()))
+                    .reversed()
+                    .thenComparing(POR_ID_DESC);
+        } else if ("PRIORIDAD".equals(ordenNorm)) {
+            comparador = Comparator.comparingInt((TareaData t) -> pesoPrioridad(t.getPrioridad()))
+                    .reversed()
+                    .thenComparing(POR_ID_DESC);
+        } else {
+            comparador = POR_ID_DESC;
+        }
+        tareas.sort(comparador);
+
+        return tareas;
+    }
+
+    @Transactional(readOnly = true)
     public TareaData findById(Long tareaId) {
         logger.debug("Buscando tarea " + tareaId);
         Tarea tarea = tareaRepository.findById(tareaId).orElse(null);
-        if (tarea == null) return null;
-        else return modelMapper.map(tarea, TareaData.class);
+        return (tarea == null) ? null : modelMapper.map(tarea, TareaData.class);
     }
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo) {
-        return modificaTarea(idTarea, nuevoTitulo, null);
+        return modificaTarea(idTarea, nuevoTitulo, null, null);
     }
 
     @Transactional
     public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevaPrioridad) {
-        logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo + " - prioridad " + nuevaPrioridad);
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, null);
+    }
+
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevaPrioridad, String nuevaDificultad) {
+        logger.debug("Modificando tarea " + idTarea + " - " + nuevoTitulo + " - prioridad " + nuevaPrioridad + " - dificultad " + nuevaDificultad);
         Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
         if (tarea == null) {
             throw new TareaServiceException("No existe tarea con id " + idTarea);
         }
         String prioridadValida = normalizarYValidarPrioridad(nuevaPrioridad);
+        String dificultadValida = normalizarYValidarDificultad(nuevaDificultad);
         tarea.setTitulo(nuevoTitulo);
         if (prioridadValida != null) {
             tarea.setPrioridad(prioridadValida);
+        }
+        if (dificultadValida != null) {
+            tarea.setDificultad(dificultadValida);
         }
         tarea = tareaRepository.save(tarea);
         return modelMapper.map(tarea, TareaData.class);

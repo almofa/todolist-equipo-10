@@ -1,53 +1,22 @@
 package madstodolist.dto;
 
-import javax.persistence.Column;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     private Long id;
     private String titulo;
-    private Long usuarioId;  // Esta es la ID del usuario asociado
+    private Long usuarioId;
     private boolean completada;
     private String prioridad;
-
-    // Getters y setters
-    @Column(nullable = false)
+    private String dificultad;
     private Integer progreso = 0;
-
-    public Integer getProgreso() {
-        return progreso;
-    }
-
-    public void setProgreso(Integer progreso) {
-        if (progreso == null) {
-            this.progreso = 0;
-        } else if (progreso < 0) {
-            this.progreso = 0;
-        } else if (progreso > 100) {
-            this.progreso = 100;
-        } else {
-            this.progreso = progreso;
-        }
-    }
-
-    public String getColorProgreso() {
-        int p = (progreso != null) ? progreso : 0;
-        if (p >= 100) {
-            return "success";
-        } else if (p >= 50) {
-            return "info";
-        } else if (p > 0) {
-            return "warning";
-        }
-        return "secondary";
-    }
+    private List<SubtareaData> subtareas = new ArrayList<>();
 
     public Long getId() {
         return id;
@@ -89,8 +58,56 @@ public class TareaData implements Serializable {
         this.prioridad = prioridad;
     }
 
-    // Sobreescribimos equals y hashCode para que dos tareas sean iguales
-    // si tienen el mismo ID (ignoramos el resto de atributos)
+    public String getDificultad() {
+        return dificultad;
+    }
+
+    public void setDificultad(String dificultad) {
+        this.dificultad = dificultad;
+    }
+
+    public Integer getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(Integer progreso) {
+        if (progreso == null || progreso < 0) {
+            this.progreso = 0;
+        } else if (progreso > 100) {
+            this.progreso = 100;
+        } else {
+            this.progreso = progreso;
+        }
+    }
+
+    public String getColorProgreso() {
+        int p = (progreso != null) ? progreso : 0;
+        if (p >= 100) {
+            return "success";
+        } else if (p >= 50) {
+            return "info";
+        } else if (p > 0) {
+            return "warning";
+        }
+        return "secondary";
+    }
+
+    public int getPuntosEsfuerzo() {
+        if ("DIFICIL".equals(dificultad)) {
+            return 3;
+        } else if ("FACIL".equals(dificultad)) {
+            return 1;
+        }
+        return 2;
+    }
+
+    public List<SubtareaData> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<SubtareaData> subtareas) {
+        this.subtareas = subtareas;
+    }
 
     @Override
     public boolean equals(Object o) {
@@ -104,9 +121,4 @@ public class TareaData implements Serializable {
     public int hashCode() {
         return Objects.hash(id);
     }
-
-    private List<SubtareaData> subtareas = new ArrayList<>();
-
-    public List<SubtareaData> getSubtareas() { return subtareas; }
-    public void setSubtareas(List<SubtareaData> subtareas) { this.subtareas = subtareas; }
 }

@@ -40,7 +40,7 @@ public class Tarea implements Serializable {
     @Column(name = "fecha_fin")
     private LocalDate fechaFin;
 
-=======
+
     @NotNull
     @ManyToOne
     @JoinColumn(name = "usuario_id")
@@ -54,7 +54,7 @@ public class Tarea implements Serializable {
     public Tarea(Usuario usuario, String titulo) {
         this.titulo = titulo;
         this.fechaInicio = LocalDate.now();
-=======
+
         setUsuario(usuario);
     }
 
@@ -128,7 +128,7 @@ public class Tarea implements Serializable {
         this.fechaFin = fechaFin;
     }
 
-=======
+
     public Usuario getUsuario() {
         return usuario;
     }

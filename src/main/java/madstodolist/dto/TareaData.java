@@ -20,7 +20,7 @@ public class TareaData implements Serializable {
     private List<SubtareaData> subtareas = new ArrayList<>();
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
-=======
+
 
     public Long getId() {
         return id;
@@ -150,7 +150,7 @@ public class TareaData implements Serializable {
         int idx = (idTarea == null) ? 0 : (int) (Math.abs(idTarea) % fondos.length);
         return "background-color: " + fondos[idx] + "; border-left: 4px solid " + bordes[idx] + ";";
     }
-=======
+
 
     @Override
     public boolean equals(Object o) {

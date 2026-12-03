@@ -13,16 +13,64 @@
         </a>
     </div>
 
+    <!-- Mensajes flash -->
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
     <!-- Cabecera del Equipo -->
     <div class="card shadow-sm border rounded-3 mb-4 bg-white">
         <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
             <div>
                 <span class="text-secondary small fw-bold d-block mb-1" th:text="${'EQUIPO ID: #' + equipo.id}"></span>
                 <h2 class="fw-bold text-dark mb-2" th:text="${equipo.nombre}">Nombre del Equipo</h2>
-                <p class="text-secondary mb-0" th:text="${equipo.descripcion != null && !equipo.descripcion.isEmpty() ? equipo.descripcion : 'Sin descripción.'}">Descripción del equipo</p>
+                <p class="text-secondary mb-0" th:text="${equipo.descripcion != null ? equipo.descripcion : 'Sin descripción.'}">Descripción del equipo</p>
             </div>
-            <div>
+        </div>
+    </div>
 
+    <!-- Líder del equipo -->
+    <div class="card shadow-sm border rounded-3 mb-4 bg-white">
+        <div class="card-body p-4">
+            <p class="mb-3">
+                <strong>Líder actual:</strong>
+                <span th:if="${equipo == null or equipo.liderId == null}">Sin asignar</span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider != null and lider.nombre != null}"
+                      th:text="${lider.nombre}"></span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider != null and lider.nombre == null}"
+                      th:text="${lider.email}"></span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider == null}"
+                      th:text="${'ID #' + equipo.liderId}"></span>
+            </p>
+
+            <!-- Asignar líder cuando el equipo no tiene líder y el usuario pertenece al equipo -->
+            <form th:if="${equipo != null and equipo.liderId == null and usuario != null and usuarios != null and #lists.contains(usuarios, usuario)}"
+                  th:action="@{/equipos/{id}/asignar-lider(id=${equipo.id})}"
+                  method="post"
+                  class="d-inline">
+                <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
+                <button type="submit" class="btn btn-primary btn-sm">Asignarme como líder</button>
+            </form>
+
+            <!-- Transferir liderazgo si el usuario actual es el líder y hay otros miembros -->
+            <div th:if="${usuario != null and equipo != null and equipo.liderId != null and equipo.liderId == usuario.id}">
+                <form th:if="${usuarios != null and !#lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                      th:action="@{/equipos/{id}/transferir-liderazgo(id=${equipo.id})}"
+                      method="post"
+                      class="d-flex align-items-center gap-2 flex-wrap">
+                    <select name="nuevoLiderId" class="form-select w-auto">
+                        <option th:each="miembro : ${usuarios}"
+                                th:if="${miembro.id != equipo.liderId}"
+                                th:value="${miembro.id}"
+                                th:text="${miembro.email}">
+                        </option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm">Transferir liderazgo</button>
+                </form>
+
+                <small th:if="${usuarios == null or #lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                       class="text-muted">
+                    No hay otros miembros en el equipo a los que transferir el liderazgo.
+                </small>
             </div>
         </div>
     </div>
@@ -35,7 +83,7 @@
             </h5>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive" th:if="${!usuarios.empty}">
+            <div class="table-responsive" th:if="${usuarios != null and !usuarios.empty}">
                 <table class="table table-striped table-hover align-middle mb-0">
                     <thead class="table-light">
                     <tr>
@@ -56,7 +104,7 @@
             </div>
 
             <!-- Si no hay usuarios asignados -->
-            <div class="p-4 text-center text-secondary" th:if="${usuarios.empty}">
+            <div class="p-4 text-center text-secondary" th:if="${usuarios == null or usuarios.empty}">
                 <i class="bi bi-person-x fs-2 d-block mb-2 text-secondary"></i>
                 <p class="mb-0 fw-semibold">Este equipo aún no tiene miembros asignados.</p>
             </div>

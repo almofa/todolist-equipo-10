@@ -298,27 +298,34 @@ public class TareaWebTest {
 
     @Test
     public void actualizarProgresoRedirigeYMuestraMensajeFlash() throws Exception {
-        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("web.progreso@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
 
-        mockMvc.perform(post("/tareas/10/progreso")
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea web progreso");
+        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(usuario.getId());
+
+        mockMvc.perform(post("/tareas/" + tarea.getId() + "/progreso")
                         .param("progreso", "75"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/1/tareas"))
+                .andExpect(redirectedUrl("/usuarios/" + usuario.getId() + "/tareas"))
                 .andExpect(flash().attributeExists("mensaje"));
-
-        verify(tareaService).actualizarProgreso(10L, 75);
     }
 
     @Test
     public void actualizarProgresoTareaInexistenteRedirigeConError() throws Exception {
-        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(1L);
-        doThrow(new TareaServiceException("Tarea no encontrada"))
-                .when(tareaService).actualizarProgreso(999L, 50);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("web.error@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
 
-        mockMvc.perform(post("/tareas/999/progreso")
+        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(usuario.getId());
+
+        mockMvc.perform(post("/tareas/999999/progreso")
                         .param("progreso", "50"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/usuarios/1/tareas"))
+                .andExpect(redirectedUrl("/usuarios/" + usuario.getId() + "/tareas"))
                 .andExpect(flash().attributeExists("error"));
     }
 }

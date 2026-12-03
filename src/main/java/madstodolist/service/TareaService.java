@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.model.Subtarea;
@@ -420,5 +421,47 @@ public class TareaService {
         tarea.setFechaFin(fechaFin);
         tarea = tareaRepository.save(tarea);
         return mapearTarea(tarea);
+    }
+    @Transactional(readOnly = true)
+    public EstadisticasTareaData obtenerEstadisticasUsuario(Long idUsuario) {
+        List<TareaData> tareas = allTareasUsuario(idUsuario);
+
+        long total = tareas.size();
+        long completadas = tareas.stream().filter(TareaData::isCompletada).count();
+        long pendientes = total - completadas;
+
+        int porcentajeCompletadas = (total > 0)
+                ? (int) Math.round((completadas * 100.0) / total)
+                : 0;
+
+        int progresoMedio = (total > 0)
+                ? (int) Math.round(tareas.stream()
+                                   .mapToInt(t -> t.getProgreso() != null ? t.getProgreso() : 0)
+                                   .average()
+                                   .orElse(0.0))
+                : 0;
+
+        long totalSubs = 0;
+        long subsCompletadas = 0;
+        for (TareaData tarea : tareas) {
+            if (tarea.getSubtareas() != null) {
+                totalSubs += tarea.getSubtareas().size();
+                subsCompletadas += tarea.getSubtareas().stream()
+                        .filter(SubtareaData::isCompletada)
+                        .count();
+            }
+        }
+        long subsPendientes = totalSubs - subsCompletadas;
+
+        EstadisticasTareaData stats = new EstadisticasTareaData();
+        stats.setTotalTareas(total);
+        stats.setTareasCompletadas(completadas);
+        stats.setTareasPendientes(pendientes);
+        stats.setPorcentajeCompletadas(porcentajeCompletadas);
+        stats.setProgresoMedio(progresoMedio);
+        stats.setTotalSubtareas(totalSubs);
+        stats.setSubtareasCompletadas(subsCompletadas);
+        stats.setSubtareasPendientes(subsPendientes);
+        return stats;
     }
 }

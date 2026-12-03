@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.controller.exception.TareaNotFoundException;
+import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -389,6 +390,24 @@ public class TareaController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/usuarios/" + tarea.getUsuarioId() + "/tareas/calendario";
+    }
+    @GetMapping("/usuarios/{id}/tareas/estadisticas")
+    public String estadisticasTareas(@PathVariable("id") Long idUsuario, Model model) {
+        Long idLogeado = managerUserSession.usuarioLogeado();
+        if (idLogeado == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
+        }
+
+        EstadisticasTareaData estadisticas = tareaService.obtenerEstadisticasUsuario(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("estadisticas", estadisticas);
+        return "estadisticasTareas";
     }
 }
 

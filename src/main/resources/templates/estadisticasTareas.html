@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Estadísticas de tareas')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+<div class="container-fluid">
+
+    <div class="row mt-3 align-items-center">
+        <div class="col-md-7">
+            <h2 th:text="'Estadísticas de progreso - ' + ${usuario.nombre}"></h2>
+            <p class="text-muted mb-0">Resumen claro de tus tareas realizadas, pendientes y avance general.</p>
+        </div>
+        <div class="col-md-5 text-md-right mt-2 mt-md-0">
+            <a class="btn btn-info mr-1"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Ver calendario</a>
+            <a class="btn btn-primary"
+               th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver al listado</a>
+        </div>
+    </div>
+
+    <!-- Tarjetas de resumen coherentes -->
+    <div class="row mt-4">
+        <div class="col-md-3 mb-3">
+            <div class="card border-primary h-100">
+                <div class="card-body">
+                    <div class="text-muted small text-uppercase font-weight-bold">Total de tareas</div>
+                    <div class="h2 mt-2 mb-0" th:text="${estadisticas.totalTareas}">0</div>
+                    <small class="text-muted">Suma de completadas y pendientes</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-success h-100">
+                <div class="card-body">
+                    <div class="text-success small text-uppercase font-weight-bold">Tareas realizadas</div>
+                    <div class="h2 mt-2 mb-0 text-success" th:text="${estadisticas.tareasCompletadas}">0</div>
+                    <small class="text-muted" th:text="${estadisticas.porcentajeCompletadas} + '% del total'"></small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-warning h-100">
+                <div class="card-body">
+                    <div class="text-warning small text-uppercase font-weight-bold">Tareas pendientes</div>
+                    <div class="h2 mt-2 mb-0 text-warning" th:text="${estadisticas.tareasPendientes}">0</div>
+                    <small class="text-muted">Por completar</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card border-info h-100">
+                <div class="card-body">
+                    <div class="text-info small text-uppercase font-weight-bold">Progreso medio</div>
+                    <div class="h2 mt-2 mb-0 text-info" th:text="${estadisticas.progresoMedio} + '%'">0%</div>
+                    <small class="text-muted">Promedio de avance de tareas</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barras de proporción y subtareas -->
+    <div class="row mt-2 mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header font-weight-bold">Proporción de tareas realizadas</div>
+                <div class="card-body">
+                    <div th:if="${estadisticas.totalTareas == 0}" class="text-muted">
+                        Todavía no tienes tareas registradas.
+                    </div>
+                    <div th:if="${estadisticas.totalTareas > 0}">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Realizadas (<span th:text="${estadisticas.tareasCompletadas}"></span>)</span>
+                            <span>Pendientes (<span th:text="${estadisticas.tareasPendientes}"></span>)</span>
+                        </div>
+                        <div class="progress" style="height: 24px;">
+                            <div class="progress-bar bg-success"
+                                 role="progressbar"
+                                 th:style="'width:' + ${estadisticas.porcentajeCompletadas} + '%'"
+                                 th:attr="aria-valuenow=${estadisticas.porcentajeCompletadas}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 th:text="${estadisticas.porcentajeCompletadas} + '%'">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-header font-weight-bold">Estado de subtareas</div>
+                <div class="card-body">
+                    <div th:if="${estadisticas.totalSubtareas == 0}" class="text-muted">
+                        No hay subtareas asociadas a tus tareas.
+                    </div>
+                    <div th:if="${estadisticas.totalSubtareas > 0}">
+                        <p class="mb-2">
+                            Total subtareas: <strong th:text="${estadisticas.totalSubtareas}"></strong> —
+                            Hechas: <strong class="text-success" th:text="${estadisticas.subtareasCompletadas}"></strong> —
+                            Pendientes: <strong class="text-secondary" th:text="${estadisticas.subtareasPendientes}"></strong>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+</body>
+</html>

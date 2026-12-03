@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="fragments :: head (titulo='Login')"></head>
+<head th:replace="fragments :: head (titulo='Nueva tarea')"></head>
 
 <body>
 <div th:replace="fragments :: menu"></div>
 <div class="container-fluid">
 
-    <h2 th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h2>
+    <h2 class="mt-3" th:text="'Nueva tarea para el usuario ' + ${usuario.getNombre()}"></h2>
 
     <form method="post" th:action="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}" th:object="${tareaData}">
-        <div class="col-6">
-        <div class="form-group">
-            <label for="titulo">Título de la tarea:</label>
-            <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
-        </div>
+        <div class="col-md-6">
+            <div class="form-group">
+                <label for="titulo">Título de la tarea:</label>
+                <input class="form-control" id="titulo" name="titulo" required th:field="*{titulo}" type="text"/>
+            </div>
             <div class="form-group">
                 <label for="prioridad">Prioridad:</label>
                 <select class="form-control" id="prioridad" name="prioridad" th:field="*{prioridad}">
@@ -23,8 +23,16 @@
                     <option value="BAJA">Baja</option>
                 </select>
             </div>
-        <button class="btn btn-primary" type="submit">Crear tarea</button>
-        <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
+            <div class="form-group">
+                <label for="dificultad">Dificultad:</label>
+                <select class="form-control" id="dificultad" name="dificultad" th:field="*{dificultad}">
+                    <option value="FACIL">Fácil (1 pt)</option>
+                    <option value="MEDIA">Media (2 pts)</option>
+                    <option value="DIFICIL">Difícil (3 pts)</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" type="submit">Crear tarea</button>
+            <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Cancelar</a>
         </div>
     </form>
 </div>

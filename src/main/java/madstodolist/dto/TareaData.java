@@ -1,54 +1,25 @@
 package madstodolist.dto;
 
-import javax.persistence.Column;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-// Data Transfer Object para la clase Tarea
 public class TareaData implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
     private Long id;
     private String titulo;
-    private Long usuarioId;  // Esta es la ID del usuario asociado
+    private Long usuarioId;
     private boolean completada;
     private String prioridad;
-
-    // Getters y setters
-    @Column(nullable = false)
+    private String dificultad;
     private Integer progreso = 0;
-
-    public Integer getProgreso() {
-        return progreso;
-    }
-
-    public void setProgreso(Integer progreso) {
-        if (progreso == null) {
-            this.progreso = 0;
-        } else if (progreso < 0) {
-            this.progreso = 0;
-        } else if (progreso > 100) {
-            this.progreso = 100;
-        } else {
-            this.progreso = progreso;
-        }
-    }
-
-    public String getColorProgreso() {
-        int p = (progreso != null) ? progreso : 0;
-        if (p >= 100) {
-            return "success";
-        } else if (p >= 50) {
-            return "info";
-        } else if (p > 0) {
-            return "warning";
-        }
-        return "secondary";
-    }
+    private List<SubtareaData> subtareas = new ArrayList<>();
+    private LocalDate fechaInicio;
+    private LocalDate fechaFin;
 
     public Long getId() {
         return id;
@@ -90,35 +61,72 @@ public class TareaData implements Serializable {
         this.prioridad = prioridad;
     }
 
-    // Sobreescribimos equals y hashCode para que dos tareas sean iguales
-    // si tienen el mismo ID (ignoramos el resto de atributos)
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof TareaData)) return false;
-        TareaData tareaData = (TareaData) o;
-        return Objects.equals(id, tareaData.id);
+    public String getDificultad() {
+        return dificultad;
     }
 
-    private LocalDate fechaInicio;
-    private LocalDate fechaFin;
-
-    public LocalDate getFechaInicio() { return fechaInicio; }
-    public void setFechaInicio(LocalDate fechaInicio) { this.fechaInicio = fechaInicio; }
-
-    public LocalDate getFechaFin() { return fechaFin; }
-    public void setFechaFin(LocalDate fechaFin) { this.fechaFin = fechaFin; }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
+    public void setDificultad(String dificultad) {
+        this.dificultad = dificultad;
     }
 
-    private List<SubtareaData> subtareas = new ArrayList<>();
+    public Integer getProgreso() {
+        return progreso;
+    }
 
-    public List<SubtareaData> getSubtareas() { return subtareas; }
-    public void setSubtareas(List<SubtareaData> subtareas) { this.subtareas = subtareas; }
+    public void setProgreso(Integer progreso) {
+        if (progreso == null || progreso < 0) {
+            this.progreso = 0;
+        } else if (progreso > 100) {
+            this.progreso = 100;
+        } else {
+            this.progreso = progreso;
+        }
+    }
+
+    public String getColorProgreso() {
+        int p = (progreso != null) ? progreso : 0;
+        if (p >= 100) {
+            return "success";
+        } else if (p >= 50) {
+            return "info";
+        } else if (p > 0) {
+            return "warning";
+        }
+        return "secondary";
+    }
+
+    public int getPuntosEsfuerzo() {
+        if ("DIFICIL".equals(dificultad)) {
+            return 3;
+        } else if ("FACIL".equals(dificultad)) {
+            return 1;
+        }
+        return 2;
+    }
+
+    public List<SubtareaData> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<SubtareaData> subtareas) {
+        this.subtareas = subtareas;
+    }
+
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
+    }
+
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
+    }
+
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
 
     public String getColorCalendario() {
         String[] fondos = {
@@ -140,5 +148,18 @@ public class TareaData implements Serializable {
         Long idTarea = this.getId();
         int idx = (idTarea == null) ? 0 : (int) (Math.abs(idTarea) % fondos.length);
         return "background-color: " + fondos[idx] + "; border-left: 4px solid " + bordes[idx] + ";";
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof TareaData)) return false;
+        TareaData tareaData = (TareaData) o;
+        return Objects.equals(id, tareaData.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
     }
 }

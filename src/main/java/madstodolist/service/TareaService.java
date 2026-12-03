@@ -163,18 +163,6 @@ public class TareaService {
         return usuario.getTareas().contains(tarea);
     }
 
-    @Transactional
-    public TareaData cambiarEstadoCompletada(Long idTarea) {
-        logger.debug("Cambiando estado completada de tarea " + idTarea);
-        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
-        if (tarea == null) {
-            throw new TareaServiceException("No existe tarea con id " + idTarea);
-        }
-        tarea.setCompletada(!tarea.isCompletada());
-        tarea = tareaRepository.save(tarea);
-        return modelMapper.map(tarea, TareaData.class);
-    }
-
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuarioPorEstado(Long idUsuario, String estado) {
         logger.debug("Devolviendo tareas del usuario " + idUsuario + " con estado " + estado);
@@ -207,5 +195,39 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al contar tareas");
         }
         return tareaRepository.countByUsuarioIdAndCompletada(idUsuario, completada);
+    }
+
+    @Transactional
+    public TareaData actualizarProgreso(Long idTarea, Integer nuevoProgreso) {
+        Tarea tarea = tareaRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaServiceException("Tarea no encontrada"));
+
+        int valor = (nuevoProgreso == null) ? 0 : Math.max(0, Math.min(100, nuevoProgreso));
+        tarea.setProgreso(valor);
+
+        if (valor == 100) {
+            tarea.setCompletada(true);
+        }
+
+        tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
+    }
+
+    @Transactional
+    public TareaData cambiarEstadoCompletada(Long idTarea) {
+        logger.debug("Cambiando estado completada de tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        boolean nuevoEstado = !tarea.isCompletada();
+        tarea.setCompletada(nuevoEstado);
+        if (nuevoEstado) {
+            tarea.setProgreso(100);
+        } else if (tarea.getProgreso() != null && tarea.getProgreso() == 100) {
+            tarea.setProgreso(0);
+        }
+        tarea = tareaRepository.save(tarea);
+        return modelMapper.map(tarea, TareaData.class);
     }
 }

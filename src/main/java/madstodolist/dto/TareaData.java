@@ -1,5 +1,6 @@
 package madstodolist.dto;
 
+import javax.persistence.Column;
 import java.io.Serializable;
 import java.util.Objects;
 
@@ -15,6 +16,36 @@ public class TareaData implements Serializable {
     private String prioridad;
 
     // Getters y setters
+    @Column(nullable = false)
+    private Integer progreso = 0;
+
+    public Integer getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(Integer progreso) {
+        if (progreso == null) {
+            this.progreso = 0;
+        } else if (progreso < 0) {
+            this.progreso = 0;
+        } else if (progreso > 100) {
+            this.progreso = 100;
+        } else {
+            this.progreso = progreso;
+        }
+    }
+
+    public String getColorProgreso() {
+        int p = (progreso != null) ? progreso : 0;
+        if (p >= 100) {
+            return "success";
+        } else if (p >= 50) {
+            return "info";
+        } else if (p > 0) {
+            return "warning";
+        }
+        return "secondary";
+    }
 
     public Long getId() {
         return id;

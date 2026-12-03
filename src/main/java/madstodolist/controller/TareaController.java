@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -143,6 +144,20 @@ public class TareaController {
         tareaService.cambiarEstadoCompletada(idTarea);
         flash.addFlashAttribute("mensaje", "Estado de la tarea actualizado");
         return "redirect:/usuarios/" + idUsuario + "/tareas?estado=" + estado;
+    }
+
+    @PostMapping("/tareas/{id}/progreso")
+    public String actualizarProgreso(@PathVariable("id") Long idTarea,
+                                     @RequestParam("progreso") Integer progreso,
+                                     RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            tareaService.actualizarProgreso(idTarea, progreso);
+            flash.addFlashAttribute("mensaje", "Progreso actualizado correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }
 

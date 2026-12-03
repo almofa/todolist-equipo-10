@@ -79,7 +79,7 @@ public class Tarea implements Serializable {
         return usuario;
     }
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "integer default 0")
     private Integer progreso = 0;
 
     public Integer getProgreso() {

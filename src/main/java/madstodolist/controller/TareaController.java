@@ -370,7 +370,6 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/fechas")
     public String actualizarFechas(@PathVariable("id") Long idTarea,
-                                   @RequestParam(value = "fechaInicio", required = false) String fechaInicioStr,
                                    @RequestParam(value = "fechaFin", required = false) String fechaFinStr,
                                    RedirectAttributes flash) {
         TareaData tarea = tareaService.findById(idTarea);
@@ -380,12 +379,10 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         try {
-            LocalDate inicio = (fechaInicioStr == null || fechaInicioStr.trim().isEmpty())
-                    ? null : LocalDate.parse(fechaInicioStr.trim());
             LocalDate fin = (fechaFinStr == null || fechaFinStr.trim().isEmpty())
                     ? null : LocalDate.parse(fechaFinStr.trim());
-            tareaService.actualizarFechasTarea(idTarea, inicio, fin);
-            flash.addFlashAttribute("mensaje", "Fechas de la tarea actualizadas");
+            tareaService.actualizarFechaFinTarea(idTarea, fin);
+            flash.addFlashAttribute("mensaje", "Fecha prevista de finalización actualizada");
         } catch (DateTimeParseException e) {
             flash.addFlashAttribute("error", "Formato de fecha no válido");
         } catch (TareaServiceException e) {

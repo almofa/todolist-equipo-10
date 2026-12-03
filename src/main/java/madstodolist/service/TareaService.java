@@ -81,6 +81,9 @@ public class TareaService {
         if (prioridadValida != null) {
             tarea.setPrioridad(prioridadValida);
         }
+        if (tarea.getFechaInicio() == null) {
+            tarea.setFechaInicio(LocalDate.now());
+        }
         tareaRepository.save(tarea);
         return mapearTarea(tarea);
     }
@@ -327,34 +330,15 @@ public class TareaService {
     }
 
     @Transactional
-    public TareaData nuevaTareaUsuario(Long idUsuario, String tituloTarea, String prioridad,
-                                       LocalDate fechaInicio, LocalDate fechaFin) {
-        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
-            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la de inicio");
-        }
-        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
-        if (usuario == null) {
-            throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea " + tituloTarea);
-        }
-        String prioridadValida = normalizarYValidarPrioridad(prioridad);
-        Tarea tarea = new Tarea(usuario, tituloTarea);
-        if (prioridadValida != null) {
-            tarea.setPrioridad(prioridadValida);
-        }
-        tarea.setFechaInicio(fechaInicio);
-        tarea.setFechaFin(fechaFin);
-        tareaRepository.save(tarea);
-        return mapearTarea(tarea);
-    }
-
-    @Transactional
-    public TareaData actualizarFechasTarea(Long idTarea, LocalDate fechaInicio, LocalDate fechaFin) {
-        if (fechaInicio != null && fechaFin != null && fechaFin.isBefore(fechaInicio)) {
-            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la de inicio");
-        }
+    public TareaData actualizarFechaFinTarea(Long idTarea, LocalDate fechaFin) {
         Tarea tarea = tareaRepository.findById(idTarea)
                 .orElseThrow(() -> new TareaServiceException("No existe tarea con id " + idTarea));
-        tarea.setFechaInicio(fechaInicio);
+        if (tarea.getFechaInicio() == null) {
+            tarea.setFechaInicio(LocalDate.now());
+        }
+        if (fechaFin != null && fechaFin.isBefore(tarea.getFechaInicio())) {
+            throw new TareaServiceException("La fecha prevista de finalización no puede ser anterior a la fecha de creación (" + tarea.getFechaInicio() + ")");
+        }
         tarea.setFechaFin(fechaFin);
         tarea = tareaRepository.save(tarea);
         return mapearTarea(tarea);

@@ -313,4 +313,71 @@ public class TareaServiceTest {
         assertThat(filtradas).hasSize(1);
         assertThat(filtradas.get(0).getId()).isEqualTo(tarea.getId());
     }
+
+    @Test
+    public void actualizarProgresoActualizaValorYColor() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("progreso@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea con progreso");
+        assertThat(tarea.getProgreso()).isEqualTo(0);
+        assertThat(tarea.getColorProgreso()).isEqualTo("secondary");
+
+        TareaData enProgresoBajo = tareaService.actualizarProgreso(tarea.getId(), 25);
+        assertThat(enProgresoBajo.getProgreso()).isEqualTo(25);
+        assertThat(enProgresoBajo.getColorProgreso()).isEqualTo("warning");
+        assertThat(enProgresoBajo.isCompletada()).isFalse();
+
+        TareaData enProgresoMedio = tareaService.actualizarProgreso(tarea.getId(), 60);
+        assertThat(enProgresoMedio.getProgreso()).isEqualTo(60);
+        assertThat(enProgresoMedio.getColorProgreso()).isEqualTo("info");
+
+        TareaData completada = tareaService.actualizarProgreso(tarea.getId(), 100);
+        assertThat(completada.getProgreso()).isEqualTo(100);
+        assertThat(completada.getColorProgreso()).isEqualTo("success");
+        assertThat(completada.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void actualizarProgresoAcotaValoresFueraDeRango() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("rango@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea rango");
+
+        TareaData menorCero = tareaService.actualizarProgreso(tarea.getId(), -15);
+        assertThat(menorCero.getProgreso()).isEqualTo(0);
+
+        TareaData mayorCien = tareaService.actualizarProgreso(tarea.getId(), 150);
+        assertThat(mayorCien.getProgreso()).isEqualTo(100);
+        assertThat(mayorCien.isCompletada()).isTrue();
+    }
+
+    @Test
+    public void actualizarProgresoTareaInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaService.actualizarProgreso(9999L, 50))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void cambiarEstadoCompletadaSincronizaProgreso() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("estado.progreso@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Tarea estado");
+
+        TareaData completada = tareaService.cambiarEstadoCompletada(tarea.getId());
+        assertThat(completada.isCompletada()).isTrue();
+        assertThat(completada.getProgreso()).isEqualTo(100);
+
+        TareaData reabierta = tareaService.cambiarEstadoCompletada(tarea.getId());
+        assertThat(reabierta.isCompletada()).isFalse();
+        assertThat(reabierta.getProgreso()).isEqualTo(0);
+    }
 }

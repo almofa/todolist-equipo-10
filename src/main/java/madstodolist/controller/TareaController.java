@@ -6,6 +6,7 @@ import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -188,6 +189,29 @@ public class TareaController {
         }
         String redirectUrl = uriBuilder.buildAndExpand(idUsuario).encode().toUriString();
         return "redirect:" + redirectUrl;
+    }
+
+    @PostMapping("/tareas/{id}/progreso")
+    public String actualizarProgreso(@PathVariable("id") Long idTarea,
+                                     @RequestParam("progreso") Integer progreso,
+                                     RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.usuarioLogeado();
+        if (idUsuario == null) {
+            throw new UsuarioNoLogeadoException();
+        }
+
+        TareaData tarea = tareaService.findById(idTarea);
+        if (tarea != null) {
+            comprobarUsuarioLogeado(tarea.getUsuarioId());
+        }
+
+        try {
+            tareaService.actualizarProgreso(idTarea, progreso);
+            flash.addFlashAttribute("mensaje", "Progreso actualizado correctamente");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }
 

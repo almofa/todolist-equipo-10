@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.TareaService;
+import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.*;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -293,5 +294,31 @@ public class TareaWebTest {
                         containsString("Todas (2)"),
                         containsString("Pendientes (1)"),
                         containsString("Completadas (1)"))));
+    }
+
+    @Test
+    public void actualizarProgresoRedirigeYMuestraMensajeFlash() throws Exception {
+        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(1L);
+
+        mockMvc.perform(post("/tareas/10/progreso")
+                        .param("progreso", "75"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/1/tareas"))
+                .andExpect(flash().attributeExists("mensaje"));
+
+        verify(tareaService).actualizarProgreso(10L, 75);
+    }
+
+    @Test
+    public void actualizarProgresoTareaInexistenteRedirigeConError() throws Exception {
+        when(managerUserSession.comprobarUsuarioLogeado()).thenReturn(1L);
+        doThrow(new TareaServiceException("Tarea no encontrada"))
+                .when(tareaService).actualizarProgreso(999L, 50);
+
+        mockMvc.perform(post("/tareas/999/progreso")
+                        .param("progreso", "50"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/1/tareas"))
+                .andExpect(flash().attributeExists("error"));
     }
 }

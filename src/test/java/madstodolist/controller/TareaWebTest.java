@@ -12,6 +12,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -378,5 +381,64 @@ public class TareaWebTest {
                         .param("estado", "todas&extra=1")
                         .param("prioridad", "{x}"))
                 .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    public void crearYEditarTareaConDificultadEnWeb() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // Formulario nueva tarea muestra selector de dificultad
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"dificultad\"")))
+                .andExpect(content().string(containsString("Difícil (3 pts)")));
+
+        // Crear tarea con dificultad DIFICIL
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea compleja")
+                        .param("prioridad", "ALTA")
+                        .param("dificultad", "DIFICIL"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData creada = tareaService.allTareasUsuario(usuarioId).stream()
+                .filter(t -> "Tarea compleja".equals(t.getTitulo()))
+                .findFirst()
+                .orElseThrow(AssertionError::new);
+        assertEquals("DIFICIL", creada.getDificultad());
+        assertEquals(3, creada.getPuntosEsfuerzo());
+
+        // Editar dificultad a FACIL
+        this.mockMvc.perform(get("/tareas/" + creada.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("name=\"dificultad\"")));
+
+        this.mockMvc.perform(post("/tareas/" + creada.getId() + "/editar")
+                        .param("titulo", "Tarea simplificada")
+                        .param("prioridad", "BAJA")
+                        .param("dificultad", "FACIL"))
+                .andExpect(status().is3xxRedirection());
+
+        TareaData editada = tareaService.findById(creada.getId());
+        assertEquals("FACIL", editada.getDificultad());
+        assertEquals(1, editada.getPuntosEsfuerzo());
+    }
+
+    @Test
+    public void crearOEditarTareaConDificultadInvalidaDevuelveBadRequest() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
+                        .param("titulo", "Tarea con dificultad inválida")
+                        .param("dificultad", "EXTREMA"))
+                .andExpect(status().isBadRequest());
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/editar")
+                        .param("titulo", "Edición inválida")
+                        .param("dificultad", "IMPOSIBLE"))
+                .andExpect(status().isBadRequest());
     }
 }

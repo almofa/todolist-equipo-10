@@ -137,4 +137,30 @@ public class TareaEquipoServiceTest {
         // La tarea sigue pendiente
         assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId).get(0).isCompletada()).isFalse();
     }
+
+    @Test
+    public void borrarTareaDeEquipo() {
+        // GIVEN
+        // Un equipo con dos tareas y un usuario que no es miembro
+        Long miembroId = addUsuario("nicole@ua", "Nicole");
+        Long ajenoId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        Long tarea1 = tareaEquipoService.crearTareaEquipo(equipoId, miembroId, "Tarea 1").getId();
+        tareaEquipoService.crearTareaEquipo(equipoId, miembroId, "Tarea 2");
+
+        // WHEN, THEN
+        // El usuario ajeno no puede borrarla
+        assertThatThrownBy(() -> tareaEquipoService.borrarTareaEquipo(tarea1, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // El miembro sí, y solo queda la otra tarea
+        tareaEquipoService.borrarTareaEquipo(tarea1, miembroId);
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("Tarea 2");
+
+        // Borrar una tarea que ya no existe lanza excepción
+        assertThatThrownBy(() -> tareaEquipoService.borrarTareaEquipo(tarea1, miembroId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+    }
 }

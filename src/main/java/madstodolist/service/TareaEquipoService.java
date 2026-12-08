@@ -54,6 +54,13 @@ public class TareaEquipoService {
         return mapear(tarea);
     }
 
+    @Transactional
+    public void borrarTareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        tareaEquipoRepository.delete(tarea);
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();

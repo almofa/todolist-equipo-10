@@ -29,7 +29,11 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData crearTareaEquipo(Long idEquipo, Long idUsuario, String titulo) {
         Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) throw new TareaEquipoServiceException("No existe el equipo " + idEquipo);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
+        if (titulo == null || titulo.trim().isEmpty())
+            throw new TareaEquipoServiceException("El título de la tarea no puede estar vacío");
         TareaEquipo tarea = new TareaEquipo(equipo, usuario, titulo);
         tareaEquipoRepository.save(tarea);
         return mapear(tarea);

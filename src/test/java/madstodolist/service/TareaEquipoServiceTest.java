@@ -59,4 +59,27 @@ public class TareaEquipoServiceTest {
         assertThat(tareas).extracting(TareaEquipoData::getTitulo)
                 .containsExactly("Diseñar el login", "Preparar la base de datos");
     }
+
+    @Test
+    public void crearTareaEquipoConDatosIncorrectosLanzaExcepcion() {
+        // Equipo y usuario inexistentes
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(1L, 1L, "Tarea"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // El equipo existe pero el usuario no
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, 999L, "Tarea"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // Título vacío o con solo espacios
+        Long usuarioId = addUsuario("nicole@ua", "Nicole");
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, usuarioId, "   "))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, usuarioId, null))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // No se ha creado ninguna tarea
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, usuarioId)).isEmpty();
+    }
 }

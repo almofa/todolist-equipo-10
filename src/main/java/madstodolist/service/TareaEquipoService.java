@@ -46,6 +46,14 @@ public class TareaEquipoService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public TareaEquipoData cambiarEstadoTareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        tarea.setCompletada(!tarea.isCompletada());
+        return mapear(tarea);
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();
@@ -57,6 +65,11 @@ public class TareaEquipoService {
         String nombre = tarea.getCreador().getNombre();
         data.setCreadorNombre(nombre != null ? nombre : tarea.getCreador().getEmail());
         return data;
+    }
+
+    private TareaEquipo buscarTarea(Long idTarea) {
+        return tareaEquipoRepository.findById(idTarea)
+                .orElseThrow(() -> new TareaEquipoServiceException("No existe la tarea de equipo " + idTarea));
     }
 
     private Equipo buscarEquipo(Long idEquipo) {

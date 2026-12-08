@@ -103,4 +103,38 @@ public class TareaEquipoServiceTest {
         // y la tarea intrusa no se ha creado
         assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId)).hasSize(1);
     }
+
+    @Test
+    public void miembroCambiaEstadoDeTareaDelEquipo() {
+        // GIVEN
+        // Dos miembros de un equipo; uno crea una tarea
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        // WHEN, THEN
+        // El otro miembro la completa y luego la vuelve a dejar pendiente
+        assertThat(tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, anaId).isCompletada()).isTrue();
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).isCompletada()).isTrue();
+        assertThat(tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, anaId).isCompletada()).isFalse();
+    }
+
+    @Test
+    public void cambiarEstadoSinSerMiembroOTareaInexistenteLanzaExcepcion() {
+        Long miembroId = addUsuario("nicole@ua", "Nicole");
+        Long ajenoId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, miembroId, "Tarea").getId();
+
+        assertThatThrownBy(() -> tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.cambiarEstadoTareaEquipo(999L, miembroId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        // La tarea sigue pendiente
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId).get(0).isCompletada()).isFalse();
+    }
 }

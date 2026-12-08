@@ -163,4 +163,28 @@ public class TareaEquipoServiceTest {
         assertThatThrownBy(() -> tareaEquipoService.borrarTareaEquipo(tarea1, miembroId))
                 .isInstanceOf(TareaEquipoServiceException.class);
     }
+
+    @Test
+    public void borrarEquipoBorraTambienSusTareas() {
+        // GIVEN
+        // Un equipo con una tarea y otro equipo con otra
+        Long usuarioId = addUsuario("nicole@ua", "Nicole");
+        Long equipo1 = equipoService.crearEquipo("Proyecto 1").getId();
+        Long equipo2 = equipoService.crearEquipo("Proyecto 2").getId();
+        equipoService.añadirUsuarioAEquipo(equipo1, usuarioId);
+        equipoService.añadirUsuarioAEquipo(equipo2, usuarioId);
+        tareaEquipoService.crearTareaEquipo(equipo1, usuarioId, "Tarea del equipo 1");
+        tareaEquipoService.crearTareaEquipo(equipo2, usuarioId, "Tarea del equipo 2");
+
+        // WHEN
+        // Se borra el primer equipo
+        equipoService.borrarEquipo(equipo1);
+
+        // THEN
+        // El equipo ya no existe y las tareas del otro equipo siguen ahí
+        assertThatThrownBy(() -> tareaEquipoService.tareasEquipo(equipo1, usuarioId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThat(tareaEquipoService.tareasEquipo(equipo2, usuarioId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("Tarea del equipo 2");
+    }
 }

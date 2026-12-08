@@ -32,6 +32,8 @@ public class TareaEquipoService {
         if (equipo == null) throw new TareaEquipoServiceException("No existe el equipo " + idEquipo);
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         if (usuario == null) throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
+        if (!equipo.getUsuarios().contains(usuario))
+            throw new TareaEquipoServiceException("El usuario " + idUsuario + " no pertenece al equipo " + idEquipo);
         if (titulo == null || titulo.trim().isEmpty())
             throw new TareaEquipoServiceException("El título de la tarea no puede estar vacío");
         TareaEquipo tarea = new TareaEquipo(equipo, usuario, titulo);
@@ -41,6 +43,12 @@ public class TareaEquipoService {
 
     @Transactional(readOnly = true)
     public List<TareaEquipoData> tareasEquipo(Long idEquipo, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo).orElse(null);
+        if (equipo == null) throw new TareaEquipoServiceException("No existe el equipo " + idEquipo);
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
+        if (!equipo.getUsuarios().contains(usuario))
+            throw new TareaEquipoServiceException("El usuario " + idUsuario + " no pertenece al equipo " + idEquipo);
         return tareaEquipoRepository.findByEquipoIdOrderByIdAsc(idEquipo).stream()
                 .map(this::mapear)
                 .collect(Collectors.toList());

@@ -82,4 +82,25 @@ public class TareaEquipoServiceTest {
         // No se ha creado ninguna tarea
         assertThat(tareaEquipoService.tareasEquipo(equipoId, usuarioId)).isEmpty();
     }
+
+    @Test
+    public void usuarioQueNoEsMiembroNoPuedeCrearNiVerTareasDelEquipo() {
+        // GIVEN
+        // Un equipo con un miembro que tiene una tarea, y otro usuario que no es miembro
+        Long miembroId = addUsuario("nicole@ua", "Nicole");
+        Long ajenoId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, miembroId);
+        tareaEquipoService.crearTareaEquipo(equipoId, miembroId, "Tarea del equipo");
+
+        // WHEN, THEN
+        // El usuario ajeno no puede crear tareas ni ver las del equipo
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, ajenoId, "Intrusa"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.tareasEquipo(equipoId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // y la tarea intrusa no se ha creado
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId)).hasSize(1);
+    }
 }

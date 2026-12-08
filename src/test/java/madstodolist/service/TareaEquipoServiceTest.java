@@ -25,6 +25,9 @@ public class TareaEquipoServiceTest {
     @Autowired
     UsuarioService usuarioService;
 
+    @Autowired
+    TareaService tareaService;
+
     // Registra un usuario y devuelve su id
     Long addUsuario(String email, String nombre) {
         UsuarioData usuario = new UsuarioData();
@@ -186,5 +189,22 @@ public class TareaEquipoServiceTest {
                 .isInstanceOf(TareaEquipoServiceException.class);
         assertThat(tareaEquipoService.tareasEquipo(equipo2, usuarioId))
                 .extracting(TareaEquipoData::getTitulo).containsExactly("Tarea del equipo 2");
+    }
+
+    @Test
+    public void tareasDeEquipoNoAparecenEnTareasPersonales() {
+        // GIVEN
+        // Un usuario con una tarea personal y una tarea en su equipo
+        Long usuarioId = addUsuario("nicole@ua", "Nicole");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea personal");
+        tareaEquipoService.crearTareaEquipo(equipoId, usuarioId, "Tarea del equipo");
+
+        // WHEN, THEN
+        // Sus tareas personales solo incluyen la personal
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(t -> t.getTitulo()).containsExactly("Tarea personal");
+        assertThat(tareaService.contarTareasPorEstado(usuarioId, false)).isEqualTo(1);
     }
 }

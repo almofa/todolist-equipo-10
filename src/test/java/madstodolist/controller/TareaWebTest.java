@@ -509,4 +509,17 @@ public class TareaWebTest {
                 .andExpect(redirectedUrl(urlRedirect))
                 .andExpect(flash().attributeExists("mensaje"));
     }
+
+    @Test
+    public void configurarApiKeyIAUsuarioNoLogeadoRedirigeSinMensaje() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 99);
+
+        String urlPost = "/usuarios/" + usuarioId + "/tareas/configurar-ia";
+
+        this.mockMvc.perform(post(urlPost)
+                        .param("apiKey", "gsk_test_key_no_autorizada"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeCount(0));
+    }
 }

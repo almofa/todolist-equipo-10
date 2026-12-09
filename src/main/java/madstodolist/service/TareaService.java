@@ -9,6 +9,7 @@ import madstodolist.model.Usuario;
 import madstodolist.repository.SubtareaRepository;
 import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
+import madstodolist.dto.TareaGeneradaIAData;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -39,6 +40,8 @@ public class TareaService {
     private SubtareaRepository subtareaRepository;
     @Autowired
     private ModelMapper modelMapper;
+    @Autowired
+    private GeneradorTareasIAService generadorTareasIAService;
 
     private static final Set<String> PRIORIDADES_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("ALTA", "MEDIA", "BAJA")));
@@ -463,5 +466,32 @@ public class TareaService {
         stats.setSubtareasCompletadas(subsCompletadas);
         stats.setSubtareasPendientes(subsPendientes);
         return stats;
+    }
+
+    @Transactional
+    public TareaData crearTareaConIA(Long idUsuario, String promptLenguajeNatural) {
+        logger.debug("Generando tarea con IA para usuario {} a partir de prompt: {}", idUsuario, promptLenguajeNatural);
+        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea con IA");
+        }
+
+        TareaGeneradaIAData generada = generadorTareasIAService.generarDesdePrompt(promptLenguajeNatural);
+        TareaData tareaCreada = nuevaTareaUsuario(
+                idUsuario,
+                generada.getTitulo(),
+                generada.getPrioridad(),
+                generada.getDificultad()
+        );
+
+        if (generada.getSubtareas() != null) {
+            for (String tituloSubtarea : generada.getSubtareas()) {
+                if (tituloSubtarea != null && !tituloSubtarea.trim().isEmpty()) {
+                    crearSubtarea(tareaCreada.getId(), tituloSubtarea.trim());
+                }
+            }
+        }
+
+        return findById(tareaCreada.getId());
     }
 }

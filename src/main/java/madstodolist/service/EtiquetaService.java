@@ -45,6 +45,16 @@ public class EtiquetaService {
         return modelMapper.map(etiqueta, EtiquetaData.class);
     }
 
+    @Transactional
+    public EtiquetaData modificaEtiqueta(Long idEtiqueta, String nuevoNombre, String nuevoColor) {
+        logger.debug("Modificando etiqueta " + idEtiqueta + " - " + nuevoNombre + " - " + nuevoColor);
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        etiqueta.setNombre(nuevoNombre);
+        etiqueta.setColor(nuevoColor);
+        etiquetaRepository.save(etiqueta);
+        return modelMapper.map(etiqueta, EtiquetaData.class);
+    }
+
     @Transactional(readOnly = true)
     public List<EtiquetaData> allEtiquetasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las etiquetas del usuario " + idUsuario);

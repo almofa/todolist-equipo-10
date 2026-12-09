@@ -88,10 +88,10 @@ public class GeneradorTareasIAService {
     }
 
     private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
-        String instruccion = "Analiza esta peticiÃ³n de tarea en espaÃ±ol y responde ÃšNICAMENTE con un JSON vÃ¡lido " +
-                "con las claves: titulo (string breve y claro), prioridad (ALTA, MEDIA o BAJA), " +
-                "dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
-                "PeticiÃ³n: " + prompt;
+        String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
+                "con las claves: titulo (string breve, sustantivo y limpio, eliminando prefijos como 'Urgente:', 'Difícil:', 'Tarea:' o verbos iniciales como 'Preparar' o 'Hacer'), " +
+                "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
+                "Petición: " + prompt;
 
         Map<String, Object> part = new HashMap<>();
         part.put("text", instruccion);
@@ -140,7 +140,7 @@ public class GeneradorTareasIAService {
     private TareaGeneradaIAData sanearResultado(TareaGeneradaIAData datos, String promptOriginal) {
         String titulo = (datos.getTitulo() == null || datos.getTitulo().trim().isEmpty())
                 ? promptOriginal
-                : datos.getTitulo().trim();
+                : limpiarTitulo(datos.getTitulo().trim());
         if (titulo.length() > MAX_LONGITUD_TITULO) {
             titulo = titulo.substring(0, MAX_LONGITUD_TITULO - 3).trim() + "...";
         }
@@ -214,10 +214,22 @@ public class GeneradorTareasIAService {
     }
 
     private String limpiarTitulo(String texto) {
-        String prefijo = "(?:urgente|importante|complejo|compleja|difÃ­cil|dificil|fÃ¡cil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
-        String limpio = texto.replaceAll("(?i)^" + prefijo + "(?:\\s+y\\s+" + prefijo + ")*\\s*:\\s*", "");
-        limpio = limpio.replaceAll("[,:;]+$", "").trim();
-        return capitalizar(limpio);
+        if (texto == null) {
+            return "Nueva tarea";
+        }
+        String limpio = texto.replaceAll(
+                "(?i)^(?:tarea\\s+)?(?:urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|dif[ií]cil|dificil|media)(?:\\s*(?:,|y|e)\\s*(?:urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|dif[ií]cil|dificil|media))*\\s*[:\\-]\\s*",
+                ""
+        );
+        limpio = limpio.replaceAll("(?i)^(?:preparar|hacer|crear|realizar)\\s+", "");
+        limpio = limpio.trim();
+        if (limpio.isEmpty()) {
+            limpio = texto.trim();
+        }
+        if (limpio.length() > MAX_LONGITUD_TITULO) {
+            limpio = limpio.substring(0, MAX_LONGITUD_TITULO).trim();
+        }
+        return Character.toUpperCase(limpio.charAt(0)) + limpio.substring(1);
     }
 
     private String capitalizar(String texto) {

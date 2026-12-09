@@ -625,4 +625,26 @@ public class TareaServiceTest {
         assertThat(trasTodas.getProgreso()).isEqualTo(100);
         assertThat(trasTodas.isCompletada()).isTrue();
     }
+
+    @Test
+    public void crearTareaConIAConPromptVacioNuloOUsuarioInexistenteLanzaExcepcion() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.error@ua.es");
+        usuario.setPassword("123");
+        Long usuarioId = usuarioService.registrar(usuario).getId();
+
+        assertThatThrownBy(() -> tareaService.crearTareaConIA(usuarioId, ""))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.crearTareaConIA(usuarioId, "   \n\t  "))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.crearTareaConIA(usuarioId, null))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThatThrownBy(() -> tareaService.crearTareaConIA(999999L, "Preparar reunión con equipo"))
+                .isInstanceOf(TareaServiceException.class);
+
+        assertThat(tareaService.allTareasUsuario(usuarioId)).isEmpty();
+    }
 }

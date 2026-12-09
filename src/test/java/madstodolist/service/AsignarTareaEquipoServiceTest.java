@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -146,5 +148,48 @@ public class AsignarTareaEquipoServiceTest {
 
         // La tarea sigue sin asignar
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();
+    }
+
+    @Test
+    public void usuarioObtieneLasTareasQueTieneAsignadasEnTodosSusEquipos() {
+        // GIVEN
+        // Nicole es líder de dos equipos donde también está Ana.
+        // Asigna dos tareas a Ana (en equipos distintos) y una a sí misma.
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long backend = equipoService.crearEquipo("Proyecto Backend").getId();
+        Long calidad = equipoService.crearEquipo("Equipo de Calidad").getId();
+        for (Long equipo : new Long[]{backend, calidad}) {
+            equipoService.añadirUsuarioAEquipo(equipo, nicoleId);
+            equipoService.añadirUsuarioAEquipo(equipo, anaId);
+            equipoService.asignarLiderInicial(equipo, nicoleId);
+        }
+        Long t1 = tareaEquipoService.crearTareaEquipo(backend, nicoleId, "Diseñar el login").getId();
+        Long t2 = tareaEquipoService.crearTareaEquipo(calidad, nicoleId, "Revisar los tests").getId();
+        Long t3 = tareaEquipoService.crearTareaEquipo(backend, nicoleId, "Configurar el servidor").getId();
+        tareaEquipoService.crearTareaEquipo(backend, nicoleId, "Tarea sin asignar");
+        tareaEquipoService.asignarTareaEquipo(t1, nicoleId, anaId);
+        tareaEquipoService.asignarTareaEquipo(t2, nicoleId, anaId);
+        tareaEquipoService.asignarTareaEquipo(t3, nicoleId, nicoleId);
+
+        // WHEN
+        List<TareaEquipoData> deAna = tareaEquipoService.tareasAsignadasUsuario(anaId);
+
+        // THEN
+        // Ana solo ve las suyas, ordenadas por nombre de equipo y con el nombre del equipo
+        assertThat(deAna).extracting(TareaEquipoData::getTitulo)
+                .containsExactly("Revisar los tests", "Diseñar el login");
+        assertThat(deAna).extracting(TareaEquipoData::getEquipoNombre)
+                .containsExactly("Equipo de Calidad", "Proyecto Backend");
+
+        // y Nicole solo la suya
+        assertThat(tareaEquipoService.tareasAsignadasUsuario(nicoleId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("Configurar el servidor");
+    }
+
+    @Test
+    public void tareasAsignadasDeUnUsuarioInexistenteLanzaExcepcion() {
+        assertThatThrownBy(() -> tareaEquipoService.tareasAsignadasUsuario(999L))
+                .isInstanceOf(TareaEquipoServiceException.class);
     }
 }

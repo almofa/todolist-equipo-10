@@ -82,6 +82,15 @@ public class TareaEquipoService {
         return mapear(tarea);
     }
 
+    @Transactional(readOnly = true)
+    public List<TareaEquipoData> tareasAsignadasUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario))
+            throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
+        return tareaEquipoRepository.findByAsignadoIdOrderByEquipoNombreAscIdAsc(idUsuario).stream()
+                .map(this::mapear)
+                .collect(Collectors.toList());
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();
@@ -89,6 +98,7 @@ public class TareaEquipoService {
         data.setTitulo(tarea.getTitulo());
         data.setCompletada(tarea.isCompletada());
         data.setEquipoId(tarea.getEquipo().getId());
+        data.setEquipoNombre(tarea.getEquipo().getNombre());
         data.setCreadorId(tarea.getCreador().getId());
         data.setCreadorNombre(nombreVisible(tarea.getCreador()));
         if (tarea.getAsignado() != null) {

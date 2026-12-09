@@ -8,6 +8,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
@@ -96,5 +98,35 @@ public class EtiquetaTest {
         assertThat(etiquetaBD.getNombre()).isEqualTo("Universidad");
         assertThat(etiquetaBD.getColor()).isEqualTo("#ff0000");
         assertThat(etiquetaBD.getUsuario()).isEqualTo(usuario);
+    }
+
+    @Test
+    @Transactional
+    public void buscarEtiquetasDeUnUsuarioOrdenadasPorNombre() {
+        // GIVEN
+        // Dos usuarios en la base de datos, el primero con dos etiquetas
+        // y el segundo con una,
+
+        Usuario usuario = new Usuario("user@ua");
+        Usuario otroUsuario = new Usuario("otro@ua");
+        usuarioRepository.save(usuario);
+        usuarioRepository.save(otroUsuario);
+
+        Etiqueta universidad = new Etiqueta(usuario, "Universidad", "#ff0000");
+        Etiqueta casa = new Etiqueta(usuario, "Casa", "#00ff00");
+        Etiqueta trabajo = new Etiqueta(otroUsuario, "Trabajo", "#0000ff");
+        etiquetaRepository.save(universidad);
+        etiquetaRepository.save(casa);
+        etiquetaRepository.save(trabajo);
+
+        // WHEN
+        // buscamos las etiquetas del primer usuario,
+
+        List<Etiqueta> etiquetas = etiquetaRepository.findByUsuarioIdOrderByNombreAsc(usuario.getId());
+
+        // THEN
+        // se obtienen solo sus etiquetas, ordenadas alfabéticamente por nombre.
+
+        assertThat(etiquetas).containsExactly(casa, universidad);
     }
 }

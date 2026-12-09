@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,7 +29,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.text.Normalizer;
 
 @Service
 public class GeneradorTareasIAService {
@@ -36,11 +36,6 @@ public class GeneradorTareasIAService {
     private static final Logger logger = LoggerFactory.getLogger(GeneradorTareasIAService.class);
     private static final int MAX_LONGITUD_TITULO = 80;
     private static final int MAX_SUBTAREAS = 10;
-
-    private String quitarTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
-    }
 
     @Configuration
     static class IaRestTemplateConfig {
@@ -59,26 +54,34 @@ public class GeneradorTareasIAService {
     @Value("${ia.api.key:}")
     private String apiKey;
 
-    @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent}")
+    @Value("${ia.api.provider:gemini}")
+    private String provider;
+
+    @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent}")
     private String apiUrl;
+
+    @Value("${ia.api.model:openai/gpt-oss-20b}")
+    private String model;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public TareaGeneradaIAData generarDesdePrompt(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) {
-            throw new TareaServiceException("La descripciÃ³n para generar la tarea con IA no puede estar vacÃ­a");
+            throw new TareaServiceException("La descripción para generar la tarea con IA no puede estar vacía");
         }
 
         String promptLimpio = prompt.trim();
         if (apiKey != null && !apiKey.trim().isEmpty()) {
             try {
-                TareaGeneradaIAData desdeApi = llamarApiGemini(promptLimpio);
+                TareaGeneradaIAData desdeApi = "openai".equalsIgnoreCase(provider.trim())
+                        ? llamarApiOpenAi(promptLimpio)
+                        : llamarApiGemini(promptLimpio);
                 if (desdeApi != null && desdeApi.getTitulo() != null && !desdeApi.getTitulo().trim().isEmpty()) {
                     return sanearResultado(desdeApi, promptLimpio);
                 }
-                logger.warn("La API externa de IA devolviÃ³ una respuesta vacÃ­a o sin tÃ­tulo; usando analizador local de respaldo.");
+                logger.warn("La API externa de IA devolvió una respuesta vacía o sin título; usando analizador local de respaldo.");
             } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
-                logger.error("Clave de API de IA invÃ¡lida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
+                logger.error("Clave de API de IA inválida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
             } catch (Exception e) {
                 logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getMessage());
             }
@@ -87,6 +90,55 @@ public class GeneradorTareasIAService {
         return sanearResultado(analizarLocalmente(promptLimpio), promptLimpio);
     }
 
+    @SuppressWarnings("unchecked")
+    private TareaGeneradaIAData llamarApiOpenAi(String prompt) throws Exception {
+        String systemPrompt = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
+                "con las claves: titulo (string breve, sustantivo y limpio, eliminando prefijos como 'Urgente:', 'Difícil:', 'Tarea:' o verbos iniciales como 'Preparar' o 'Hacer'), " +
+                "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica).";
+
+        Map<String, Object> sysMsg = new HashMap<>();
+        sysMsg.put("role", "system");
+        sysMsg.put("content", systemPrompt);
+
+        Map<String, Object> userMsg = new HashMap<>();
+        userMsg.put("role", "user");
+        userMsg.put("content", prompt);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", model.trim());
+        body.put("messages", Arrays.asList(sysMsg, userMsg));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(apiKey.trim());
+
+        HttpEntity request = new HttpEntity(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
+
+        if (response.getBody() == null || response.getBody().trim().isEmpty()) {
+            return null;
+        }
+
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            return null;
+        }
+
+        String textoRespuesta = choices.get(0).path("message").path("content").asText("");
+        if (textoRespuesta.trim().isEmpty()) {
+            return null;
+        }
+
+        String jsonLimpio = textoRespuesta
+                .replaceAll("(?s)```json\\s*", "")
+                .replaceAll("(?s)```\\s*", "")
+                .trim();
+
+        return objectMapper.readValue(jsonLimpio, TareaGeneradaIAData.class);
+    }
+
+    @SuppressWarnings("unchecked")
     private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
         String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
                 "con las claves: titulo (string breve, sustantivo y limpio, eliminando prefijos como 'Urgente:', 'Difícil:', 'Tarea:' o verbos iniciales como 'Preparar' o 'Hacer'), " +
@@ -106,8 +158,8 @@ public class GeneradorTareasIAService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey.trim());
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl, request, String.class);
+        HttpEntity request = new HttpEntity(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
             return null;
@@ -169,16 +221,16 @@ public class GeneradorTareasIAService {
         String lower = quitarTildes(prompt).toLowerCase(Locale.ROOT);
 
         String prioridad = "MEDIA";
-        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "crÃ­tico", "critico", "cuanto antes", "hoy")) {
+        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "critico", "cuanto antes", "hoy")) {
             prioridad = "ALTA";
         } else if (contienePalabra(lower, "prioridad baja", "poca prisa", "sin prisa", "cuando pueda", "opcional")) {
             prioridad = "BAJA";
         }
 
         String dificultad = "MEDIA";
-        if (contienePalabra(lower, "complejo", "compleja", "difÃ­cil", "dificil", "arquitectura", "proyecto final", "avanzado")) {
+        if (contienePalabra(lower, "complejo", "compleja", "dificil", "arquitectura", "proyecto final", "avanzado")) {
             dificultad = "DIFICIL";
-        } else if (contienePalabra(lower, "fÃ¡cil", "facil", "sencillo", "sencilla", "rÃ¡pido", "rapido", "simple")) {
+        } else if (contienePalabra(lower, "facil", "sencillo", "sencilla", "rapido", "simple")) {
             dificultad = "FACIL";
         }
 
@@ -201,11 +253,16 @@ public class GeneradorTareasIAService {
         return new TareaGeneradaIAData(titulo, prioridad, dificultad, subtareas);
     }
 
+    private String quitarTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+    }
+
     private List<String> dividirEnPasos(String bloque) {
         String[] partes = bloque.split("\\s*[,;]\\s*");
         List<String> resultado = new ArrayList<>();
         for (String parte : partes) {
-            String limpia = parte.trim().replaceAll("^[\\-â€¢*0-9.)]+\\s*", "");
+            String limpia = parte.trim().replaceAll("^[\\-•*0-9.)]+\\s*", "");
             if (!limpia.isEmpty()) {
                 resultado.add(capitalizar(limpia));
             }
@@ -245,6 +302,10 @@ public class GeneradorTareasIAService {
             }
         }
         return false;
+    }
+
+    public void configurarApiKey(String nuevaKey) {
+        this.apiKey = (nuevaKey == null) ? "" : nuevaKey.trim();
     }
 
     private String normalizarPrioridad(String p) {

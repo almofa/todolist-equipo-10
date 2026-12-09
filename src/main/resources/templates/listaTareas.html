@@ -95,6 +95,48 @@
         </button>
     </div>
 
+
+
+    <!-- Generación rápida de tarea con IA -->
+    <div class="card mb-3 border-primary shadow-sm">
+        <div class="card-body py-2">
+            <form id="formTareaIA" method="post" th:action="@{/usuarios/{id}/tareas/ia(id=${usuario.id})}">
+                <div class="form-row align-items-center">
+                    <div class="col-md-9 mb-2 mb-md-0">
+                        <label for="promptIA" class="sr-only">Describe la tarea en lenguaje natural</label>
+                        <input type="text"
+                               id="promptIA"
+                               name="prompt"
+                               class="form-control form-control-sm"
+                               placeholder="Crear tarea con IA (ej: Urgente y difícil: preparar presentación con pasos: diseñar diapositivas, ensayar demo)..."
+                               required />
+                    </div>
+                    <div class="col-md-3 text-md-right">
+                        <button type="submit" id="btnGenerarIA" class="btn btn-outline-primary btn-sm btn-block">
+                            ✨ Generar con IA
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <details class="mt-3 mb-3">
+        <summary class="btn btn-sm btn-outline-secondary">Configurar API key de IA (.env)</summary>
+        <div class="card card-body mt-2">
+            <p class="small text-muted mb-2">
+                Claves compatibles: <strong>Groq</strong> (<code>ia.api.provider=openai</code>, clave de console.groq.com) o
+                <strong>Google Gemini</strong> (<code>ia.api.provider=gemini</code>, clave de Google AI Studio).
+                Si lo dejas vacío, se usará el analizador local de respaldo. El archivo <code>.env</code> no debe subirse a Git.
+            </p>
+            <form th:action="@{/usuarios/{id}/tareas/configurar-ia(id=${usuario.id})}" method="post" class="form-inline">
+                <input type="password" name="apiKey" class="form-control form-control-sm mr-2"
+                       placeholder="Pega aquí tu API key (o deja vacío para respaldo local)" />
+                <button type="submit" class="btn btn-sm btn-primary">Guardar en .env</button>
+            </form>
+        </div>
+    </details>
+
     <!-- Barra de pestañas de estado + filtros + ordenación + buscador instantáneo -->
     <div class="card mb-3 shadow-sm">
         <div class="card-body py-2">
@@ -468,6 +510,17 @@
                 method: 'DELETE'
             }).then(() => location.reload());
         }
+    }
+
+    const formTareaIA = document.getElementById('formTareaIA');
+    if (formTareaIA) {
+        formTareaIA.addEventListener('submit', function () {
+            const btn = document.getElementById('btnGenerarIA');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Generando...';
+            }
+        });
     }
 </script>
 

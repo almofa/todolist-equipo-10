@@ -18,6 +18,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -28,7 +33,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.text.Normalizer;
 
 @Service
 public class GeneradorTareasIAService {
@@ -37,18 +41,13 @@ public class GeneradorTareasIAService {
     private static final int MAX_LONGITUD_TITULO = 80;
     private static final int MAX_SUBTAREAS = 10;
 
-    private String quitarTildes(String texto) {
-        return Normalizer.normalize(texto, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
-    }
-
     @Configuration
     static class IaRestTemplateConfig {
         @Bean
         public RestTemplate iaRestTemplate(RestTemplateBuilder builder) {
             return builder
                     .setConnectTimeout(Duration.ofSeconds(5))
-                    .setReadTimeout(Duration.ofSeconds(10))
+                    .setReadTimeout(Duration.ofSeconds(30))
                     .build();
         }
     }
@@ -59,26 +58,98 @@ public class GeneradorTareasIAService {
     @Value("${ia.api.key:}")
     private String apiKey;
 
+    @Value("${ia.api.provider:gemini}")
+    private String provider;
+
     @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent}")
     private String apiUrl;
 
+    @Value("${ia.api.model:openai/gpt-oss-20b}")
+    private String model;
+
+    @Value("${ia.env.file:.env}")
+    private String envFilePath;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public String getApiKey() {
+        return apiKey == null ? "" : apiKey;
+    }
+
+    public boolean configurarApiKey(String nuevaKey) {
+        if (nuevaKey == null) {
+            this.apiKey = "";
+            return persistirApiKeyEnEnv("");
+        }
+        String limpia = nuevaKey.trim();
+        validarApiKeySinInyeccion(limpia);
+        this.apiKey = limpia;
+        return persistirApiKeyEnEnv(limpia);
+    }
+
+    public static void validarApiKeySinInyeccion(String candidateKey) {
+        if (candidateKey == null) {
+            return;
+        }
+        for (int i = 0; i < candidateKey.length(); i++) {
+            char c = candidateKey.charAt(i);
+            if (c == '\r' || c == '\n' || Character.isISOControl(c)) {
+                throw new IllegalArgumentException("La clave de API contiene caracteres de control o saltos de línea no permitidos");
+            }
+        }
+        if (candidateKey.endsWith("\\")) {
+            throw new IllegalArgumentException("La clave de API no puede terminar en barra invertida");
+        }
+    }
+
+    private boolean persistirApiKeyEnEnv(String claveLimpia) {
+        if (envFilePath == null || envFilePath.trim().isEmpty()) {
+            return false;
+        }
+        try {
+            Path rutaEnv = Paths.get(envFilePath.trim());
+            List<String> lineas = Files.exists(rutaEnv)
+                    ? new ArrayList<>(Files.readAllLines(rutaEnv, StandardCharsets.UTF_8))
+                    : new ArrayList<>();
+
+            boolean reemplazada = false;
+            for (int i = 0; i < lineas.size(); i++) {
+                String linea = lineas.get(i);
+                if (linea.startsWith("IA_API_KEY=") || linea.startsWith("ia.api.key=")) {
+                    String prefijo = linea.startsWith("IA_API_KEY=") ? "IA_API_KEY=" : "ia.api.key=";
+                    lineas.set(i, prefijo + claveLimpia);
+                    reemplazada = true;
+                    break;
+                }
+            }
+            if (!reemplazada) {
+                lineas.add("IA_API_KEY=" + claveLimpia);
+            }
+            Files.write(rutaEnv, lineas, StandardCharsets.UTF_8);
+            return true;
+        } catch (Exception e) {
+            logger.warn("No se pudo actualizar el fichero de entorno ({})", e.getClass().getSimpleName());
+            return false;
+        }
+    }
 
     public TareaGeneradaIAData generarDesdePrompt(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) {
-            throw new TareaServiceException("La descripciÃ³n para generar la tarea con IA no puede estar vacÃ­a");
+            throw new TareaServiceException("La descripción para generar la tarea con IA no puede estar vacía");
         }
 
         String promptLimpio = prompt.trim();
         if (apiKey != null && !apiKey.trim().isEmpty()) {
             try {
-                TareaGeneradaIAData desdeApi = llamarApiGemini(promptLimpio);
+                TareaGeneradaIAData desdeApi = "openai".equalsIgnoreCase(provider.trim())
+                        ? llamarApiOpenAi(promptLimpio)
+                        : llamarApiGemini(promptLimpio);
                 if (desdeApi != null && desdeApi.getTitulo() != null && !desdeApi.getTitulo().trim().isEmpty()) {
                     return sanearResultado(desdeApi, promptLimpio);
                 }
-                logger.warn("La API externa de IA devolviÃ³ una respuesta vacÃ­a o sin tÃ­tulo; usando analizador local de respaldo.");
+                logger.warn("La API externa de IA devolvió una respuesta vacía o sin título; usando analizador local de respaldo.");
             } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
-                logger.error("Clave de API de IA invÃ¡lida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
+                logger.error("Clave de API de IA inválida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
             } catch (Exception e) {
                 logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getClass().getSimpleName());
             }
@@ -87,11 +158,58 @@ public class GeneradorTareasIAService {
         return sanearResultado(analizarLocalmente(promptLimpio), promptLimpio);
     }
 
+    private TareaGeneradaIAData llamarApiOpenAi(String prompt) throws Exception {
+        String systemPrompt = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
+                "con las claves: titulo (string breve y limpio), " +
+                "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica).";
+
+        Map<String, Object> sysMsg = new HashMap<>();
+        sysMsg.put("role", "system");
+        sysMsg.put("content", systemPrompt);
+
+        Map<String, Object> userMsg = new HashMap<>();
+        userMsg.put("role", "user");
+        userMsg.put("content", prompt);
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("model", model.trim());
+        body.put("messages", Arrays.asList(sysMsg, userMsg));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(apiKey.trim());
+
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
+
+        if (response.getBody() == null || response.getBody().trim().isEmpty()) {
+            return null;
+        }
+
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode choices = root.path("choices");
+        if (!choices.isArray() || choices.isEmpty()) {
+            return null;
+        }
+
+        String textoRespuesta = choices.get(0).path("message").path("content").asText("");
+        if (textoRespuesta.trim().isEmpty()) {
+            return null;
+        }
+
+        String jsonLimpio = textoRespuesta
+                .replaceAll("(?s)```json\\s*", "")
+                .replaceAll("(?s)```\\s*", "")
+                .trim();
+
+        return objectMapper.readValue(jsonLimpio, TareaGeneradaIAData.class);
+    }
+
     private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
-        String instruccion = "Analiza esta peticiÃ³n de tarea en espaÃ±ol y responde ÃšNICAMENTE con un JSON vÃ¡lido " +
-                "con las claves: titulo (string breve y claro), prioridad (ALTA, MEDIA o BAJA), " +
-                "dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
-                "PeticiÃ³n: " + prompt;
+        String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
+                "con las claves: titulo (string breve y limpio), " +
+                "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
+                "Petición: " + prompt;
 
         Map<String, Object> part = new HashMap<>();
         part.put("text", instruccion);
@@ -107,7 +225,7 @@ public class GeneradorTareasIAService {
         headers.set("x-goog-api-key", apiKey.trim());
 
         HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl, request, String.class);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
             return null;
@@ -140,10 +258,8 @@ public class GeneradorTareasIAService {
     private TareaGeneradaIAData sanearResultado(TareaGeneradaIAData datos, String promptOriginal) {
         String titulo = (datos.getTitulo() == null || datos.getTitulo().trim().isEmpty())
                 ? promptOriginal
-                : datos.getTitulo().trim();
-        if (titulo.length() > MAX_LONGITUD_TITULO) {
-            titulo = titulo.substring(0, MAX_LONGITUD_TITULO - 3).trim() + "...";
-        }
+                : limpiarTitulo(datos.getTitulo().trim());
+        titulo = truncarConPuntos(titulo, MAX_LONGITUD_TITULO);
 
         List<String> subtareasLimpias = new ArrayList<>();
         if (datos.getSubtareas() != null) {
@@ -169,16 +285,16 @@ public class GeneradorTareasIAService {
         String lower = quitarTildes(prompt).toLowerCase(Locale.ROOT);
 
         String prioridad = "MEDIA";
-        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "crÃ­tico", "critico", "cuanto antes", "hoy")) {
+        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "critico", "cuanto antes", "hoy")) {
             prioridad = "ALTA";
         } else if (contienePalabra(lower, "prioridad baja", "poca prisa", "sin prisa", "cuando pueda", "opcional")) {
             prioridad = "BAJA";
         }
 
         String dificultad = "MEDIA";
-        if (contienePalabra(lower, "complejo", "compleja", "difÃ­cil", "dificil", "arquitectura", "proyecto final", "avanzado")) {
+        if (contienePalabra(lower, "complejo", "compleja", "dificil", "arquitectura", "proyecto final", "avanzado")) {
             dificultad = "DIFICIL";
-        } else if (contienePalabra(lower, "fÃ¡cil", "facil", "sencillo", "sencilla", "rÃ¡pido", "rapido", "simple")) {
+        } else if (contienePalabra(lower, "facil", "sencillo", "sencilla", "rapido", "simple")) {
             dificultad = "FACIL";
         }
 
@@ -195,17 +311,22 @@ public class GeneradorTareasIAService {
 
         String titulo = limpiarTitulo(textoPrincipal);
         if (titulo.isEmpty()) {
-            titulo = prompt;
+            titulo = truncarConPuntos(capitalizar(prompt.trim()), MAX_LONGITUD_TITULO);
         }
 
         return new TareaGeneradaIAData(titulo, prioridad, dificultad, subtareas);
+    }
+
+    private String quitarTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
     }
 
     private List<String> dividirEnPasos(String bloque) {
         String[] partes = bloque.split("\\s*[,;]\\s*");
         List<String> resultado = new ArrayList<>();
         for (String parte : partes) {
-            String limpia = parte.trim().replaceAll("^[\\-â€¢*0-9.)]+\\s*", "");
+            String limpia = parte.trim().replaceAll("^[\\-•*0-9.)]+\\s*", "");
             if (!limpia.isEmpty()) {
                 resultado.add(capitalizar(limpia));
             }
@@ -214,14 +335,48 @@ public class GeneradorTareasIAService {
     }
 
     private String limpiarTitulo(String texto) {
-        String prefijo = "(?:urgente|importante|complejo|compleja|difÃ­cil|dificil|fÃ¡cil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
-        String limpio = texto.replaceAll("(?i)^" + prefijo + "(?:\\s+y\\s+" + prefijo + ")*\\s*:\\s*", "");
+        if (texto == null || texto.trim().isEmpty()) {
+            return "Nueva tarea";
+        }
+
+        String limpio = texto.trim();
+        String etiqPrefijo = "(?:prioridad\\s+(?:alta|media|baja)|sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|cuanto\\s+antes|urgente|cr[ií]tica|critica|importante|opcional|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|r[aá]pido|rapido|simple|avanzado|media)";
+
+        limpio = limpio.replaceAll(
+                "(?iu)^(?:tarea\\s+)?" + etiqPrefijo + "(?:\\s*(?:,|y|e)\\s*" + etiqPrefijo + ")*\\s*[:\\-]\\s*",
+                ""
+        );
+
+        limpio = limpio.replaceAll(
+                "(?iu)^(?:sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|opcional|cuanto\\s+antes)\\s*[,:\\-]\\s*",
+                ""
+        );
+
         limpio = limpio.replaceAll("[,:;]+$", "").trim();
-        return capitalizar(limpio);
+
+        if (limpio.isEmpty()) {
+            limpio = texto.trim().replaceAll("[,:;]+$", "").trim();
+        }
+
+        return truncarConPuntos(capitalizar(limpio), MAX_LONGITUD_TITULO);
+    }
+
+    private String truncarConPuntos(String texto, int maxLongitud) {
+        if (texto == null) {
+            return "";
+        }
+        String limpio = texto.trim();
+        if (limpio.length() <= maxLongitud) {
+            return limpio;
+        }
+        int corte = Math.max(1, maxLongitud - 3);
+        return limpio.substring(0, corte).trim() + "...";
     }
 
     private String capitalizar(String texto) {
-        if (texto == null || texto.isEmpty()) return "";
+        if (texto == null || texto.isEmpty()) {
+            return "";
+        }
         return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1);
     }
 

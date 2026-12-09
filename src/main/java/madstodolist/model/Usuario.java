@@ -36,6 +36,9 @@ public class Usuario implements Serializable {
     @ManyToMany(mappedBy = "usuarios")
     private Set<Equipo> equipos = new HashSet<>();
 
+    @Transient
+    private Set<Etiqueta> etiquetas = new HashSet<>();
+
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
     public Usuario() {}
@@ -114,6 +117,19 @@ public class Usuario implements Serializable {
         // Establecemos la relación inversa del usuario en la tarea
         if (tarea.getUsuario() != this) {
             tarea.setUsuario(this);
+        }
+    }
+
+    public Set<Etiqueta> getEtiquetas() {
+        return etiquetas;
+    }
+
+    // Método helper para añadir una etiqueta a la lista y establecer la relación inversa
+    public void addEtiqueta(Etiqueta etiqueta) {
+        if (etiquetas.contains(etiqueta)) return;
+        etiquetas.add(etiqueta);
+        if (etiqueta.getUsuario() != this) {
+            etiqueta.setUsuario(this);
         }
     }
 

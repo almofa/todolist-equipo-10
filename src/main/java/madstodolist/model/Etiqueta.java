@@ -9,9 +9,9 @@ public class Etiqueta {
     private Usuario usuario;
 
     public Etiqueta(Usuario usuario, String nombre, String color) {
-        this.usuario = usuario;
         this.nombre = nombre;
         this.color = color;
+        setUsuario(usuario);
     }
 
     public String getNombre() {
@@ -24,5 +24,12 @@ public class Etiqueta {
 
     public Usuario getUsuario() {
         return usuario;
+    }
+
+    public void setUsuario(Usuario usuario) {
+        if (this.usuario != usuario) {
+            this.usuario = usuario;
+            usuario.addEtiqueta(this);
+        }
     }
 }

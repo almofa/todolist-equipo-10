@@ -159,4 +159,33 @@ public class EtiquetaServiceTest {
         assertThat(etiquetas.get(0).getNombre()).isEqualTo("Clases");
         assertThat(etiquetas.get(0).getColor()).isEqualTo("#00ff00");
     }
+
+    @Test
+    public void testModificarEtiquetaConNombreVacioORepetidoLanzaExcepcion() {
+        // GIVEN
+        // Un usuario con dos etiquetas, "Casa" y "Universidad",
+
+        Long usuarioId = addUsuarioBD();
+        etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN, THEN
+        // al cambiar el nombre de "Universidad" por uno vacío o por "Casa"
+        // se lanza una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.modificaEtiqueta(universidad.getId(), "  ", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.modificaEtiqueta(universidad.getId(), "Casa", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // la etiqueta no cambia,
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+        assertThat(etiquetas).extracting(EtiquetaData::getNombre).containsExactly("Casa", "Universidad");
+
+        // y mantener el mismo nombre cambiando solo el color sí está permitido.
+
+        EtiquetaData modificada = etiquetaService.modificaEtiqueta(universidad.getId(), "Universidad", "#0000ff");
+        assertThat(modificada.getColor()).isEqualTo("#0000ff");
+    }
 }

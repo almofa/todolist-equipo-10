@@ -120,4 +120,18 @@ public class EtiquetaServiceTest {
         EtiquetaData etiquetaOtro = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Universidad", "#0000ff");
         assertThat(etiquetaService.allEtiquetasUsuario(otroUsuarioId)).containsExactly(etiquetaOtro);
     }
+
+    @Test
+    public void testNuevaEtiquetaUsuarioInexistenteLanzaExcepcion() {
+        // GIVEN
+        // Un identificador de usuario que no existe en la base de datos,
+
+        Long usuarioInexistenteId = 999L;
+
+        // WHEN, THEN
+        // al crear una etiqueta para ese usuario se lanza una excepción.
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioInexistenteId, "Universidad", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+    }
 }

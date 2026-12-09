@@ -192,4 +192,33 @@ public class AsignarTareaEquipoServiceTest {
         assertThatThrownBy(() -> tareaEquipoService.tareasAsignadasUsuario(999L))
                 .isInstanceOf(TareaEquipoServiceException.class);
     }
+
+    @Test
+    public void alSalirDelEquipoSusTareasQuedanSinAsignar() {
+        // GIVEN
+        // Ana tiene asignada una tarea en el equipo Backend y otra en Calidad
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long backend = equipoService.crearEquipo("Proyecto Backend").getId();
+        Long calidad = equipoService.crearEquipo("Equipo de Calidad").getId();
+        for (Long equipo : new Long[]{backend, calidad}) {
+            equipoService.añadirUsuarioAEquipo(equipo, nicoleId);
+            equipoService.añadirUsuarioAEquipo(equipo, anaId);
+            equipoService.asignarLiderInicial(equipo, nicoleId);
+        }
+        Long tareaBackend = tareaEquipoService.crearTareaEquipo(backend, nicoleId, "Diseñar el login").getId();
+        Long tareaCalidad = tareaEquipoService.crearTareaEquipo(calidad, nicoleId, "Revisar los tests").getId();
+        tareaEquipoService.asignarTareaEquipo(tareaBackend, nicoleId, anaId);
+        tareaEquipoService.asignarTareaEquipo(tareaCalidad, nicoleId, anaId);
+
+        // WHEN
+        // Ana sale del equipo Backend
+        equipoService.eliminarUsuarioDeEquipo(backend, anaId);
+
+        // THEN
+        // La tarea de Backend queda sin asignar y la de Calidad sigue siendo suya
+        assertThat(tareaEquipoService.tareasEquipo(backend, nicoleId).get(0).getAsignadoId()).isNull();
+        assertThat(tareaEquipoService.tareasAsignadasUsuario(anaId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("Revisar los tests");
+    }
 }

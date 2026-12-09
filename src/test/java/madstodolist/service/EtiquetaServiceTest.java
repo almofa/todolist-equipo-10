@@ -134,4 +134,29 @@ public class EtiquetaServiceTest {
         assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioInexistenteId, "Universidad", "#ff0000"))
                 .isInstanceOf(EtiquetaServiceException.class);
     }
+
+    @Test
+    public void testModificarEtiqueta() {
+        // GIVEN
+        // Un usuario con una etiqueta en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData etiqueta = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // cambiamos su nombre y su color,
+
+        EtiquetaData modificada = etiquetaService.modificaEtiqueta(etiqueta.getId(), "Clases", "#00ff00");
+
+        // THEN
+        // se devuelve la etiqueta modificada y los cambios quedan guardados en la BD.
+
+        assertThat(modificada.getNombre()).isEqualTo("Clases");
+        assertThat(modificada.getColor()).isEqualTo("#00ff00");
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+        assertThat(etiquetas).hasSize(1);
+        assertThat(etiquetas.get(0).getNombre()).isEqualTo("Clases");
+        assertThat(etiquetas.get(0).getColor()).isEqualTo("#00ff00");
+    }
 }

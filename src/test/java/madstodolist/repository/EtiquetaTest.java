@@ -35,4 +35,22 @@ public class EtiquetaTest {
         assertThat(etiqueta.getColor()).isEqualTo("#ff0000");
         assertThat(etiqueta.getUsuario()).isEqualTo(usuario);
     }
+
+    @Test
+    public void laListaDeEtiquetasDeUnUsuarioSeActualizaEnMemoriaConUnaNuevaEtiqueta() {
+        // GIVEN
+        // Un usuario nuevo creado en memoria, sin conexión con la BD,
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+
+        // WHEN
+        // se crea una etiqueta de ese usuario,
+
+        Etiqueta etiqueta = new Etiqueta(usuario, "Universidad", "#ff0000");
+
+        // THEN
+        // la etiqueta creada se ha añadido a la lista de etiquetas del usuario.
+
+        assertThat(usuario.getEtiquetas()).contains(etiqueta);
+    }
 }

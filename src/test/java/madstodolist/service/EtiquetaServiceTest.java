@@ -213,4 +213,28 @@ public class EtiquetaServiceTest {
         assertThatThrownBy(() -> etiquetaService.borraEtiqueta(universidad.getId()))
                 .isInstanceOf(EtiquetaServiceException.class);
     }
+
+    @Test
+    public void testBuscarEtiquetaPorId() {
+        // GIVEN
+        // Un usuario con una etiqueta en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData etiqueta = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // buscamos la etiqueta por su id,
+
+        EtiquetaData etiquetaBD = etiquetaService.findById(etiqueta.getId());
+
+        // THEN
+        // se obtienen sus datos, incluido el usuario al que pertenece,
+
+        assertThat(etiquetaBD.getNombre()).isEqualTo("Universidad");
+        assertThat(etiquetaBD.getUsuarioId()).isEqualTo(usuarioId);
+
+        // y si la etiqueta no existe se devuelve null.
+
+        assertThat(etiquetaService.findById(999L)).isNull();
+    }
 }

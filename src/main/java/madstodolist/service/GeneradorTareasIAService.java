@@ -145,7 +145,8 @@ public class GeneradorTareasIAService {
     }
 
     private String limpiarTitulo(String texto) {
-        String limpio = texto.replaceAll("(?i)^(?:urgente|importante|complejo|compleja|difícil|dificil|fácil|facil|sencillo|sencilla)(?:\\s+y\\s+(?:urgente|importante|complejo|compleja|difícil|dificil|fácil|facil|sencillo|sencilla))*\\s*:\\s*", "");
+        String prefijo = "(?:urgente|importante|complejo|compleja|difícil|dificil|fácil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
+        String limpio = texto.replaceAll("(?i)^" + prefijo + "(?:\\s+y\\s+" + prefijo + ")*\\s*:\\s*", "");
         limpio = limpio.replaceAll("[,:;]+$", "").trim();
         return capitalizar(limpio);
     }

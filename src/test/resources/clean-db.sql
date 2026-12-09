@@ -1,3 +1,4 @@
+DELETE FROM tarea_etiqueta;
 DELETE FROM subtareas;
 DELETE FROM equipo_usuario;
 DELETE FROM tareas;

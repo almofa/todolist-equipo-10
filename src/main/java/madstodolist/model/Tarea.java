@@ -5,8 +5,10 @@ import javax.validation.constraints.NotNull;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 @Entity
 @Table(name = "tareas")
@@ -48,6 +50,13 @@ public class Tarea implements Serializable {
 
     @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Subtarea> subtareas = new ArrayList<>();
+
+    // Relación N:M con Etiqueta. La tarea es la propietaria de la tabla intermedia.
+    @ManyToMany
+    @JoinTable(name = "tarea_etiqueta",
+            joinColumns = @JoinColumn(name = "tarea_id"),
+            inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
+    private Set<Etiqueta> etiquetas = new HashSet<>();
 
     public Tarea() {}
 
@@ -146,6 +155,17 @@ public class Tarea implements Serializable {
 
     public void setSubtareas(List<Subtarea> subtareas) {
         this.subtareas = subtareas;
+    }
+
+    public Set<Etiqueta> getEtiquetas() {
+        return etiquetas;
+    }
+
+    // Método helper para añadir una etiqueta y mantener la relación inversa
+    public void addEtiqueta(Etiqueta etiqueta) {
+        if (etiquetas.add(etiqueta)) {
+            etiqueta.getTareas().add(this);
+        }
     }
 
     @Override

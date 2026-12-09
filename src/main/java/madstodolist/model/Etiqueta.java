@@ -3,6 +3,8 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "etiquetas")
@@ -24,6 +26,9 @@ public class Etiqueta implements Serializable {
     @ManyToOne
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
+
+    @ManyToMany(mappedBy = "etiquetas")
+    private Set<Tarea> tareas = new HashSet<>();
 
     // Constructor vacío necesario para JPA/Hibernate.
     // No debe usarse desde la aplicación.
@@ -64,5 +69,9 @@ public class Etiqueta implements Serializable {
             this.usuario = usuario;
             usuario.addEtiqueta(this);
         }
+    }
+
+    public Set<Tarea> getTareas() {
+        return tareas;
     }
 }

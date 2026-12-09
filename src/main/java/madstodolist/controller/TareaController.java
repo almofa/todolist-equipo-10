@@ -27,6 +27,12 @@ import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
+import madstodolist.service.GeneradorTareasIAService;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+
 @Controller
 public class TareaController {
 
@@ -38,6 +44,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    private GeneradorTareasIAService generadorTareasIAService;
 
     private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
@@ -547,5 +556,46 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("estadisticas", estadisticas);
         return "estadisticasTareas";
+    }
+
+    @PostMapping("/usuarios/{id}/tareas/configurar-ia")
+    public String configurarApiKeyIA(@PathVariable("id") Long idUsuario,
+                                     @RequestParam(value = "apiKey", required = false) String apiKey,
+                                     RedirectAttributes flash,
+                                     HttpSession session) {
+        comprobarUsuarioLogeado(idUsuario);
+        String claveLimpia = (apiKey == null) ? "" : apiKey.trim();
+
+        try {
+            Path envPath = Paths.get(".env");
+            List<String> lineas = Files.exists(envPath)
+                    ? new ArrayList<>(Files.readAllLines(envPath, StandardCharsets.UTF_8))
+                    : new ArrayList<>();
+
+            boolean reemplazada = false;
+            for (int i = 0; i < lineas.size(); i++) {
+                if (lineas.get(i).trim().startsWith("IA_API_KEY=")) {
+                    lineas.set(i, "IA_API_KEY=" + claveLimpia);
+                    reemplazada = true;
+                    break;
+                }
+            }
+            if (!reemplazada) {
+                lineas.add("IA_API_KEY=" + claveLimpia);
+            }
+
+            Files.write(envPath, lineas, StandardCharsets.UTF_8);
+            generadorTareasIAService.configurarApiKey(claveLimpia);
+
+            if (claveLimpia.isEmpty()) {
+                flash.addFlashAttribute("mensaje", "API key vacía: se usará el analizador local de respaldo y se guardó en .env");
+            } else {
+                flash.addFlashAttribute("mensaje", "API key guardada en .env y activada en la sesión");
+            }
+        } catch (Exception e) {
+            flash.addFlashAttribute("error", "No se pudo guardar la API key en .env: " + e.getMessage());
+        }
+
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }

@@ -1,8 +1,10 @@
 package madstodolist.service;
 
 import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.EtiquetaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Etiqueta;
 import madstodolist.model.Subtarea;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
@@ -100,6 +102,11 @@ public class TareaService {
                     .collect(Collectors.toList());
             dto.setSubtareas(subs);
         }
+        // Etiquetas de la tarea ordenadas por nombre, para mostrarlas como badges
+        dto.setEtiquetas(tarea.getEtiquetas().stream()
+                .sorted(Comparator.comparing(Etiqueta::getNombre))
+                .map(e -> modelMapper.map(e, EtiquetaData.class))
+                .collect(Collectors.toList()));
         return dto;
     }
 

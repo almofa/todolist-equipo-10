@@ -399,4 +399,36 @@ public class EtiquetaServiceTest {
         assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
                 .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
     }
+
+    @Test
+    public void testTareaDataIncluyeSusEtiquetasOrdenadas() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas y otra tarea sin etiquetas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        TareaData tareaSinEtiquetas = tareaService.nuevaTareaUsuario(usuarioId, "Comprar pan");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // recuperamos las tareas desde el servicio de tareas,
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        TareaData tareaSinEtiquetasBD = tareaService.findById(tareaSinEtiquetas.getId());
+
+        // THEN
+        // el DTO de la tarea incluye sus etiquetas, con su color, ordenadas por nombre,
+
+        assertThat(tareaBD.getEtiquetas()).extracting(EtiquetaData::getNombre)
+                .containsExactly("Universidad", "Urgente");
+        assertThat(tareaBD.getEtiquetas()).extracting(EtiquetaData::getColor)
+                .containsExactly("#ff0000", "#ffa500");
+
+        // y la tarea sin etiquetas devuelve una lista vacía.
+
+        assertThat(tareaSinEtiquetasBD.getEtiquetas()).isEmpty();
+    }
 }

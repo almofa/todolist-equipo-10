@@ -568,4 +568,32 @@ public class TareaServiceTest {
         assertThat(tarea.getDificultad()).isEqualTo("FACIL");
         assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
     }
+
+    @Test
+    public void crearTareaConIAExtraeSubtareasConDistintosSeparadoresYConectores() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.separadores@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.crearTareaConIA(
+                usuario.getId(),
+                "Importante: organizar viaje de equipo incluyendo: reservar vuelos; buscar hotel, alquilar coche y preparar agenda"
+        );
+
+        assertThat(tarea.getTitulo()).isEqualTo("Organizar viaje de equipo");
+        assertThat(tarea.getPrioridad()).isEqualTo("ALTA");
+        assertThat(tarea.getDificultad()).isEqualTo("MEDIA");
+
+        List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tarea.getId());
+        assertThat(subtareas).hasSize(4);
+        assertThat(subtareas).extracting(SubtareaData::getTitulo)
+                .containsExactly(
+                        "Reservar vuelos",
+                        "Buscar hotel",
+                        "Alquilar coche",
+                        "Preparar agenda"
+                );
+        assertThat(subtareas).allMatch(s -> !s.isCompletada());
+    }
 }

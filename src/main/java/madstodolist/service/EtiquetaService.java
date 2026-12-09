@@ -37,6 +37,9 @@ public class EtiquetaService {
             throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nombre);
         }
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
+        if (usuario == null) {
+            throw new EtiquetaServiceException("Usuario " + idUsuario + " no existe al crear etiqueta " + nombre);
+        }
         Etiqueta etiqueta = new Etiqueta(usuario, nombre, color);
         etiquetaRepository.save(etiqueta);
         return modelMapper.map(etiqueta, EtiquetaData.class);

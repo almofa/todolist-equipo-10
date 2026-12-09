@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
@@ -20,8 +22,12 @@ public class EtiquetaServiceTest {
     EtiquetaService etiquetaService;
 
     Long addUsuarioBD() {
+        return addUsuarioBD("user@ua");
+    }
+
+    Long addUsuarioBD(String email) {
         UsuarioData usuario = new UsuarioData();
-        usuario.setEmail("user@ua");
+        usuario.setEmail(email);
         usuario.setPassword("123");
         return usuarioService.registrar(usuario).getId();
     }
@@ -45,5 +51,29 @@ public class EtiquetaServiceTest {
         assertThat(etiqueta.getNombre()).isEqualTo("Universidad");
         assertThat(etiqueta.getColor()).isEqualTo("#ff0000");
         assertThat(etiqueta.getUsuarioId()).isEqualTo(usuarioId);
+    }
+
+    @Test
+    public void testAllEtiquetasUsuarioDevuelveSoloLasSuyasOrdenadasPorNombre() {
+        // GIVEN
+        // Dos usuarios en la base de datos, el primero con dos etiquetas
+        // y el segundo con una,
+
+        Long usuarioId = addUsuarioBD();
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Trabajo", "#0000ff");
+
+        // WHEN
+        // pedimos las etiquetas del primer usuario,
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+
+        // THEN
+        // se devuelven solo sus etiquetas, ordenadas por nombre.
+
+        assertThat(etiquetas).containsExactly(casa, universidad);
     }
 }

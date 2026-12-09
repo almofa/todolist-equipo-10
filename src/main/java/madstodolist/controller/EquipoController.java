@@ -4,9 +4,12 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoControllerException;
 import madstodolist.controller.exception.UnauthorizedException;
 import madstodolist.dto.EquipoData;
+import madstodolist.dto.TareaEquipoData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EquipoService;
 import madstodolist.service.EquipoServiceException;
+import madstodolist.service.TareaEquipoService;
+import madstodolist.service.TareaEquipoServiceException;
 import madstodolist.service.UsuarioService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.Collections;
 import java.util.List;
 
 @Controller
@@ -31,6 +35,9 @@ public class EquipoController {
 
     @Autowired
     private ManagerUserSession managerUserSession;
+
+    @Autowired
+    private TareaEquipoService tareaEquipoService;
 
     @GetMapping("/equipos")
     public String listadoEquipos(Model model, HttpSession session) {
@@ -55,7 +62,13 @@ public class EquipoController {
             model.addAttribute("usuario", usuario);
             model.addAttribute("equipo", equipo);
             model.addAttribute("lider", lider);
-            model.addAttribute("usuarios", equipoService.usuariosEquipo(idEquipo));
+            List<UsuarioData> miembros = equipoService.usuariosEquipo(idEquipo);
+            model.addAttribute("usuarios", miembros);
+
+            // Las tareas del equipo solo las ven sus miembros
+            boolean esMiembro = miembros.stream().anyMatch(m -> idUsuario.equals(m.getId()));
+            model.addAttribute("esMiembro", esMiembro);
+            model.addAttribute("tareasEquipo", esMiembro ? tareasDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
             return "detalleEquipo";
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -200,5 +213,58 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos/" + idEquipo;
+    }
+
+    // ===== Tareas de equipo (historia 007) =====
+
+    @PostMapping("/equipos/{id}/tareas")
+    public String crearTareaEquipo(@PathVariable("id") Long idEquipo,
+                                   @RequestParam("titulo") String titulo,
+                                   RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            tareaEquipoService.crearTareaEquipo(idEquipo, idUsuario, titulo);
+            flash.addFlashAttribute("mensaje", "Tarea añadida al equipo");
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/estado")
+    public String cambiarEstadoTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                           @PathVariable("idTarea") Long idTarea,
+                                           RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            TareaEquipoData tarea = tareaEquipoService.cambiarEstadoTareaEquipo(idTarea, idUsuario);
+            flash.addFlashAttribute("mensaje", tarea.isCompletada() ? "Tarea completada" : "Tarea marcada como pendiente");
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/borrar")
+    public String borrarTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                    @PathVariable("idTarea") Long idTarea,
+                                    RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            tareaEquipoService.borrarTareaEquipo(idTarea, idUsuario);
+            flash.addFlashAttribute("mensaje", "Tarea borrada del equipo");
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo;
+    }
+
+    // Si no se pueden recuperar las tareas, la página del equipo se muestra igual, sin ellas
+    private List<TareaEquipoData> tareasDelEquipo(Long idEquipo, Long idUsuario) {
+        try {
+            return tareaEquipoService.tareasEquipo(idEquipo, idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            return Collections.emptyList();
+        }
     }
 }

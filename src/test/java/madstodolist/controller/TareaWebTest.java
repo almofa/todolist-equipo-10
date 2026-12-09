@@ -494,4 +494,19 @@ public class TareaWebTest {
 
         assertEquals(tareasAntes, tareaService.allTareasUsuario(usuarioId).size());
     }
+
+    @Test
+    public void configurarApiKeyIARedirigeYMuestraMensajeFlash() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String urlPost = "/usuarios/" + usuarioId + "/tareas/configurar-ia";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlPost)
+                        .param("apiKey", "gsk_test_key_temporal"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect))
+                .andExpect(flash().attributeExists("mensaje"));
+    }
 }

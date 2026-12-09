@@ -48,7 +48,7 @@ public class GeneradorTareasIAService {
         public RestTemplate iaRestTemplate(RestTemplateBuilder builder) {
             return builder
                     .setConnectTimeout(Duration.ofSeconds(5))
-                    .setReadTimeout(Duration.ofSeconds(10))
+                    .setReadTimeout(Duration.ofSeconds(30))
                     .build();
         }
     }
@@ -80,7 +80,7 @@ public class GeneradorTareasIAService {
             } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
                 logger.error("Clave de API de IA invÃ¡lida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
             } catch (Exception e) {
-                logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getClass().getSimpleName());
+                logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getMessage());
             }
         }
 

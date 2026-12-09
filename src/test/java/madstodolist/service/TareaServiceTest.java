@@ -4,27 +4,18 @@ import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.TareaGeneradaIAData;
-
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
-
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
-import madstodolist.dto.EstadisticasTareaData;
-import madstodolist.dto.SubtareaData;
-import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.client.ClientHttpRequestFactory;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
 import java.util.List;
@@ -32,6 +23,11 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -708,6 +704,7 @@ public class TareaServiceTest {
         usuario.setPassword("123");
         usuario = usuarioService.registrar(usuario);
 
+        ClientHttpRequestFactory originalFactory = iaRestTemplate.getRequestFactory();
         MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
         ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-secreta-test");
 
@@ -737,6 +734,7 @@ public class TareaServiceTest {
             mockServer.verify();
         } finally {
             ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
+            iaRestTemplate.setRequestFactory(originalFactory);
         }
     }
 
@@ -747,8 +745,9 @@ public class TareaServiceTest {
         usuario.setPassword("123");
         usuario = usuarioService.registrar(usuario);
 
+        ClientHttpRequestFactory originalFactory = iaRestTemplate.getRequestFactory();
         MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
-        ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-invalida");
+        ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-secreta-test");
 
         try {
             mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
@@ -769,6 +768,7 @@ public class TareaServiceTest {
             mockServer.verify();
         } finally {
             ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
+            iaRestTemplate.setRequestFactory(originalFactory);
         }
     }
 }

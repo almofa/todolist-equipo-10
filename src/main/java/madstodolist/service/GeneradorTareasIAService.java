@@ -28,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.text.Normalizer;
 
 @Service
 public class GeneradorTareasIAService {
@@ -35,6 +36,11 @@ public class GeneradorTareasIAService {
     private static final Logger logger = LoggerFactory.getLogger(GeneradorTareasIAService.class);
     private static final int MAX_LONGITUD_TITULO = 80;
     private static final int MAX_SUBTAREAS = 10;
+
+    private String quitarTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+    }
 
     @Configuration
     static class IaRestTemplateConfig {
@@ -60,7 +66,7 @@ public class GeneradorTareasIAService {
 
     public TareaGeneradaIAData generarDesdePrompt(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) {
-            throw new TareaServiceException("La descripción para generar la tarea con IA no puede estar vacía");
+            throw new TareaServiceException("La descripciÃ³n para generar la tarea con IA no puede estar vacÃ­a");
         }
 
         String promptLimpio = prompt.trim();
@@ -70,9 +76,9 @@ public class GeneradorTareasIAService {
                 if (desdeApi != null && desdeApi.getTitulo() != null && !desdeApi.getTitulo().trim().isEmpty()) {
                     return sanearResultado(desdeApi, promptLimpio);
                 }
-                logger.warn("La API externa de IA devolvió una respuesta vacía o sin título; usando analizador local de respaldo.");
+                logger.warn("La API externa de IA devolviÃ³ una respuesta vacÃ­a o sin tÃ­tulo; usando analizador local de respaldo.");
             } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
-                logger.error("Clave de API de IA inválida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
+                logger.error("Clave de API de IA invÃ¡lida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
             } catch (Exception e) {
                 logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getClass().getSimpleName());
             }
@@ -82,10 +88,10 @@ public class GeneradorTareasIAService {
     }
 
     private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
-        String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
+        String instruccion = "Analiza esta peticiÃ³n de tarea en espaÃ±ol y responde ÃšNICAMENTE con un JSON vÃ¡lido " +
                 "con las claves: titulo (string breve y claro), prioridad (ALTA, MEDIA o BAJA), " +
                 "dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
-                "Petición: " + prompt;
+                "PeticiÃ³n: " + prompt;
 
         Map<String, Object> part = new HashMap<>();
         part.put("text", instruccion);
@@ -100,7 +106,7 @@ public class GeneradorTareasIAService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey.trim());
 
-        HttpEntity request = new HttpEntity<>(body, headers);
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
         ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl, request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
@@ -160,19 +166,19 @@ public class GeneradorTareasIAService {
     }
 
     private TareaGeneradaIAData analizarLocalmente(String prompt) {
-        String lower = prompt.toLowerCase(Locale.ROOT);
+        String lower = quitarTildes(prompt).toLowerCase(Locale.ROOT);
 
         String prioridad = "MEDIA";
-        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "crítico", "critico", "cuanto antes", "hoy")) {
+        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "crÃ­tico", "critico", "cuanto antes", "hoy")) {
             prioridad = "ALTA";
         } else if (contienePalabra(lower, "prioridad baja", "poca prisa", "sin prisa", "cuando pueda", "opcional")) {
             prioridad = "BAJA";
         }
 
         String dificultad = "MEDIA";
-        if (contienePalabra(lower, "complejo", "compleja", "difícil", "dificil", "arquitectura", "proyecto final", "avanzado")) {
+        if (contienePalabra(lower, "complejo", "compleja", "difÃ­cil", "dificil", "arquitectura", "proyecto final", "avanzado")) {
             dificultad = "DIFICIL";
-        } else if (contienePalabra(lower, "fácil", "facil", "sencillo", "sencilla", "rápido", "rapido", "simple")) {
+        } else if (contienePalabra(lower, "fÃ¡cil", "facil", "sencillo", "sencilla", "rÃ¡pido", "rapido", "simple")) {
             dificultad = "FACIL";
         }
 
@@ -199,7 +205,7 @@ public class GeneradorTareasIAService {
         String[] partes = bloque.split("\\s*[,;]\\s*");
         List<String> resultado = new ArrayList<>();
         for (String parte : partes) {
-            String limpia = parte.trim().replaceAll("^[\\-•*0-9.)]+\\s*", "");
+            String limpia = parte.trim().replaceAll("^[\\-â€¢*0-9.)]+\\s*", "");
             if (!limpia.isEmpty()) {
                 resultado.add(capitalizar(limpia));
             }
@@ -208,7 +214,7 @@ public class GeneradorTareasIAService {
     }
 
     private String limpiarTitulo(String texto) {
-        String prefijo = "(?:urgente|importante|complejo|compleja|difícil|dificil|fácil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
+        String prefijo = "(?:urgente|importante|complejo|compleja|difÃ­cil|dificil|fÃ¡cil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
         String limpio = texto.replaceAll("(?i)^" + prefijo + "(?:\\s+y\\s+" + prefijo + ")*\\s*:\\s*", "");
         limpio = limpio.replaceAll("[,:;]+$", "").trim();
         return capitalizar(limpio);

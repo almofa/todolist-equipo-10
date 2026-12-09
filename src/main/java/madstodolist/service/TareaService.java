@@ -497,24 +497,4 @@ public class TareaService {
             return findById(tareaCreada.getId());
         });
     }
-
-    @Transactional
-    public TareaData persistirTareaGenerada(Long idUsuario, TareaGeneradaIAData generada) {
-        TareaData tareaCreada = nuevaTareaUsuario(
-                idUsuario,
-                generada.getTitulo(),
-                generada.getPrioridad(),
-                generada.getDificultad()
-        );
-
-        if (generada.getSubtareas() != null) {
-            for (String tituloSubtarea : generada.getSubtareas()) {
-                if (tituloSubtarea != null && !tituloSubtarea.trim().isEmpty()) {
-                    crearSubtarea(tareaCreada.getId(), tituloSubtarea.trim());
-                }
-            }
-        }
-
-        return findById(tareaCreada.getId());
-    }
 }

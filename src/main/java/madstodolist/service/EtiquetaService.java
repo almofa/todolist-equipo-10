@@ -2,8 +2,10 @@ package madstodolist.service;
 
 import madstodolist.dto.EtiquetaData;
 import madstodolist.model.Etiqueta;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EtiquetaRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -12,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,6 +27,8 @@ public class EtiquetaService {
     private UsuarioRepository usuarioRepository;
     @Autowired
     private EtiquetaRepository etiquetaRepository;
+    @Autowired
+    private TareaRepository tareaRepository;
     @Autowired
     private ModelMapper modelMapper;
 
@@ -76,6 +81,37 @@ public class EtiquetaService {
     public List<EtiquetaData> allEtiquetasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las etiquetas del usuario " + idUsuario);
         return etiquetaRepository.findByUsuarioIdOrderByNombreAsc(idUsuario).stream()
+                .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void asignarEtiquetaATarea(Long idTarea, Long idEtiqueta) {
+        logger.debug("Asignando etiqueta " + idEtiqueta + " a la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) {
+            throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        if (!etiqueta.getUsuario().getId().equals(tarea.getUsuario().getId())) {
+            throw new EtiquetaServiceException("La etiqueta " + idEtiqueta + " no pertenece al usuario de la tarea " + idTarea);
+        }
+        tarea.addEtiqueta(etiqueta);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EtiquetaData> etiquetasDeTarea(Long idTarea) {
+        logger.debug("Devolviendo las etiquetas de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        return tarea.getEtiquetas().stream()
+                .sorted(Comparator.comparing(Etiqueta::getNombre))
                 .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
                 .collect(Collectors.toList());
     }

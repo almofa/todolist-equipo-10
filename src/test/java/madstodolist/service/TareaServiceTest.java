@@ -1,5 +1,17 @@
 package madstodolist.service;
 
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
+
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
@@ -25,6 +37,12 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    GeneradorTareasIAService generadorTareasIAService;
+
+    @Autowired
+    RestTemplate iaRestTemplate;
 
     Map<String, Long> addUsuarioTareasBD() {
         UsuarioData usuario = new UsuarioData();
@@ -570,7 +588,7 @@ public class TareaServiceTest {
     }
 
     @Test
-    public void crearTareaConIAExtraeSubtareasConDistintosSeparadoresYConectores() {
+    public void crearTareaConIAExtraeSubtareasConDistintosSeparadoresYConservaConectoresInternos() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("ia.separadores@ua.es");
         usuario.setPassword("123");
@@ -578,7 +596,7 @@ public class TareaServiceTest {
 
         TareaData tarea = tareaService.crearTareaConIA(
                 usuario.getId(),
-                "Importante: organizar viaje de equipo incluyendo: reservar vuelos; buscar hotel, alquilar coche y preparar agenda"
+                "Importante: organizar viaje de equipo incluyendo: reservar vuelos; buscar hotel, pruebas y validación"
         );
 
         assertThat(tarea.getTitulo()).isEqualTo("Organizar viaje de equipo");
@@ -586,13 +604,12 @@ public class TareaServiceTest {
         assertThat(tarea.getDificultad()).isEqualTo("MEDIA");
 
         List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tarea.getId());
-        assertThat(subtareas).hasSize(4);
+        assertThat(subtareas).hasSize(3);
         assertThat(subtareas).extracting(SubtareaData::getTitulo)
                 .containsExactly(
                         "Reservar vuelos",
                         "Buscar hotel",
-                        "Alquilar coche",
-                        "Preparar agenda"
+                        "Pruebas y validación"
                 );
         assertThat(subtareas).allMatch(s -> !s.isCompletada());
     }
@@ -662,5 +679,88 @@ public class TareaServiceTest {
 
         assertThat(tarea.getTitulo().length()).isLessThanOrEqualTo(80);
         assertThat(tarea.getTitulo()).endsWith("...");
+    }
+
+    @Test
+    public void crearTareaConIANoConfundePalabrasParcialesComoHoyoConHoy() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.palabras@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.crearTareaConIA(usuario.getId(), "Tapar el hoyo del jardín");
+
+        assertThat(tarea.getPrioridad()).isEqualTo("MEDIA");
+    }
+
+    @Test
+    public void crearTareaConIADesdeApiExternaParseaJsonEnBloqueMarkdownYAcotaLimites() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.api.ok@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
+        ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-secreta-test");
+
+        String tituloLargo = "Título generado por la inteligencia artificial que supera claramente el límite de ochenta caracteres permitidos";
+        String respuestaGemini = "{"
+                + "\"candidates\":[{"
+                + "\"content\":{\"parts\":[{\"text\":"
+                + "\"```json\\n{\\\"titulo\\\":\\\"" + tituloLargo + "\\\",\\\"prioridad\\\":\\\"alta\\\",\\\"dificultad\\\":\\\"dificil\\\","
+                + "\\\"subtareas\\\":[\\\"Paso 1\\\",\\\"Paso 2\\\",\\\"Paso 3\\\",\\\"Paso 4\\\",\\\"Paso 5\\\",\\\"Paso 6\\\",\\\"Paso 7\\\",\\\"Paso 8\\\",\\\"Paso 9\\\",\\\"Paso 10\\\",\\\"Paso 11\\\"]}\\n```\""
+                + "}]}"
+                + "}]"
+                + "}";
+
+        try {
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("x-goog-api-key", "clave-secreta-test"))
+                    .andRespond(withSuccess(respuestaGemini, MediaType.APPLICATION_JSON));
+
+            TareaData tarea = tareaService.crearTareaConIA(usuario.getId(), "Planificar lanzamiento");
+
+            assertThat(tarea.getTitulo().length()).isLessThanOrEqualTo(80);
+            assertThat(tarea.getTitulo()).endsWith("...");
+            assertThat(tarea.getPrioridad()).isEqualTo("ALTA");
+            assertThat(tarea.getDificultad()).isEqualTo("DIFICIL");
+            assertThat(tareaService.subtareasDeTarea(tarea.getId())).hasSize(10);
+            mockServer.verify();
+        } finally {
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
+        }
+    }
+
+    @Test
+    public void crearTareaConIAConError401ORespuestaVaciaUsaRespaldoLocal() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.api.fallback@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
+        ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-invalida");
+
+        try {
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
+                    .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+            TareaData tarea401 = tareaService.crearTareaConIA(usuario.getId(), "Urgente: revisar factura");
+            assertThat(tarea401.getTitulo()).isEqualTo("Revisar factura");
+            assertThat(tarea401.getPrioridad()).isEqualTo("ALTA");
+
+            mockServer.reset();
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
+                    .andRespond(withSuccess("{\"candidates\":[]}", MediaType.APPLICATION_JSON));
+
+            TareaData tareaVacia = tareaService.crearTareaConIA(usuario.getId(), "Sencillo: ordenar escritorio");
+            assertThat(tareaVacia.getTitulo()).isEqualTo("Ordenar escritorio");
+            assertThat(tareaVacia.getDificultad()).isEqualTo("FACIL");
+
+            mockServer.verify();
+        } finally {
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
+        }
     }
 }

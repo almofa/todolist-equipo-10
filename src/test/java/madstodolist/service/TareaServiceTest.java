@@ -647,4 +647,20 @@ public class TareaServiceTest {
 
         assertThat(tareaService.allTareasUsuario(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void crearTareaConIAConTextoMuyLargoAcotaElTitulo() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.largo@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        String promptLargo = "Preparar toda la documentación técnica de arquitectura, diagramas de despliegue, " +
+                "manual de usuario y pruebas de carga antes de la reunión trimestral del departamento";
+
+        TareaData tarea = tareaService.crearTareaConIA(usuario.getId(), promptLargo);
+
+        assertThat(tarea.getTitulo().length()).isLessThanOrEqualTo(80);
+        assertThat(tarea.getTitulo()).endsWith("...");
+    }
 }

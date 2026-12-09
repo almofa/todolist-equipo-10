@@ -154,4 +154,32 @@ public class EtiquetaService {
                 .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
                 .collect(Collectors.toList());
     }
+
+    @Transactional
+    public void actualizarEtiquetasTarea(Long idTarea, List<Long> idsEtiquetas) {
+        logger.debug("Actualizando las etiquetas de la tarea " + idTarea + ": " + idsEtiquetas);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        // Primero se comprueban todas las etiquetas, para no dejar la tarea a medias si alguna falla
+        List<Etiqueta> nuevas = new ArrayList<>();
+        if (idsEtiquetas != null) {
+            for (Long idEtiqueta : idsEtiquetas) {
+                Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+                if (etiqueta == null) {
+                    throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+                }
+                if (!etiqueta.getUsuario().getId().equals(tarea.getUsuario().getId())) {
+                    throw new EtiquetaServiceException("La etiqueta " + idEtiqueta + " no pertenece al usuario de la tarea " + idTarea);
+                }
+                nuevas.add(etiqueta);
+            }
+        }
+        for (Etiqueta etiqueta : new ArrayList<>(tarea.getEtiquetas())) {
+            tarea.removeEtiqueta(etiqueta);
+        }
+        nuevas.forEach(tarea::addEtiqueta);
+        tareaRepository.save(tarea);
+    }
 }

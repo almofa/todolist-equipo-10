@@ -76,7 +76,8 @@ public class TareaEquipoService {
         if (lider == null || !lider.getId().equals(idLider))
             throw new TareaEquipoServiceException("Solo el líder del equipo puede asignar sus tareas");
         // idAsignado null significa dejar la tarea sin asignar
-        Usuario asignado = (idAsignado == null) ? null : usuarioRepository.findById(idAsignado).orElse(null);
+        // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
+        Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
         tarea.setAsignado(asignado);
         return mapear(tarea);
     }

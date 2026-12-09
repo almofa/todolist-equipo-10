@@ -122,4 +122,29 @@ public class AsignarTareaEquipoServiceTest {
         // y la tarea sigue sin asignar
         assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoId()).isNull();
     }
+
+    @Test
+    public void noSePuedeAsignarAUnUsuarioQueNoEsMiembroNiUnaTareaInexistente() {
+        // GIVEN
+        // Nicole es líder del equipo y Ajeno no pertenece a él
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.asignarLiderInicial(equipoId, nicoleId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Tarea").getId();
+
+        // WHEN, THEN
+        // No se puede asignar a alguien de fuera del equipo, ni a un usuario que no existe
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, 999L))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        // ni asignar una tarea que no existe
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(999L, nicoleId, nicoleId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // La tarea sigue sin asignar
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();
+    }
 }

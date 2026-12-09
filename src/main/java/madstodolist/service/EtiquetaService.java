@@ -49,6 +49,13 @@ public class EtiquetaService {
     public EtiquetaData modificaEtiqueta(Long idEtiqueta, String nuevoNombre, String nuevoColor) {
         logger.debug("Modificando etiqueta " + idEtiqueta + " - " + nuevoNombre + " - " + nuevoColor);
         Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
+            throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
+        }
+        if (!nuevoNombre.equals(etiqueta.getNombre())
+                && etiquetaRepository.existsByUsuarioIdAndNombre(etiqueta.getUsuario().getId(), nuevoNombre)) {
+            throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nuevoNombre);
+        }
         etiqueta.setNombre(nuevoNombre);
         etiqueta.setColor(nuevoColor);
         etiquetaRepository.save(etiqueta);

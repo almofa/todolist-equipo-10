@@ -77,9 +77,17 @@ public class TareaEquipoService {
         data.setCompletada(tarea.isCompletada());
         data.setEquipoId(tarea.getEquipo().getId());
         data.setCreadorId(tarea.getCreador().getId());
-        String nombre = tarea.getCreador().getNombre();
-        data.setCreadorNombre(nombre != null ? nombre : tarea.getCreador().getEmail());
+        data.setCreadorNombre(nombreVisible(tarea.getCreador()));
+        if (tarea.getAsignado() != null) {
+            data.setAsignadoId(tarea.getAsignado().getId());
+            data.setAsignadoNombre(nombreVisible(tarea.getAsignado()));
+        }
         return data;
+    }
+
+    // Nombre del usuario, o su email si no tiene nombre
+    private String nombreVisible(Usuario usuario) {
+        return usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail();
     }
 
     private TareaEquipo buscarTarea(Long idTarea) {

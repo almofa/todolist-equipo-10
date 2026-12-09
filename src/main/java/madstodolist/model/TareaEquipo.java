@@ -33,6 +33,11 @@ public class TareaEquipo implements Serializable {
     @JoinColumn(name = "creador_id")
     private Usuario creador;
 
+    // Miembro al que el líder ha asignado la tarea (null si está sin asignar)
+    @ManyToOne
+    @JoinColumn(name = "asignado_id")
+    private Usuario asignado;
+
     // Constructor vacío necesario para JPA/Hibernate
     public TareaEquipo() {}
 
@@ -52,6 +57,8 @@ public class TareaEquipo implements Serializable {
     public void setEquipo(Equipo equipo) { this.equipo = equipo; }
     public Usuario getCreador() { return creador; }
     public void setCreador(Usuario creador) { this.creador = creador; }
+    public Usuario getAsignado() { return asignado; }
+    public void setAsignado(Usuario asignado) { this.asignado = asignado; }
 
     @Override
     public boolean equals(Object o) {

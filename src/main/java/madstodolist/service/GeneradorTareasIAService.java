@@ -65,6 +65,10 @@ public class GeneradorTareasIAService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    public void configurarApiKey(String nuevaKey) {
+        this.apiKey = (nuevaKey == null) ? "" : nuevaKey.trim();
+    }
+
     public TareaGeneradaIAData generarDesdePrompt(String prompt) {
         if (prompt == null || prompt.trim().isEmpty()) {
             throw new TareaServiceException("La descripción para generar la tarea con IA no puede estar vacía");
@@ -193,9 +197,7 @@ public class GeneradorTareasIAService {
         String titulo = (datos.getTitulo() == null || datos.getTitulo().trim().isEmpty())
                 ? promptOriginal
                 : limpiarTitulo(datos.getTitulo().trim());
-        if (titulo.length() > MAX_LONGITUD_TITULO) {
-            titulo = titulo.substring(0, MAX_LONGITUD_TITULO - 3).trim() + "...";
-        }
+        titulo = truncarConPuntos(titulo, MAX_LONGITUD_TITULO);
 
         List<String> subtareasLimpias = new ArrayList<>();
         if (datos.getSubtareas() != null) {
@@ -247,7 +249,7 @@ public class GeneradorTareasIAService {
 
         String titulo = limpiarTitulo(textoPrincipal);
         if (titulo.isEmpty()) {
-            titulo = prompt;
+            titulo = truncarConPuntos(capitalizar(prompt.trim()), MAX_LONGITUD_TITULO);
         }
 
         return new TareaGeneradaIAData(titulo, prioridad, dificultad, subtareas);
@@ -271,26 +273,53 @@ public class GeneradorTareasIAService {
     }
 
     private String limpiarTitulo(String texto) {
-        if (texto == null) {
+        if (texto == null || texto.trim().isEmpty()) {
             return "Nueva tarea";
         }
-        String limpio = texto.replaceAll(
-                "(?i)^(?:tarea\\s+)?(?:urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|dif[ií]cil|dificil|media)(?:\\s*(?:,|y|e)\\s*(?:urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|dif[ií]cil|dificil|media))*\\s*[:\\-]\\s*",
+
+        String limpio = texto.trim();
+
+        // Prefijos seguidos de ':' o '-' (p. ej. "Sencillo: ordenar escritorio", "Prioridad baja - ...")
+        limpio = limpio.replaceAll(
+                "(?iu)^(?:tarea\\s+)?(?:prioridad\\s+(?:alta|media|baja)|urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|media)(?:\\s*(?:,|y|e)\\s*(?:prioridad\\s+(?:alta|media|baja)|urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|media))*\\s*[:\\-]\\s*",
                 ""
         );
-        limpio = limpio.replaceAll("(?i)^(?:preparar|hacer|crear|realizar)\\s+", "");
-        limpio = limpio.trim();
+
+        // Expresiones al inicio seguidas de ':' o '-' o espacio (p. ej. "Sin prisa, ...", "Poca prisa: ...")
+        limpio = limpio.replaceAll(
+                "(?iu)^(?:sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|opcional|cuanto\\s+antes|hoy)(?:\\s*[,:\\-]\\s*|\\s+)",
+                ""
+        );
+
+        // Verbos iniciales habituales
+        limpio = limpio.replaceAll("(?iu)^(?:preparar|hacer|crear|realizar)\\s+", "");
+
+        // Puntuación final sobrante
+        limpio = limpio.replaceAll("[,:;]+$", "").trim();
+
         if (limpio.isEmpty()) {
-            limpio = texto.trim();
+            limpio = texto.trim().replaceAll("[,:;]+$", "").trim();
         }
-        if (limpio.length() > MAX_LONGITUD_TITULO) {
-            limpio = limpio.substring(0, MAX_LONGITUD_TITULO).trim();
+
+        return truncarConPuntos(capitalizar(limpio), MAX_LONGITUD_TITULO);
+    }
+
+    private String truncarConPuntos(String texto, int maxLongitud) {
+        if (texto == null) {
+            return "";
         }
-        return Character.toUpperCase(limpio.charAt(0)) + limpio.substring(1);
+        String limpio = texto.trim();
+        if (limpio.length() <= maxLongitud) {
+            return limpio;
+        }
+        int corte = Math.max(1, maxLongitud - 3);
+        return limpio.substring(0, corte).trim() + "...";
     }
 
     private String capitalizar(String texto) {
-        if (texto == null || texto.isEmpty()) return "";
+        if (texto == null || texto.isEmpty()) {
+            return "";
+        }
         return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1);
     }
 
@@ -302,10 +331,6 @@ public class GeneradorTareasIAService {
             }
         }
         return false;
-    }
-
-    public void configurarApiKey(String nuevaKey) {
-        this.apiKey = (nuevaKey == null) ? "" : nuevaKey.trim();
     }
 
     private String normalizarPrioridad(String p) {

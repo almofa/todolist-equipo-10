@@ -478,7 +478,7 @@ public class TareaWebTest {
 
         this.mockMvc.perform(get(urlRedirect))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Presentación del sprint urgente")));
+                .andExpect(content().string(containsString("Preparar presentación del sprint urgente")));
     }
 
     @Test

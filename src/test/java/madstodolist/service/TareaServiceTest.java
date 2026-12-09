@@ -733,7 +733,7 @@ public class TareaServiceTest {
                 + "}";
 
         try {
-            mockServer.expect(requestTo("[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent)"))
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
                     .andExpect(method(HttpMethod.POST))
                     .andExpect(header("x-goog-api-key", "clave-secreta-test"))
                     .andRespond(withSuccess(respuestaGemini, MediaType.APPLICATION_JSON));
@@ -767,7 +767,7 @@ public class TareaServiceTest {
         Object prevModel = ReflectionTestUtils.getField(generadorTareasIAService, "model");
         Object prevApiKey = ReflectionTestUtils.getField(generadorTareasIAService, "apiKey");
 
-        String urlOpenAi = "[https://api.groq.com/openai/v1/chat/completions](https://api.groq.com/openai/v1/chat/completions)";
+        String urlOpenAi = "https://api.groq.com/openai/v1/chat/completions";
         String respuestaOpenAi = "{"
                 + "\"choices\":[{"
                 + "\"message\":{\"content\":"
@@ -818,7 +818,7 @@ public class TareaServiceTest {
         ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "clave-secreta-test");
 
         try {
-            mockServer.expect(requestTo("[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent)"))
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
                     .andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
             TareaData tarea401 = tareaService.crearTareaConIA(usuario.getId(), "Urgente: revisar factura");
@@ -826,7 +826,7 @@ public class TareaServiceTest {
             assertThat(tarea401.getPrioridad()).isEqualTo("ALTA");
 
             mockServer.reset();
-            mockServer.expect(requestTo("[https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent](https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent)"))
+            mockServer.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"))
                     .andRespond(withSuccess("{\"candidates\":[]}", MediaType.APPLICATION_JSON));
 
             TareaData tareaVacia = tareaService.crearTareaConIA(usuario.getId(), "Sencillo: ordenar escritorio");

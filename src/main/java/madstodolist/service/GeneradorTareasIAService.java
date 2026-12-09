@@ -76,15 +76,15 @@ public class GeneradorTareasIAService {
         return apiKey == null ? "" : apiKey;
     }
 
-    public void configurarApiKey(String nuevaKey) {
+    public boolean configurarApiKey(String nuevaKey) {
         if (nuevaKey == null) {
             this.apiKey = "";
-            return;
+            return persistirApiKeyEnEnv("");
         }
         String limpia = nuevaKey.trim();
         validarApiKeySinInyeccion(limpia);
         this.apiKey = limpia;
-        persistirApiKeyEnEnv(limpia);
+        return persistirApiKeyEnEnv(limpia);
     }
 
     public static void validarApiKeySinInyeccion(String candidateKey) {
@@ -97,11 +97,14 @@ public class GeneradorTareasIAService {
                 throw new IllegalArgumentException("La clave de API contiene caracteres de control o saltos de línea no permitidos");
             }
         }
+        if (candidateKey.endsWith("\\")) {
+            throw new IllegalArgumentException("La clave de API no puede terminar en barra invertida");
+        }
     }
 
-    private void persistirApiKeyEnEnv(String claveLimpia) {
+    private boolean persistirApiKeyEnEnv(String claveLimpia) {
         if (envFilePath == null || envFilePath.trim().isEmpty()) {
-            return;
+            return false;
         }
         try {
             Path rutaEnv = Paths.get(envFilePath.trim());
@@ -123,8 +126,10 @@ public class GeneradorTareasIAService {
                 lineas.add("IA_API_KEY=" + claveLimpia);
             }
             Files.write(rutaEnv, lineas, StandardCharsets.UTF_8);
+            return true;
         } catch (Exception e) {
             logger.warn("No se pudo actualizar el fichero de entorno ({})", e.getClass().getSimpleName());
+            return false;
         }
     }
 

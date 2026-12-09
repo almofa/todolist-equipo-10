@@ -5,6 +5,8 @@ import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.TareaGeneradaIAData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.model.Tarea;
+import madstodolist.repository.TareaRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -17,6 +19,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +41,9 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     @Autowired
     GeneradorTareasIAService generadorTareasIAService;
@@ -770,5 +776,41 @@ public class TareaServiceTest {
             ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
             iaRestTemplate.setRequestFactory(originalFactory);
         }
+    }
+
+    @Test
+    public void testTareaDataIndicaSiLaTareaEstaVencida() {
+        // GIVEN
+        // Un usuario con dos tareas: una creada hace 10 días con fecha de fin ayer,
+        // y otra con fecha de fin hoy,
+
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long idAtrasada = ids.get("tareaId");
+        Long idVenceHoy = tareaService.nuevaTareaUsuario(usuarioId, "Entregar práctica 5").getId();
+
+        // (la fecha de creación se fija con el repositorio, porque el servicio
+        // no permite una fecha de fin anterior a la de creación, que es hoy)
+        Tarea atrasada = tareaRepository.findById(idAtrasada).get();
+        atrasada.setFechaInicio(LocalDate.now().minusDays(10));
+        atrasada.setFechaFin(LocalDate.now().minusDays(1));
+        tareaRepository.save(atrasada);
+        tareaService.actualizarFechaFinTarea(idVenceHoy, LocalDate.now());
+
+        // WHEN, THEN
+        // la tarea atrasada está vencida y la que vence hoy no,
+
+        assertThat(tareaService.findById(idAtrasada).isVencida()).isTrue();
+        assertThat(tareaService.findById(idVenceHoy).isVencida()).isFalse();
+
+        // y al completar la tarea atrasada deja de estar vencida,
+
+        tareaService.cambiarEstadoCompletada(idAtrasada);
+        assertThat(tareaService.findById(idAtrasada).isVencida()).isFalse();
+
+        // también en el listado de tareas del usuario.
+
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .noneMatch(TareaData::isVencida);
     }
 }

@@ -298,4 +298,52 @@ public class EtiquetaServiceTest {
         assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
                 .extracting(EtiquetaData::getNombre).containsExactly("Universidad", "Urgente");
     }
+
+    @Test
+    public void testBorrarEtiquetaAsignadaLaQuitaDeSusTareas() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // borramos una de las etiquetas,
+
+        etiquetaService.borraEtiqueta(urgente.getId());
+
+        // THEN
+        // la tarea sigue existiendo y solo conserva la otra etiqueta.
+
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+    }
+
+    @Test
+    public void testBorrarTareaConEtiquetasNoBorraLasEtiquetas() {
+        // GIVEN
+        // Una tarea con una etiqueta asignada,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // borramos la tarea,
+
+        tareaService.borraTarea(tarea.getId());
+
+        // THEN
+        // la etiqueta sigue existiendo entre las del usuario.
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+    }
 }

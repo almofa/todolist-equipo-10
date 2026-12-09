@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -73,6 +74,10 @@ public class EtiquetaService {
         Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
         if (etiqueta == null) {
             throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        // Antes de borrarla se quita de todas sus tareas (tabla intermedia tarea_etiqueta)
+        for (Tarea tarea : new ArrayList<>(etiqueta.getTareas())) {
+            tarea.removeEtiqueta(etiqueta);
         }
         etiquetaRepository.delete(etiqueta);
     }

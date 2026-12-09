@@ -441,4 +441,23 @@ public class TareaWebTest {
                         .param("dificultad", "IMPOSIBLE"))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    public void crearTareaConIARedirigeYMuestraTareaEnListado() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        String urlPost = "/usuarios/" + usuarioId + "/tareas/ia";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlPost)
+                        .param("prompt", "Preparar presentación del sprint urgente"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect))
+                .andExpect(flash().attributeExists("mensaje"));
+
+        this.mockMvc.perform(get(urlRedirect))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Presentación del sprint urgente")));
+    }
 }

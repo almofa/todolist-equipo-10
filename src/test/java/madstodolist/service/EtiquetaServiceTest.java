@@ -188,4 +188,29 @@ public class EtiquetaServiceTest {
         EtiquetaData modificada = etiquetaService.modificaEtiqueta(universidad.getId(), "Universidad", "#0000ff");
         assertThat(modificada.getColor()).isEqualTo("#0000ff");
     }
+
+    @Test
+    public void testBorrarEtiqueta() {
+        // GIVEN
+        // Un usuario con dos etiquetas en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // borramos una de ellas,
+
+        etiquetaService.borraEtiqueta(universidad.getId());
+
+        // THEN
+        // el usuario solo conserva la otra,
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).containsExactly(casa);
+
+        // y borrar una etiqueta que no existe lanza una excepción.
+
+        assertThatThrownBy(() -> etiquetaService.borraEtiqueta(universidad.getId()))
+                .isInstanceOf(EtiquetaServiceException.class);
+    }
 }

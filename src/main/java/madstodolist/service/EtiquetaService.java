@@ -33,6 +33,9 @@ public class EtiquetaService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
         }
+        if (etiquetaRepository.existsByUsuarioIdAndNombre(idUsuario, nombre)) {
+            throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nombre);
+        }
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         Etiqueta etiqueta = new Etiqueta(usuario, nombre, color);
         etiquetaRepository.save(etiqueta);

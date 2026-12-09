@@ -201,4 +201,16 @@ public class EtiquetaWebTest {
 
         verify(etiquetaService, never()).borraEtiqueta(99L);
     }
+
+    @Test
+    public void borrarEtiquetaConErrorDelServicioMuestraElMensajeDeError() throws Exception {
+        when(etiquetaService.findById(11L)).thenReturn(etiqueta(11L, "Universidad", "#ff0000", ID_USUARIO));
+        doThrow(new EtiquetaServiceException("No existe etiqueta con id 11"))
+                .when(etiquetaService).borraEtiqueta(11L);
+
+        this.mockMvc.perform(post("/etiquetas/11/borrar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/etiquetas"))
+                .andExpect(flash().attribute("error", "No existe etiqueta con id 11"));
+    }
 }

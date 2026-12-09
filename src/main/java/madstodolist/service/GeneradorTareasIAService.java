@@ -126,7 +126,10 @@ public class GeneradorTareasIAService {
 
         String titulo = limpiarTitulo(textoPrincipal);
         if (titulo.isEmpty()) {
-            titulo = prompt.length() > 80 ? prompt.substring(0, 80).trim() : prompt;
+            titulo = prompt;
+        }
+        if (titulo.length() > 80) {
+            titulo = titulo.substring(0, 77).trim() + "...";
         }
 
         return new TareaGeneradaIAData(titulo, prioridad, dificultad, subtareas);

@@ -504,4 +504,30 @@ public class TareaServiceTest {
         assertThat(stats.getPorcentajeCompletadas()).isEqualTo(50);
         assertThat(stats.getProgresoMedio()).isEqualTo(50);
     }
+
+    @Test
+    public void crearTareaConIAEnLenguajeNaturalGeneraTareaYSubtareas() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.user@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        String prompt = "Urgente y complejo: preparar presentación del proyecto final con pasos: " +
+                "diseñar diapositivas, preparar demo en vivo y ensayar exposición";
+
+        TareaData tareaCreada = tareaService.crearTareaConIA(usuario.getId(), prompt);
+
+        assertThat(tareaCreada).isNotNull();
+        assertThat(tareaCreada.getId()).isNotNull();
+        assertThat(tareaCreada.getTitulo()).isNotBlank();
+        assertThat(tareaCreada.getPrioridad()).isEqualTo("ALTA");
+        assertThat(tareaCreada.getDificultad()).isEqualTo("DIFICIL");
+        assertThat(tareaCreada.getProgreso()).isEqualTo(0);
+        assertThat(tareaCreada.isCompletada()).isFalse();
+
+        List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tareaCreada.getId());
+        assertThat(subtareas).hasSize(3);
+        assertThat(subtareas).extracting(SubtareaData::getTitulo)
+                .containsExactly("Diseñar diapositivas", "Preparar demo en vivo", "Ensayar exposición");
+    }
 }

@@ -64,6 +64,9 @@ public class TareaEquipo implements Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(titulo, equipo);
+        // Constante por clase: no cambia aunque se modifique el título
+        // ni cuando la tarea recibe su id al guardarse, así que es
+        // coherente con equals en cualquier Set o HashMap
+        return getClass().hashCode();
     }
 }

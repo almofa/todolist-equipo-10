@@ -45,7 +45,7 @@ public class TareaEquipoService {
     @Transactional(readOnly = true)
     public List<TareaEquipoData> tareasEquipo(Long idEquipo, Long idUsuario) {
         Equipo equipo = buscarEquipo(idEquipo);
-        Usuario usuario = comprobarMiembro(equipo, idUsuario);
+        comprobarMiembro(equipo, idUsuario);
         return tareaEquipoRepository.findByEquipoIdOrderByIdAsc(idEquipo).stream()
                 .map(this::mapear)
                 .collect(Collectors.toList());

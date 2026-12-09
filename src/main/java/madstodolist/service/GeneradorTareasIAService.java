@@ -18,6 +18,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -63,10 +67,65 @@ public class GeneradorTareasIAService {
     @Value("${ia.api.model:openai/gpt-oss-20b}")
     private String model;
 
+    @Value("${ia.env.file:.env}")
+    private String envFilePath;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    public String getApiKey() {
+        return apiKey == null ? "" : apiKey;
+    }
+
     public void configurarApiKey(String nuevaKey) {
-        this.apiKey = (nuevaKey == null) ? "" : nuevaKey.trim();
+        if (nuevaKey == null) {
+            this.apiKey = "";
+            return;
+        }
+        String limpia = nuevaKey.trim();
+        validarApiKeySinInyeccion(limpia);
+        this.apiKey = limpia;
+        persistirApiKeyEnEnv(limpia);
+    }
+
+    public static void validarApiKeySinInyeccion(String candidateKey) {
+        if (candidateKey == null) {
+            return;
+        }
+        for (int i = 0; i < candidateKey.length(); i++) {
+            char c = candidateKey.charAt(i);
+            if (c == '\r' || c == '\n' || Character.isISOControl(c)) {
+                throw new IllegalArgumentException("La clave de API contiene caracteres de control o saltos de línea no permitidos");
+            }
+        }
+    }
+
+    private void persistirApiKeyEnEnv(String claveLimpia) {
+        if (envFilePath == null || envFilePath.trim().isEmpty()) {
+            return;
+        }
+        try {
+            Path rutaEnv = Paths.get(envFilePath.trim());
+            List<String> lineas = Files.exists(rutaEnv)
+                    ? new ArrayList<>(Files.readAllLines(rutaEnv, StandardCharsets.UTF_8))
+                    : new ArrayList<>();
+
+            boolean reemplazada = false;
+            for (int i = 0; i < lineas.size(); i++) {
+                String linea = lineas.get(i);
+                if (linea.startsWith("IA_API_KEY=") || linea.startsWith("ia.api.key=")) {
+                    String prefijo = linea.startsWith("IA_API_KEY=") ? "IA_API_KEY=" : "ia.api.key=";
+                    lineas.set(i, prefijo + claveLimpia);
+                    reemplazada = true;
+                    break;
+                }
+            }
+            if (!reemplazada) {
+                lineas.add("IA_API_KEY=" + claveLimpia);
+            }
+            Files.write(rutaEnv, lineas, StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            logger.warn("No se pudo actualizar el fichero de entorno ({})", e.getClass().getSimpleName());
+        }
     }
 
     public TareaGeneradaIAData generarDesdePrompt(String prompt) {
@@ -87,17 +146,16 @@ public class GeneradorTareasIAService {
             } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
                 logger.error("Clave de API de IA inválida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
             } catch (Exception e) {
-                logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getMessage());
+                logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getClass().getSimpleName());
             }
         }
 
         return sanearResultado(analizarLocalmente(promptLimpio), promptLimpio);
     }
 
-    @SuppressWarnings("unchecked")
     private TareaGeneradaIAData llamarApiOpenAi(String prompt) throws Exception {
         String systemPrompt = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
-                "con las claves: titulo (string breve, sustantivo y limpio, eliminando prefijos como 'Urgente:', 'Difícil:', 'Tarea:' o verbos iniciales como 'Preparar' o 'Hacer'), " +
+                "con las claves: titulo (string breve y limpio), " +
                 "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica).";
 
         Map<String, Object> sysMsg = new HashMap<>();
@@ -116,7 +174,7 @@ public class GeneradorTareasIAService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(apiKey.trim());
 
-        HttpEntity request = new HttpEntity(body, headers);
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
         ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
@@ -142,10 +200,9 @@ public class GeneradorTareasIAService {
         return objectMapper.readValue(jsonLimpio, TareaGeneradaIAData.class);
     }
 
-    @SuppressWarnings("unchecked")
     private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
         String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
-                "con las claves: titulo (string breve, sustantivo y limpio, eliminando prefijos como 'Urgente:', 'Difícil:', 'Tarea:' o verbos iniciales como 'Preparar' o 'Hacer'), " +
+                "con las claves: titulo (string breve y limpio), " +
                 "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
                 "Petición: " + prompt;
 
@@ -162,7 +219,7 @@ public class GeneradorTareasIAService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey.trim());
 
-        HttpEntity request = new HttpEntity(body, headers);
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
         ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
@@ -278,24 +335,18 @@ public class GeneradorTareasIAService {
         }
 
         String limpio = texto.trim();
-        String etiqPrefijo = "(?:prioridad\\s+(?:alta|media|baja)|sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|cuanto\\s+antes|urgente|cr[ií]tica|critica|importante|opcional|hoy|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|r[aá]pido|rapido|simple|avanzado|media)";
+        String etiqPrefijo = "(?:prioridad\\s+(?:alta|media|baja)|sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|cuanto\\s+antes|urgente|cr[ií]tica|critica|importante|opcional|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|r[aá]pido|rapido|simple|avanzado|media)";
 
-        // Prefijos compuestos o simples seguidos de ':' o '-' (p. ej. "Sencillo y sin prisa: ordenar carpeta de descargas")
         limpio = limpio.replaceAll(
                 "(?iu)^(?:tarea\\s+)?" + etiqPrefijo + "(?:\\s*(?:,|y|e)\\s*" + etiqPrefijo + ")*\\s*[:\\-]\\s*",
                 ""
         );
 
-        // Expresiones sueltas al inicio antes de coma o espacio
         limpio = limpio.replaceAll(
-                "(?iu)^(?:sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|opcional|cuanto\\s+antes|hoy)(?:\\s*[,:\\-]\\s*|\\s+)",
+                "(?iu)^(?:sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|opcional|cuanto\\s+antes)\\s*[,:\\-]\\s*",
                 ""
         );
 
-        // Verbos iniciales habituales
-        limpio = limpio.replaceAll("(?iu)^(?:preparar|hacer|crear|realizar)\\s+", "");
-
-        // Puntuación final sobrante
         limpio = limpio.replaceAll("[,:;]+$", "").trim();
 
         if (limpio.isEmpty()) {

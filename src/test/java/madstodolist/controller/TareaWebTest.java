@@ -3,32 +3,47 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.GeneradorTareasIAService;
 import madstodolist.service.TareaService;
 import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @AutoConfigureMockMvc
 @Sql(scripts = "/clean-db.sql")
 public class TareaWebTest {
+
+    @TempDir
+    static Path tempDir;
+
+    @DynamicPropertySource
+    static void configurarPropiedadesTest(DynamicPropertyRegistry registry) {
+        Path envTemporal = tempDir.resolve(".env.test");
+        registry.add("ia.env.file", () -> envTemporal.toString());
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,8 +54,16 @@ public class TareaWebTest {
     @Autowired
     private UsuarioService usuarioService;
 
+    @Autowired
+    private GeneradorTareasIAService generadorTareasIAService;
+
     @MockBean
     private ManagerUserSession managerUserSession;
+
+    @AfterEach
+    void limpiarEstadoIa() {
+        generadorTareasIAService.configurarApiKey("");
+    }
 
     Map<String, Long> addUsuarioTareasBD() {
         UsuarioData usuario = new UsuarioData();
@@ -388,13 +411,11 @@ public class TareaWebTest {
         Long usuarioId = addUsuarioTareasBD().get("usuarioId");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        // Formulario nueva tarea muestra selector de dificultad
         this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas/nueva"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"dificultad\"")))
                 .andExpect(content().string(containsString("Difícil (3 pts)")));
 
-        // Crear tarea con dificultad DIFICIL
         this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/nueva")
                         .param("titulo", "Tarea compleja")
                         .param("prioridad", "ALTA")
@@ -408,7 +429,6 @@ public class TareaWebTest {
         assertEquals("DIFICIL", creada.getDificultad());
         assertEquals(3, creada.getPuntosEsfuerzo());
 
-        // Editar dificultad a FACIL
         this.mockMvc.perform(get("/tareas/" + creada.getId() + "/editar"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("name=\"dificultad\"")));
@@ -521,5 +541,26 @@ public class TareaWebTest {
                         .param("apiKey", "gsk_test_key_no_autorizada"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeCount(0));
+    }
+
+    @Test
+    public void configurarApiKeyIAConSaltoLineaRechazaYNoInyecta() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        Path envTemporal = tempDir.resolve(".env.test");
+        Files.write(envTemporal, "IA_API_KEY=inicial\n".getBytes(StandardCharsets.UTF_8));
+
+        String payloadMalicioso = "clave_falsa\nspring.datasource.url=jdbc:h2:mem:hack";
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/tareas/configurar-ia")
+                        .param("apiKey", payloadMalicioso))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(flash().attributeExists("error"));
+
+        String contenidoEnv = new String(Files.readAllBytes(envTemporal), StandardCharsets.UTF_8);
+        assertThat(contenidoEnv).doesNotContain("spring.datasource.url");
+        assertThat(generadorTareasIAService.getApiKey()).isEmpty();
     }
 }

@@ -3,14 +3,22 @@ package madstodolist.repository;
 import madstodolist.model.Etiqueta;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
 public class EtiquetaTest {
+
+    @Autowired
+    UsuarioRepository usuarioRepository;
+
+    @Autowired
+    EtiquetaRepository etiquetaRepository;
 
     //
     // Tests modelo Etiqueta en memoria, sin la conexión con la BD
@@ -52,5 +60,41 @@ public class EtiquetaTest {
         // la etiqueta creada se ha añadido a la lista de etiquetas del usuario.
 
         assertThat(usuario.getEtiquetas()).contains(etiqueta);
+    }
+
+    //
+    // Tests EtiquetaRepository.
+    // El uso de @Transactional es para que las llamadas a los métodos del
+    // repositorio se hagan en la misma transacción.
+    //
+
+    @Test
+    @Transactional
+    public void guardarEtiquetaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos.
+
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Etiqueta etiqueta = new Etiqueta(usuario, "Universidad", "#ff0000");
+
+        // WHEN
+        // salvamos la etiqueta en la BD,
+
+        etiquetaRepository.save(etiqueta);
+
+        // THEN
+        // se actualiza el id de la etiqueta,
+
+        assertThat(etiqueta.getId()).isNotNull();
+
+        // y con ese identificador se recupera de la base de datos la etiqueta
+        // con los valores correctos de las propiedades y la relación con el usuario.
+
+        Etiqueta etiquetaBD = etiquetaRepository.findById(etiqueta.getId()).orElse(null);
+        assertThat(etiquetaBD.getNombre()).isEqualTo("Universidad");
+        assertThat(etiquetaBD.getColor()).isEqualTo("#ff0000");
+        assertThat(etiquetaBD.getUsuario()).isEqualTo(usuario);
     }
 }

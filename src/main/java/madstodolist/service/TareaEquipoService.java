@@ -72,7 +72,8 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        Usuario asignado = usuarioRepository.findById(idAsignado).orElse(null);
+        // idAsignado null significa dejar la tarea sin asignar
+        Usuario asignado = (idAsignado == null) ? null : usuarioRepository.findById(idAsignado).orElse(null);
         tarea.setAsignado(asignado);
         return mapear(tarea);
     }

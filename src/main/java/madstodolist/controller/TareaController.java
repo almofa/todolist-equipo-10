@@ -129,6 +129,21 @@ public class TareaController {
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
+    @PostMapping("/usuarios/{id}/tareas/ia")
+    public String crearTareaConIA(@PathVariable(value = "id") Long idUsuario,
+                                  @RequestParam(value = "prompt", required = false) String prompt,
+                                  RedirectAttributes flash,
+                                  HttpSession session) {
+        comprobarUsuarioLogeado(idUsuario);
+        try {
+            TareaData tareaCreada = tareaService.crearTareaConIA(idUsuario, prompt);
+            flash.addFlashAttribute("mensaje", "Tarea generada con IA: \"" + tareaCreada.getTitulo() + "\"");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
     @GetMapping("/usuarios/{id}/tareas")
     public String listadoTareas(@PathVariable(value = "id") Long idUsuario,
                                 @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,

@@ -596,4 +596,33 @@ public class TareaServiceTest {
                 );
         assertThat(subtareas).allMatch(s -> !s.isCompletada());
     }
+
+    @Test
+    public void crearTareaConIAIgnoraSubtareasVaciasYActualizaProgresoAlCompletarlas() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.progreso@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.crearTareaConIA(
+                usuario.getId(),
+                "Difícil: desplegar release en producción con pasos: generar backup, , ejecutar migración y verificar logs"
+        );
+
+        assertThat(tarea.getDificultad()).isEqualTo("DIFICIL");
+        List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tarea.getId());
+        assertThat(subtareas).hasSize(3);
+        assertThat(tarea.getProgreso()).isEqualTo(0);
+
+        tareaService.alternarSubtarea(subtareas.get(0).getId());
+        TareaData trasUna = tareaService.findById(tarea.getId());
+        assertThat(trasUna.getProgreso()).isEqualTo(33);
+        assertThat(trasUna.isCompletada()).isFalse();
+
+        tareaService.alternarSubtarea(subtareas.get(1).getId());
+        tareaService.alternarSubtarea(subtareas.get(2).getId());
+        TareaData trasTodas = tareaService.findById(tarea.getId());
+        assertThat(trasTodas.getProgreso()).isEqualTo(100);
+        assertThat(trasTodas.isCompletada()).isTrue();
+    }
 }

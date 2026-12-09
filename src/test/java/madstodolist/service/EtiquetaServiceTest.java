@@ -269,4 +269,33 @@ public class EtiquetaServiceTest {
 
         assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
     }
+
+    @Test
+    public void testQuitarEtiquetaDeTarea() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // quitamos una de las etiquetas de la tarea,
+
+        etiquetaService.quitarEtiquetaDeTarea(tarea.getId(), urgente.getId());
+
+        // THEN
+        // la tarea solo conserva la otra etiqueta,
+
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+
+        // y la etiqueta quitada sigue existiendo entre las del usuario.
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad", "Urgente");
+    }
 }

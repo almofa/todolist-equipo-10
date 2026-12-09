@@ -550,4 +550,22 @@ public class TareaServiceTest {
         assertThat(tarea.getFechaInicio()).isNotNull();
         assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
     }
+
+    @Test
+    public void crearTareaConIAInfierePrioridadBajaYDificultadFacil() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.baja.facil@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.crearTareaConIA(
+                usuario.getId(),
+                "Sencillo y sin prisa: ordenar carpeta de descargas"
+        );
+
+        assertThat(tarea.getTitulo()).isEqualTo("Ordenar carpeta de descargas");
+        assertThat(tarea.getPrioridad()).isEqualTo("BAJA");
+        assertThat(tarea.getDificultad()).isEqualTo("FACIL");
+        assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
+    }
 }

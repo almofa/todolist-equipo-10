@@ -156,4 +156,35 @@ public class TareaEtiquetaWebTest {
 
         assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
     }
+
+    @Test
+    public void listadoTareasMuestraLasEtiquetasComoBadgesDeColor() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una tarea etiquetada como "Universidad" y "Urgente",
+        // y otra tarea sin etiquetas,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        tareaService.nuevaTareaUsuario(usuarioId, "Comprar pan");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // abrimos el listado (tablero Kanban) de tareas,
+
+        String html = this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        // THEN
+        // la tarjeta de la tarea muestra sus dos etiquetas con su nombre y su color,
+        // y solo aparecen esos dos badges de etiqueta.
+
+        assertThat(html).contains("Universidad", "Urgente",
+                "background-color:#ff0000", "background-color:#ffa500");
+        assertThat(html.split("badge-etiqueta", -1).length - 1).isEqualTo(2);
+    }
 }

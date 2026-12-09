@@ -62,6 +62,16 @@ public class EtiquetaService {
         return modelMapper.map(etiqueta, EtiquetaData.class);
     }
 
+    @Transactional
+    public void borraEtiqueta(Long idEtiqueta) {
+        logger.debug("Borrando etiqueta " + idEtiqueta);
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) {
+            throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        etiquetaRepository.delete(etiqueta);
+    }
+
     @Transactional(readOnly = true)
     public List<EtiquetaData> allEtiquetasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las etiquetas del usuario " + idUsuario);

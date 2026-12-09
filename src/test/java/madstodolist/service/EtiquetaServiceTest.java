@@ -213,4 +213,57 @@ public class EtiquetaServiceTest {
         assertThatThrownBy(() -> etiquetaService.borraEtiqueta(universidad.getId()))
                 .isInstanceOf(EtiquetaServiceException.class);
     }
+
+    @Test
+    public void testBuscarEtiquetaPorId() {
+        // GIVEN
+        // Un usuario con una etiqueta en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData etiqueta = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // buscamos la etiqueta por su id,
+
+        EtiquetaData etiquetaBD = etiquetaService.findById(etiqueta.getId());
+
+        // THEN
+        // se obtienen sus datos, incluido el usuario al que pertenece,
+
+        assertThat(etiquetaBD.getNombre()).isEqualTo("Universidad");
+        assertThat(etiquetaBD.getUsuarioId()).isEqualTo(usuarioId);
+
+        // y si la etiqueta no existe se devuelve null.
+
+        assertThat(etiquetaService.findById(999L)).isNull();
+    }
+
+    @Test
+    public void testColorDeEtiquetaDebeSerHexadecimal() {
+        // GIVEN
+        // Un usuario con una etiqueta,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN, THEN
+        // no se puede crear ni modificar una etiqueta con un color que no sea
+        // hexadecimal #rrggbb (evita inyectar CSS en la vista),
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "red;width:9999px"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", null))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.modificaEtiqueta(universidad.getId(), "Universidad", "#fff"))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // y la etiqueta original no cambia,
+
+        assertThat(etiquetaService.findById(universidad.getId()).getColor()).isEqualTo("#ff0000");
+
+        // pero sí se aceptan hexadecimales en mayúsculas.
+
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00FF00");
+        assertThat(casa.getColor()).isEqualTo("#00FF00");
+    }
 }

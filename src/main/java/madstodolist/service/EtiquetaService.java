@@ -27,12 +27,22 @@ public class EtiquetaService {
     @Autowired
     private ModelMapper modelMapper;
 
+    // Color en formato hexadecimal #rrggbb, como el que devuelve <input type="color">
+    private static final String PATRON_COLOR = "^#[0-9a-fA-F]{6}$";
+
+    private void comprobarColor(String color) {
+        if (color == null || !color.matches(PATRON_COLOR)) {
+            throw new EtiquetaServiceException("El color de la etiqueta debe tener el formato #rrggbb");
+        }
+    }
+
     @Transactional
     public EtiquetaData nuevaEtiquetaUsuario(Long idUsuario, String nombre, String color) {
         logger.debug("Añadiendo etiqueta " + nombre + " al usuario " + idUsuario);
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
         }
+        comprobarColor(color);
         if (etiquetaRepository.existsByUsuarioIdAndNombre(idUsuario, nombre)) {
             throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nombre);
         }
@@ -45,6 +55,14 @@ public class EtiquetaService {
         return modelMapper.map(etiqueta, EtiquetaData.class);
     }
 
+    @Transactional(readOnly = true)
+    public EtiquetaData findById(Long idEtiqueta) {
+        logger.debug("Buscando etiqueta " + idEtiqueta);
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) return null;
+        return modelMapper.map(etiqueta, EtiquetaData.class);
+    }
+
     @Transactional
     public EtiquetaData modificaEtiqueta(Long idEtiqueta, String nuevoNombre, String nuevoColor) {
         logger.debug("Modificando etiqueta " + idEtiqueta + " - " + nuevoNombre + " - " + nuevoColor);
@@ -52,6 +70,7 @@ public class EtiquetaService {
         if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
             throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
         }
+        comprobarColor(nuevoColor);
         if (!nuevoNombre.equals(etiqueta.getNombre())
                 && etiquetaRepository.existsByUsuarioIdAndNombre(etiqueta.getUsuario().getId(), nuevoNombre)) {
             throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nuevoNombre);

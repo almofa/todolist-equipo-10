@@ -110,7 +110,7 @@ public class TareaEquipoWebTest {
         this.mockMvc.perform(get("/equipos/" + equipoId))
                 .andExpect(status().isOk())
                 .andExpect(content().string(allOf(
-                        not(containsString("Tareas del equipo")),
+                        not(containsString("id=\"tareas-equipo\"")),
                         not(containsString("Tarea secreta")))));
     }
 
@@ -175,7 +175,7 @@ public class TareaEquipoWebTest {
 
         // la página la muestra como completada
         this.mockMvc.perform(get("/equipos/" + equipoId))
-                .andExpect(content().string(containsString("Completada")));
+                .andExpect(content().string(containsString("badge badge-success ml-2\">Completada<")));
 
         // y al pulsar ↺ vuelve a pendiente
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))
@@ -239,5 +239,23 @@ public class TareaEquipoWebTest {
         this.mockMvc.perform(post("/equipos/1/tareas").param("titulo", "Tarea"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    public void urlConOtroEquipoRedirigeAlEquipoRealDeLaTarea() throws Exception {
+        // GIVEN: una tarea del equipo 1 y un equipo 2, y la usuaria es miembro de los dos
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long equipo1 = addEquipoConMiembro(nicoleId);
+        Long equipo2 = equipoService.crearEquipo("Otro equipo").getId();
+        equipoService.añadirUsuarioAEquipo(equipo2, nicoleId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipo1, nicoleId, "Tarea del equipo 1").getId();
+        logear(nicoleId);
+
+        // WHEN: se manipula la URL poniendo el equipo 2
+        // THEN: siempre se vuelve a la página del equipo real de la tarea
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/estado"))
+                .andExpect(redirectedUrl("/equipos/" + equipo1));
+        this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/borrar"))
+                .andExpect(redirectedUrl("/equipos/" + equipo1));
     }
 }

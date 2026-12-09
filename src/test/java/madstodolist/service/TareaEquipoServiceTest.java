@@ -158,7 +158,8 @@ public class TareaEquipoServiceTest {
                 .isInstanceOf(TareaEquipoServiceException.class);
 
         // El miembro sí, y solo queda la otra tarea
-        tareaEquipoService.borrarTareaEquipo(tarea1, miembroId);
+        // borrar devuelve el id del equipo de la tarea
+        assertThat(tareaEquipoService.borrarTareaEquipo(tarea1, miembroId)).isEqualTo(equipoId);
         assertThat(tareaEquipoService.tareasEquipo(equipoId, miembroId))
                 .extracting(TareaEquipoData::getTitulo).containsExactly("Tarea 2");
 

@@ -11,6 +11,8 @@ import madstodolist.service.EquipoServiceException;
 import madstodolist.service.TareaEquipoService;
 import madstodolist.service.TareaEquipoServiceException;
 import madstodolist.service.UsuarioService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,6 +28,8 @@ import java.util.List;
 
 @Controller
 public class EquipoController {
+
+    private static final Logger logger = LoggerFactory.getLogger(EquipoController.class);
 
     @Autowired
     private EquipoService equipoService;
@@ -239,10 +243,12 @@ public class EquipoController {
         try {
             TareaEquipoData tarea = tareaEquipoService.cambiarEstadoTareaEquipo(idTarea, idUsuario);
             flash.addFlashAttribute("mensaje", tarea.isCompletada() ? "Tarea completada" : "Tarea marcada como pendiente");
+            // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
+            return "redirect:/equipos/" + tarea.getEquipoId();
         } catch (TareaEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
         }
-        return "redirect:/equipos/" + idEquipo;
     }
 
     @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/borrar")
@@ -251,12 +257,14 @@ public class EquipoController {
                                     RedirectAttributes flash) {
         Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
         try {
-            tareaEquipoService.borrarTareaEquipo(idTarea, idUsuario);
+            Long idEquipoReal = tareaEquipoService.borrarTareaEquipo(idTarea, idUsuario);
             flash.addFlashAttribute("mensaje", "Tarea borrada del equipo");
+            // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
+            return "redirect:/equipos/" + idEquipoReal;
         } catch (TareaEquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
         }
-        return "redirect:/equipos/" + idEquipo;
     }
 
     // Si no se pueden recuperar las tareas, la página del equipo se muestra igual, sin ellas
@@ -264,6 +272,7 @@ public class EquipoController {
         try {
             return tareaEquipoService.tareasEquipo(idEquipo, idUsuario);
         } catch (TareaEquipoServiceException e) {
+            logger.warn("No se han podido cargar las tareas del equipo {}: {}", idEquipo, e.getMessage());
             return Collections.emptyList();
         }
     }

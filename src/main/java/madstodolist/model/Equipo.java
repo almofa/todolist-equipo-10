@@ -2,7 +2,9 @@ package madstodolist.model;
 
 import javax.persistence.*;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -25,6 +27,10 @@ public class Equipo implements Serializable {
             inverseJoinColumns = @JoinColumn(name = "fk_usuario")
     )
     private Set<Usuario> usuarios = new HashSet<>();
+
+    // Tareas del equipo: se borran al borrar el equipo
+    @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<TareaEquipo> tareas = new ArrayList<>();
 
     public Equipo() {}
     // Constructor mínimo que recibe el nombre
@@ -56,6 +62,10 @@ public class Equipo implements Serializable {
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public List<TareaEquipo> getTareas() {
+        return tareas;
+    }
 
     //método helper para obtener los usuarios del equipo
     public Set<Usuario> getUsuarios() {

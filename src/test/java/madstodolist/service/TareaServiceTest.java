@@ -1,5 +1,10 @@
 package madstodolist.service;
 
+import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.SubtareaData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.TareaGeneradaIAData;
+
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -544,9 +549,9 @@ public class TareaServiceTest {
         assertThat(tareaCreada.isCompletada()).isFalse();
 
         List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tareaCreada.getId());
-        assertThat(subtareas).hasSize(3);
+        assertThat(subtareas).hasSize(2);
         assertThat(subtareas).extracting(SubtareaData::getTitulo)
-                .containsExactly("Diseñar diapositivas", "Preparar demo en vivo", "Ensayar exposición");
+                .containsExactly("Diseñar diapositivas", "Preparar demo en vivo y ensayar exposición");
     }
 
     @Test
@@ -628,16 +633,19 @@ public class TareaServiceTest {
 
         assertThat(tarea.getDificultad()).isEqualTo("DIFICIL");
         List<SubtareaData> subtareas = tareaService.subtareasDeTarea(tarea.getId());
-        assertThat(subtareas).hasSize(3);
+        assertThat(subtareas).hasSize(2);
+        assertThat(subtareas).extracting(SubtareaData::getTitulo)
+                .containsExactly("Generar backup", "Ejecutar migración y verificar logs");
         assertThat(tarea.getProgreso()).isEqualTo(0);
 
+        // Al completar 1 de 2 subtareas, la lógica existente recalcula el progreso al 50%
         tareaService.alternarSubtarea(subtareas.get(0).getId());
         TareaData trasUna = tareaService.findById(tarea.getId());
-        assertThat(trasUna.getProgreso()).isEqualTo(33);
+        assertThat(trasUna.getProgreso()).isEqualTo(50);
         assertThat(trasUna.isCompletada()).isFalse();
 
+        // Al completar las 2 subtareas, llega al 100% y se marca completada
         tareaService.alternarSubtarea(subtareas.get(1).getId());
-        tareaService.alternarSubtarea(subtareas.get(2).getId());
         TareaData trasTodas = tareaService.findById(tarea.getId());
         assertThat(trasTodas.getProgreso()).isEqualTo(100);
         assertThat(trasTodas.isCompletada()).isTrue();

@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDate;
 
@@ -42,6 +43,8 @@ public class TareaService {
     private ModelMapper modelMapper;
     @Autowired
     private GeneradorTareasIAService generadorTareasIAService;
+    @Autowired
+    private TransactionTemplate transactionTemplate;
 
     private static final Set<String> PRIORIDADES_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("ALTA", "MEDIA", "BAJA")));
@@ -468,15 +471,35 @@ public class TareaService {
         return stats;
     }
 
-    @Transactional
     public TareaData crearTareaConIA(Long idUsuario, String promptLenguajeNatural) {
-        logger.debug("Generando tarea con IA para usuario {} a partir de prompt: {}", idUsuario, promptLenguajeNatural);
-        Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
-        if (usuario == null) {
+        logger.debug("Generando tarea con IA para usuario {}", idUsuario);
+        if (!usuarioRepository.existsById(idUsuario)) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al crear tarea con IA");
         }
 
         TareaGeneradaIAData generada = generadorTareasIAService.generarDesdePrompt(promptLenguajeNatural);
+        return transactionTemplate.execute(status -> {
+            TareaData tareaCreada = nuevaTareaUsuario(
+                    idUsuario,
+                    generada.getTitulo(),
+                    generada.getPrioridad(),
+                    generada.getDificultad()
+            );
+
+            if (generada.getSubtareas() != null) {
+                for (String tituloSubtarea : generada.getSubtareas()) {
+                    if (tituloSubtarea != null && !tituloSubtarea.trim().isEmpty()) {
+                        crearSubtarea(tareaCreada.getId(), tituloSubtarea.trim());
+                    }
+                }
+            }
+
+            return findById(tareaCreada.getId());
+        });
+    }
+
+    @Transactional
+    public TareaData persistirTareaGenerada(Long idUsuario, TareaGeneradaIAData generada) {
         TareaData tareaCreada = nuevaTareaUsuario(
                 idUsuario,
                 generada.getTitulo(),

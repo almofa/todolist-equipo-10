@@ -36,7 +36,7 @@ public class Usuario implements Serializable {
     @ManyToMany(mappedBy = "usuarios")
     private Set<Equipo> equipos = new HashSet<>();
 
-    @Transient
+    @OneToMany(mappedBy = "usuario")
     private Set<Etiqueta> etiquetas = new HashSet<>();
 
     // Constructor vacío necesario para JPA/Hibernate.

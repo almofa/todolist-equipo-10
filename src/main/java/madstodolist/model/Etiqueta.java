@@ -1,17 +1,42 @@
 package madstodolist.model;
 
-public class Etiqueta {
+import javax.persistence.*;
+import javax.validation.constraints.NotNull;
+import java.io.Serializable;
 
+@Entity
+@Table(name = "etiquetas")
+public class Etiqueta implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotNull
     private String nombre;
 
+    @NotNull
     private String color;
 
+    @NotNull
+    @ManyToOne
+    @JoinColumn(name = "usuario_id")
     private Usuario usuario;
+
+    // Constructor vacío necesario para JPA/Hibernate.
+    // No debe usarse desde la aplicación.
+    public Etiqueta() {}
 
     public Etiqueta(Usuario usuario, String nombre, String color) {
         this.nombre = nombre;
         this.color = color;
         setUsuario(usuario);
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public String getNombre() {

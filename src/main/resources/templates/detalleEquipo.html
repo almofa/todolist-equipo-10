@@ -75,6 +75,62 @@
         </div>
     </div>
 
+    <!--/* Tareas del equipo (historia 007): solo visibles para los miembros */-->
+    <div class="card shadow-sm border rounded bg-white mb-4" id="tareas-equipo" th:if="${esMiembro}">
+        <div class="card-header bg-white py-3 px-4 border-bottom">
+            <h5 class="font-weight-bold mb-0 text-dark">
+                <i class="bi bi-check2-square mr-2 text-primary"></i>Tareas del equipo
+            </h5>
+        </div>
+        <div class="card-body px-4">
+            <!-- Formulario para añadir una tarea al equipo -->
+            <form th:action="@{/equipos/{id}/tareas(id=${equipo.id})}" method="post" class="form-row mb-3">
+                <div class="col-md-9 mb-2 mb-md-0">
+                    <label for="tituloTareaEquipo" class="sr-only">Título de la nueva tarea</label>
+                    <input type="text" id="tituloTareaEquipo" name="titulo" class="form-control"
+                           placeholder="Título de la nueva tarea..." maxlength="255" required/>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="bi bi-plus-lg mr-1"></i>Añadir tarea
+                    </button>
+                </div>
+            </form>
+
+            <!-- Lista de tareas del equipo -->
+            <ul class="list-group" th:if="${!tareasEquipo.empty}">
+                <li class="list-group-item d-flex align-items-center justify-content-between tarea-equipo"
+                    th:each="tarea : ${tareasEquipo}">
+                    <div>
+                        <span class="tarea-equipo-titulo" th:text="${tarea.titulo}"
+                              th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Título</span>
+                        <small class="text-muted ml-2" th:text="${'· creada por ' + tarea.creadorNombre}">· creada por Ana</small>
+                        <span class="badge badge-success ml-2" th:if="${tarea.completada}">Completada</span>
+                    </div>
+                    <div class="d-flex">
+                        <form th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/estado(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post" class="mr-1">
+                            <button type="submit"
+                                    th:class="${tarea.completada} ? 'btn btn-outline-secondary btn-sm' : 'btn btn-success btn-sm'"
+                                    th:title="${tarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'"
+                                    th:text="${tarea.completada} ? '↺' : '✓'">✓</button>
+                        </form>
+                        <form th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/borrar(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post" onsubmit="return confirm('¿Seguro que quieres borrar esta tarea del equipo?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Borrar tarea">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+
+            <p class="text-secondary text-center mb-0" th:if="${tareasEquipo.empty}">
+                Este equipo todavía no tiene tareas.
+            </p>
+        </div>
+    </div>
+
     <!-- Tabla de Miembros -->
     <div class="card shadow-sm border rounded-3 bg-white">
         <div class="card-header bg-white py-3 px-4 border-bottom">

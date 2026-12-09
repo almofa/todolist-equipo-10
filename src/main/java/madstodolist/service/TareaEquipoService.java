@@ -17,6 +17,9 @@ import java.util.stream.Collectors;
 @Service
 public class TareaEquipoService {
 
+    // Longitud máxima de la columna titulo (varchar(255))
+    private static final int MAX_LONGITUD_TITULO = 255;
+
     @Autowired
     private TareaEquipoRepository tareaEquipoRepository;
 
@@ -32,6 +35,8 @@ public class TareaEquipoService {
         Usuario usuario = comprobarMiembro(equipo, idUsuario);
         if (titulo == null || titulo.trim().isEmpty())
             throw new TareaEquipoServiceException("El título de la tarea no puede estar vacío");
+        if (titulo.length() > MAX_LONGITUD_TITULO)
+            throw new TareaEquipoServiceException("El título no puede tener más de " + MAX_LONGITUD_TITULO + " caracteres");
         TareaEquipo tarea = new TareaEquipo(equipo, usuario, titulo);
         tareaEquipoRepository.save(tarea);
         return mapear(tarea);

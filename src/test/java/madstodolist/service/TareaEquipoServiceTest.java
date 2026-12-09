@@ -207,4 +207,21 @@ public class TareaEquipoServiceTest {
                 .extracting(t -> t.getTitulo()).containsExactly("Tarea personal");
         assertThat(tareaService.contarTareasPorEstado(usuarioId, false)).isEqualTo(1);
     }
+
+    @Test
+    public void crearTareaEquipoConTituloDemasiadoLargoLanzaExcepcion() {
+        // GIVEN
+        // Un miembro de un equipo
+        Long usuarioId = addUsuario("nicole@ua", "Nicole");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, usuarioId);
+
+        // WHEN, THEN
+        // Un título de 255 caracteres se acepta, uno de 256 no
+        String titulo255 = new String(new char[255]).replace('\0', 'a');
+        assertThat(tareaEquipoService.crearTareaEquipo(equipoId, usuarioId, titulo255).getTitulo()).hasSize(255);
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, usuarioId, titulo255 + "a"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, usuarioId)).hasSize(1);
+    }
 }

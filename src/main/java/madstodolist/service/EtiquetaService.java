@@ -12,6 +12,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 @Service
 public class EtiquetaService {
 
@@ -31,5 +34,13 @@ public class EtiquetaService {
         Etiqueta etiqueta = new Etiqueta(usuario, nombre, color);
         etiquetaRepository.save(etiqueta);
         return modelMapper.map(etiqueta, EtiquetaData.class);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EtiquetaData> allEtiquetasUsuario(Long idUsuario) {
+        logger.debug("Devolviendo todas las etiquetas del usuario " + idUsuario);
+        return etiquetaRepository.findByUsuarioIdOrderByNombreAsc(idUsuario).stream()
+                .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
+                .collect(Collectors.toList());
     }
 }

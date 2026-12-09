@@ -72,6 +72,9 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
+        Usuario lider = tarea.getEquipo().getLider();
+        if (lider == null || !lider.getId().equals(idLider))
+            throw new TareaEquipoServiceException("Solo el líder del equipo puede asignar sus tareas");
         // idAsignado null significa dejar la tarea sin asignar
         Usuario asignado = (idAsignado == null) ? null : usuarioRepository.findById(idAsignado).orElse(null);
         tarea.setAsignado(asignado);

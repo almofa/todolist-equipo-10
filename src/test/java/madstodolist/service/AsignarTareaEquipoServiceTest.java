@@ -97,4 +97,29 @@ public class AsignarTareaEquipoServiceTest {
         assertThat(sinAsignar.getAsignadoId()).isNull();
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();
     }
+
+    @Test
+    public void soloElLiderPuedeAsignarTareas() {
+        // GIVEN
+        // Un equipo sin líder todavía, con dos miembros y una tarea
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, anaId, "Tarea").getId();
+
+        // WHEN, THEN
+        // Sin líder, nadie puede asignar
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, anaId, anaId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // Con Nicole como líder, Ana (que no es líder) tampoco puede
+        equipoService.asignarLiderInicial(equipoId, nicoleId);
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, anaId, anaId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        // y la tarea sigue sin asignar
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoId()).isNull();
+    }
 }

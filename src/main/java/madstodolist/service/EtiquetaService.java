@@ -30,6 +30,9 @@ public class EtiquetaService {
     @Transactional
     public EtiquetaData nuevaEtiquetaUsuario(Long idUsuario, String nombre, String color) {
         logger.debug("Añadiendo etiqueta " + nombre + " al usuario " + idUsuario);
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
+        }
         Usuario usuario = usuarioRepository.findById(idUsuario).orElse(null);
         Etiqueta etiqueta = new Etiqueta(usuario, nombre, color);
         etiquetaRepository.save(etiqueta);

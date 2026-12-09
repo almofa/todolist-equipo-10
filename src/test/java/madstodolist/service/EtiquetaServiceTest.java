@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.EtiquetaData;
+import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,9 @@ public class EtiquetaServiceTest {
 
     @Autowired
     EtiquetaService etiquetaService;
+
+    @Autowired
+    TareaService tareaService;
 
     Long addUsuarioBD() {
         return addUsuarioBD("user@ua");
@@ -265,5 +269,134 @@ public class EtiquetaServiceTest {
 
         EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00FF00");
         assertThat(casa.getColor()).isEqualTo("#00FF00");
+    }
+
+    @Test
+    public void testAsignarEtiquetasATarea() {
+        // GIVEN
+        // Un usuario con una tarea y dos etiquetas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // asignamos las dos etiquetas a la tarea (una de ellas dos veces),
+
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // THEN
+        // la tarea tiene las dos etiquetas, sin repetir y ordenadas por nombre.
+
+        List<EtiquetaData> etiquetas = etiquetaService.etiquetasDeTarea(tarea.getId());
+        assertThat(etiquetas).extracting(EtiquetaData::getNombre).containsExactly("Universidad", "Urgente");
+    }
+
+    @Test
+    public void testAsignarEtiquetaDeOtroUsuarioOInexistenteLanzaExcepcion() {
+        // GIVEN
+        // Dos usuarios, el primero con una tarea y el segundo con una etiqueta,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData etiquetaAjena = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Trabajo", "#0000ff");
+
+        // WHEN, THEN
+        // no se puede asignar a la tarea una etiqueta de otro usuario,
+
+        assertThatThrownBy(() -> etiquetaService.asignarEtiquetaATarea(tarea.getId(), etiquetaAjena.getId()))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // ni una etiqueta o una tarea que no existen,
+
+        assertThatThrownBy(() -> etiquetaService.asignarEtiquetaATarea(tarea.getId(), 999L))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.asignarEtiquetaATarea(999L, etiquetaAjena.getId()))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // y la tarea sigue sin etiquetas.
+
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
+    }
+
+    @Test
+    public void testQuitarEtiquetaDeTarea() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // quitamos una de las etiquetas de la tarea,
+
+        etiquetaService.quitarEtiquetaDeTarea(tarea.getId(), urgente.getId());
+
+        // THEN
+        // la tarea solo conserva la otra etiqueta,
+
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+
+        // y la etiqueta quitada sigue existiendo entre las del usuario.
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad", "Urgente");
+    }
+
+    @Test
+    public void testBorrarEtiquetaAsignadaLaQuitaDeSusTareas() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // borramos una de las etiquetas,
+
+        etiquetaService.borraEtiqueta(urgente.getId());
+
+        // THEN
+        // la tarea sigue existiendo y solo conserva la otra etiqueta.
+
+        assertThat(tareaService.findById(tarea.getId())).isNotNull();
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+    }
+
+    @Test
+    public void testBorrarTareaConEtiquetasNoBorraLasEtiquetas() {
+        // GIVEN
+        // Una tarea con una etiqueta asignada,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // borramos la tarea,
+
+        tareaService.borraTarea(tarea.getId());
+
+        // THEN
+        // la etiqueta sigue existiendo entre las del usuario.
+
+        assertThat(tareaService.findById(tarea.getId())).isNull();
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
     }
 }

@@ -530,4 +530,24 @@ public class TareaServiceTest {
         assertThat(subtareas).extracting(SubtareaData::getTitulo)
                 .containsExactly("Diseñar diapositivas", "Preparar demo en vivo", "Ensayar exposición");
     }
+
+    @Test
+    public void crearTareaConIASinPasosExplicitosCreaTareaSimplePorDefecto() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.simple@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        TareaData tarea = tareaService.crearTareaConIA(usuario.getId(), "Revisar correos pendientes de la semana");
+
+        assertThat(tarea).isNotNull();
+        assertThat(tarea.getId()).isNotNull();
+        assertThat(tarea.getTitulo()).isEqualTo("Revisar correos pendientes de la semana");
+        assertThat(tarea.getPrioridad()).isEqualTo("MEDIA");
+        assertThat(tarea.getDificultad()).isEqualTo("MEDIA");
+        assertThat(tarea.getProgreso()).isEqualTo(0);
+        assertThat(tarea.isCompletada()).isFalse();
+        assertThat(tarea.getFechaInicio()).isNotNull();
+        assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
+    }
 }

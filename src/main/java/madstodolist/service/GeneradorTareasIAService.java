@@ -141,9 +141,10 @@ public class GeneradorTareasIAService {
         String promptLimpio = prompt.trim();
         if (apiKey != null && !apiKey.trim().isEmpty()) {
             try {
-                TareaGeneradaIAData desdeApi = "openai".equalsIgnoreCase(provider.trim())
-                        ? llamarApiOpenAi(promptLimpio)
-                        : llamarApiGemini(promptLimpio);
+                ConfiguracionProveedor config = resolverConfiguracionProveedor(apiKey.trim());
+                TareaGeneradaIAData desdeApi = "openai".equalsIgnoreCase(config.provider())
+                        ? llamarApiOpenAi(promptLimpio, config.url(), config.model())
+                        : llamarApiGemini(promptLimpio, config.url());
                 if (desdeApi != null && desdeApi.getTitulo() != null && !desdeApi.getTitulo().trim().isEmpty()) {
                     return sanearResultado(desdeApi, promptLimpio);
                 }
@@ -158,7 +159,67 @@ public class GeneradorTareasIAService {
         return sanearResultado(analizarLocalmente(promptLimpio), promptLimpio);
     }
 
-    private TareaGeneradaIAData llamarApiOpenAi(String prompt) throws Exception {
+    private static class ConfiguracionProveedor {
+        private final String provider;
+        private final String url;
+        private final String model;
+
+        private ConfiguracionProveedor(String provider, String url, String model) {
+            this.provider = provider;
+            this.url = url;
+            this.model = model;
+        }
+
+        private String provider() {
+            return provider;
+        }
+
+        private String url() {
+            return url;
+        }
+
+        private String model() {
+            return model;
+        }
+    }
+
+    private ConfiguracionProveedor resolverConfiguracionProveedor(String key) {
+        if (key.startsWith("AIza")) {
+            return new ConfiguracionProveedor(
+                    "gemini",
+                    "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
+                    "gemini-2.0-flash"
+            );
+        }
+        if (key.startsWith("gsk_")) {
+            return new ConfiguracionProveedor(
+                    "openai",
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    "openai/gpt-oss-20b"
+            );
+        }
+        if (key.startsWith("sk-or-")) {
+            return new ConfiguracionProveedor(
+                    "openai",
+                    "https://openrouter.ai/api/v1/chat/completions",
+                    "openai/gpt-4o-mini"
+            );
+        }
+        if (key.startsWith("sk-")) {
+            return new ConfiguracionProveedor(
+                    "openai",
+                    "https://api.openai.com/v1/chat/completions",
+                    "gpt-4o-mini"
+            );
+        }
+        return new ConfiguracionProveedor(
+                provider != null ? provider.trim() : "gemini",
+                apiUrl != null ? apiUrl.trim() : "",
+                model != null ? model.trim() : ""
+        );
+    }
+
+    private TareaGeneradaIAData llamarApiOpenAi(String prompt, String urlDestino, String modeloDestino) throws Exception {
         String systemPrompt = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
                 "con las claves: titulo (string breve y limpio), " +
                 "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica).";
@@ -172,15 +233,15 @@ public class GeneradorTareasIAService {
         userMsg.put("content", prompt);
 
         Map<String, Object> body = new HashMap<>();
-        body.put("model", model.trim());
+        body.put("model", modeloDestino);
         body.put("messages", Arrays.asList(sysMsg, userMsg));
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(apiKey.trim());
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
+        HttpEntity<?> request = new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(urlDestino, request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
             return null;
@@ -205,7 +266,7 @@ public class GeneradorTareasIAService {
         return objectMapper.readValue(jsonLimpio, TareaGeneradaIAData.class);
     }
 
-    private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
+    private TareaGeneradaIAData llamarApiGemini(String prompt, String urlDestino) throws Exception {
         String instruccion = "Analiza esta petición de tarea en español y responde ÚNICAMENTE con un JSON válido " +
                 "con las claves: titulo (string breve y limpio), " +
                 "prioridad (ALTA, MEDIA o BAJA), dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
@@ -224,8 +285,8 @@ public class GeneradorTareasIAService {
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("x-goog-api-key", apiKey.trim());
 
-        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
-        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl.trim(), request, String.class);
+        HttpEntity<?> request = new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(urlDestino, request, String.class);
 
         if (response.getBody() == null || response.getBody().trim().isEmpty()) {
             return null;

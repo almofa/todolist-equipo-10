@@ -839,4 +839,67 @@ public class TareaServiceTest {
             iaRestTemplate.setRequestFactory(originalFactory);
         }
     }
+
+    @Test
+    public void crearTareaConIAAutodetectaGroqYOpenAiPorPrefijoDeClave() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.autodetect@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        ClientHttpRequestFactory originalFactory = iaRestTemplate.getRequestFactory();
+        MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
+
+        Object prevProvider = ReflectionTestUtils.getField(generadorTareasIAService, "provider");
+        Object prevApiUrl = ReflectionTestUtils.getField(generadorTareasIAService, "apiUrl");
+        Object prevModel = ReflectionTestUtils.getField(generadorTareasIAService, "model");
+        Object prevApiKey = ReflectionTestUtils.getField(generadorTareasIAService, "apiKey");
+
+        String respuestaGroq = "{\"choices\":[{\"message\":{\"content\":"
+                + "\"{\\\"titulo\\\":\\\"Revisar despliegue en Groq\\\",\\\"prioridad\\\":\\\"ALTA\\\",\\\"dificultad\\\":\\\"MEDIA\\\",\\\"subtareas\\\":[\\\"Mirar logs\\\"]}\"}}]}";
+
+        String respuestaOpenAi = "{\"choices\":[{\"message\":{\"content\":"
+                + "\"{\\\"titulo\\\":\\\"Preparar informe OpenAI\\\",\\\"prioridad\\\":\\\"MEDIA\\\",\\\"dificultad\\\":\\\"FACIL\\\",\\\"subtareas\\\":[]}\"}}]}";
+
+        try {
+            // Simulamos que application.properties apunta a Gemini por defecto
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", "gemini");
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent");
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", "gemini-2.0-flash");
+
+            // 1. Clave de Groq (gsk_...) -> debe redirigir automáticamente a api.groq.com
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "gsk_clave_groq_autodetectada");
+            mockServer.expect(requestTo("https://api.groq.com/openai/v1/chat/completions"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("Authorization", "Bearer gsk_clave_groq_autodetectada"))
+                    .andRespond(withSuccess(respuestaGroq, MediaType.APPLICATION_JSON));
+
+            TareaData tareaGroq = tareaService.crearTareaConIA(usuario.getId(), "Revisar despliegue");
+            assertThat(tareaGroq.getTitulo()).isEqualTo("Revisar despliegue en Groq");
+            assertThat(tareaGroq.getPrioridad()).isEqualTo("ALTA");
+            assertThat(tareaService.subtareasDeTarea(tareaGroq.getId()))
+                    .extracting(SubtareaData::getTitulo)
+                    .containsExactly("Mirar logs");
+
+            // 2. Clave de OpenAI (sk-...) -> debe redirigir automáticamente a api.openai.com
+            mockServer.reset();
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "sk-clave-openai-autodetectada");
+            mockServer.expect(requestTo("https://api.openai.com/v1/chat/completions"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("Authorization", "Bearer sk-clave-openai-autodetectada"))
+                    .andRespond(withSuccess(respuestaOpenAi, MediaType.APPLICATION_JSON));
+
+            TareaData tareaOpenAi = tareaService.crearTareaConIA(usuario.getId(), "Preparar informe");
+            assertThat(tareaOpenAi.getTitulo()).isEqualTo("Preparar informe OpenAI");
+            assertThat(tareaOpenAi.getDificultad()).isEqualTo("FACIL");
+
+            mockServer.verify();
+        } finally {
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", prevProvider);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", prevApiUrl);
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", prevModel);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", prevApiKey);
+            iaRestTemplate.setRequestFactory(originalFactory);
+        }
+    }
 }

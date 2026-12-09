@@ -1,6 +1,7 @@
 package madstodolist.repository;
 
 import madstodolist.model.Etiqueta;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +22,9 @@ public class EtiquetaTest {
 
     @Autowired
     EtiquetaRepository etiquetaRepository;
+
+    @Autowired
+    TareaRepository tareaRepository;
 
     //
     // Tests modelo Etiqueta en memoria, sin la conexión con la BD
@@ -128,5 +132,60 @@ public class EtiquetaTest {
         // se obtienen solo sus etiquetas, ordenadas alfabéticamente por nombre.
 
         assertThat(etiquetas).containsExactly(casa, universidad);
+    }
+
+    @Test
+    public void unaTareaPuedeTenerVariasEtiquetas() {
+        // GIVEN
+        // Un usuario con una tarea y dos etiquetas creadas en memoria,
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        Tarea tarea = new Tarea(usuario, "Práctica 5");
+        Etiqueta universidad = new Etiqueta(usuario, "Universidad", "#ff0000");
+        Etiqueta urgente = new Etiqueta(usuario, "Urgente", "#ffa500");
+
+        // WHEN
+        // añadimos las dos etiquetas a la tarea,
+
+        tarea.addEtiqueta(universidad);
+        tarea.addEtiqueta(urgente);
+
+        // THEN
+        // la tarea tiene las dos etiquetas y cada etiqueta conoce la tarea.
+
+        assertThat(tarea.getEtiquetas()).containsExactlyInAnyOrder(universidad, urgente);
+        assertThat(universidad.getTareas()).contains(tarea);
+        assertThat(urgente.getTareas()).contains(tarea);
+    }
+
+    @Test
+    @Transactional
+    public void guardarEtiquetasDeUnaTareaEnBaseDatos() {
+        // GIVEN
+        // Un usuario en la base de datos con una tarea y dos etiquetas,
+
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tarea = new Tarea(usuario, "Práctica 5");
+        tareaRepository.save(tarea);
+
+        Etiqueta universidad = new Etiqueta(usuario, "Universidad", "#ff0000");
+        Etiqueta urgente = new Etiqueta(usuario, "Urgente", "#ffa500");
+        etiquetaRepository.save(universidad);
+        etiquetaRepository.save(urgente);
+
+        // WHEN
+        // añadimos las etiquetas a la tarea y la guardamos,
+
+        tarea.addEtiqueta(universidad);
+        tarea.addEtiqueta(urgente);
+        tareaRepository.save(tarea);
+
+        // THEN
+        // al recuperar la tarea de la base de datos tiene sus dos etiquetas.
+
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaBD.getEtiquetas()).containsExactlyInAnyOrder(universidad, urgente);
     }
 }

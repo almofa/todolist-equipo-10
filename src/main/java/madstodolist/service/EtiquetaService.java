@@ -2,8 +2,10 @@ package madstodolist.service;
 
 import madstodolist.dto.EtiquetaData;
 import madstodolist.model.Etiqueta;
+import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
 import madstodolist.repository.EtiquetaRepository;
+import madstodolist.repository.TareaRepository;
 import madstodolist.repository.UsuarioRepository;
 import org.modelmapper.ModelMapper;
 import org.slf4j.Logger;
@@ -12,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -25,7 +29,18 @@ public class EtiquetaService {
     @Autowired
     private EtiquetaRepository etiquetaRepository;
     @Autowired
+    private TareaRepository tareaRepository;
+    @Autowired
     private ModelMapper modelMapper;
+
+    // Color en formato hexadecimal #rrggbb, como el que devuelve <input type="color">
+    private static final String PATRON_COLOR = "^#[0-9a-fA-F]{6}$";
+
+    private void comprobarColor(String color) {
+        if (color == null || !color.matches(PATRON_COLOR)) {
+            throw new EtiquetaServiceException("El color de la etiqueta debe tener el formato #rrggbb");
+        }
+    }
 
     @Transactional
     public EtiquetaData nuevaEtiquetaUsuario(Long idUsuario, String nombre, String color) {
@@ -33,6 +48,7 @@ public class EtiquetaService {
         if (nombre == null || nombre.trim().isEmpty()) {
             throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
         }
+        comprobarColor(color);
         if (etiquetaRepository.existsByUsuarioIdAndNombre(idUsuario, nombre)) {
             throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nombre);
         }
@@ -45,6 +61,14 @@ public class EtiquetaService {
         return modelMapper.map(etiqueta, EtiquetaData.class);
     }
 
+    @Transactional(readOnly = true)
+    public EtiquetaData findById(Long idEtiqueta) {
+        logger.debug("Buscando etiqueta " + idEtiqueta);
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) return null;
+        return modelMapper.map(etiqueta, EtiquetaData.class);
+    }
+
     @Transactional
     public EtiquetaData modificaEtiqueta(Long idEtiqueta, String nuevoNombre, String nuevoColor) {
         logger.debug("Modificando etiqueta " + idEtiqueta + " - " + nuevoNombre + " - " + nuevoColor);
@@ -52,6 +76,7 @@ public class EtiquetaService {
         if (nuevoNombre == null || nuevoNombre.trim().isEmpty()) {
             throw new EtiquetaServiceException("El nombre de la etiqueta no puede estar vacío");
         }
+        comprobarColor(nuevoColor);
         if (!nuevoNombre.equals(etiqueta.getNombre())
                 && etiquetaRepository.existsByUsuarioIdAndNombre(etiqueta.getUsuario().getId(), nuevoNombre)) {
             throw new EtiquetaServiceException("Ya tienes una etiqueta llamada " + nuevoNombre);
@@ -69,6 +94,10 @@ public class EtiquetaService {
         if (etiqueta == null) {
             throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
         }
+        // Antes de borrarla se quita de todas sus tareas (tabla intermedia tarea_etiqueta)
+        for (Tarea tarea : new ArrayList<>(etiqueta.getTareas())) {
+            tarea.removeEtiqueta(etiqueta);
+        }
         etiquetaRepository.delete(etiqueta);
     }
 
@@ -76,6 +105,52 @@ public class EtiquetaService {
     public List<EtiquetaData> allEtiquetasUsuario(Long idUsuario) {
         logger.debug("Devolviendo todas las etiquetas del usuario " + idUsuario);
         return etiquetaRepository.findByUsuarioIdOrderByNombreAsc(idUsuario).stream()
+                .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void asignarEtiquetaATarea(Long idTarea, Long idEtiqueta) {
+        logger.debug("Asignando etiqueta " + idEtiqueta + " a la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) {
+            throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        if (!etiqueta.getUsuario().getId().equals(tarea.getUsuario().getId())) {
+            throw new EtiquetaServiceException("La etiqueta " + idEtiqueta + " no pertenece al usuario de la tarea " + idTarea);
+        }
+        tarea.addEtiqueta(etiqueta);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional
+    public void quitarEtiquetaDeTarea(Long idTarea, Long idEtiqueta) {
+        logger.debug("Quitando etiqueta " + idEtiqueta + " de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) {
+            throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        tarea.removeEtiqueta(etiqueta);
+        tareaRepository.save(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EtiquetaData> etiquetasDeTarea(Long idTarea) {
+        logger.debug("Devolviendo las etiquetas de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        return tarea.getEtiquetas().stream()
+                .sorted(Comparator.comparing(Etiqueta::getNombre))
                 .map(etiqueta -> modelMapper.map(etiqueta, EtiquetaData.class))
                 .collect(Collectors.toList());
     }

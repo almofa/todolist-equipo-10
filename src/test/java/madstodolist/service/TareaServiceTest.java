@@ -3,7 +3,6 @@ package madstodolist.service;
 import madstodolist.dto.EstadisticasTareaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
-import madstodolist.dto.TareaGeneradaIAData;
 import madstodolist.dto.UsuarioData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -339,7 +338,6 @@ public class TareaServiceTest {
 
         TareaData tarea = tareaService.nuevaTareaUsuario(usuario.getId(), "Preparar entrega");
 
-        // 1. Crear dos subtareas -> total 2, completadas 0 -> progreso 0%
         SubtareaData sub1 = tareaService.crearSubtarea(tarea.getId(), "Escribir código");
         SubtareaData sub2 = tareaService.crearSubtarea(tarea.getId(), "Pasar tests");
 
@@ -348,29 +346,24 @@ public class TareaServiceTest {
         assertThat(tareaService.findById(tarea.getId()).getProgreso()).isEqualTo(0);
         assertThat(tareaService.findById(tarea.getId()).isCompletada()).isFalse();
 
-        // 2. Editar subtarea
         SubtareaData sub1Editada = tareaService.modificarSubtarea(sub1.getId(), "Escribir código y javadoc");
         assertThat(sub1Editada.getTitulo()).isEqualTo("Escribir código y javadoc");
 
-        // 3. Terminar una de dos subtareas -> progreso 50%
         tareaService.alternarSubtarea(sub1.getId());
         TareaData trasUnaCompletada = tareaService.findById(tarea.getId());
         assertThat(trasUnaCompletada.getProgreso()).isEqualTo(50);
         assertThat(trasUnaCompletada.isCompletada()).isFalse();
 
-        // 4. Terminar la segunda subtarea -> progreso 100% y tarea padre completada
         tareaService.alternarSubtarea(sub2.getId());
         TareaData trasTodasCompletadas = tareaService.findById(tarea.getId());
         assertThat(trasTodasCompletadas.getProgreso()).isEqualTo(100);
         assertThat(trasTodasCompletadas.isCompletada()).isTrue();
 
-        // 5. Borrar una subtarea -> queda 1 completada de 1 -> progreso 100%
         Long usuarioIdDevuelto = tareaService.borrarSubtarea(sub1.getId());
         assertThat(usuarioIdDevuelto).isEqualTo(usuario.getId());
         assertThat(tareaService.subtareasDeTarea(tarea.getId())).hasSize(1);
         assertThat(tareaService.findById(tarea.getId()).getProgreso()).isEqualTo(100);
 
-        // Borrar la última subtarea restante
         tareaService.borrarSubtarea(sub2.getId());
         assertThat(tareaService.subtareasDeTarea(tarea.getId())).isEmpty();
     }
@@ -454,7 +447,7 @@ public class TareaServiceTest {
         Map<String, Long> ids = addUsuarioTareasBD();
         Long usuarioId = ids.get("usuarioId");
 
-        TareaData tFacilBaja = tareaService.nuevaTareaUsuario(usuarioId, "Tarea facil baja", "BAJA", "FACIL");
+        tareaService.nuevaTareaUsuario(usuarioId, "Tarea facil baja", "BAJA", "FACIL");
         TareaData tDificilAlta = tareaService.nuevaTareaUsuario(usuarioId, "Tarea dificil alta", "ALTA", "DIFICIL");
         TareaData tDificilCompletada = tareaService.nuevaTareaUsuario(usuarioId, "Tarea dificil hecha", "ALTA", "DIFICIL");
         tareaService.cambiarEstadoCompletada(tDificilCompletada.getId());
@@ -512,7 +505,6 @@ public class TareaServiceTest {
         Long usuarioId = ids.get("usuarioId");
         Long tarea1Id = ids.get("tareaId");
 
-        // tarea1 -> completada (100%), tarea2 -> pendiente (0%) -> completadas 1/2 (50%), progreso medio 50%
         tareaService.cambiarEstadoCompletada(tarea1Id);
 
         EstadisticasTareaData stats = tareaService.obtenerEstadisticasUsuario(usuarioId);
@@ -634,13 +626,11 @@ public class TareaServiceTest {
                 .containsExactly("Generar backup", "Ejecutar migración y verificar logs");
         assertThat(tarea.getProgreso()).isEqualTo(0);
 
-        // Al completar 1 de 2 subtareas, la lógica existente recalcula el progreso al 50%
         tareaService.alternarSubtarea(subtareas.get(0).getId());
         TareaData trasUna = tareaService.findById(tarea.getId());
         assertThat(trasUna.getProgreso()).isEqualTo(50);
         assertThat(trasUna.isCompletada()).isFalse();
 
-        // Al completar las 2 subtareas, llega al 100% y se marca completada
         tareaService.alternarSubtarea(subtareas.get(1).getId());
         TareaData trasTodas = tareaService.findById(tarea.getId());
         assertThat(trasTodas.getProgreso()).isEqualTo(100);
@@ -698,6 +688,30 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void limpiarTituloConservaPalabrasInicialesNormalesYQuitaPrefijosCompuestos() {
+        String limpioCompuesto = ReflectionTestUtils.invokeMethod(
+                generadorTareasIAService,
+                "limpiarTitulo",
+                "Sencillo y sin prisa: ordenar carpeta de descargas"
+        );
+        assertThat(limpioCompuesto).isEqualTo("Ordenar carpeta de descargas");
+
+        String limpioHoy = ReflectionTestUtils.invokeMethod(
+                generadorTareasIAService,
+                "limpiarTitulo",
+                "Hoy toca revisar el informe mensual"
+        );
+        assertThat(limpioHoy).isEqualTo("Hoy toca revisar el informe mensual");
+
+        String limpioPreparar = ReflectionTestUtils.invokeMethod(
+                generadorTareasIAService,
+                "limpiarTitulo",
+                "Preparar presentación del cliente"
+        );
+        assertThat(limpioPreparar).isEqualTo("Preparar presentación del cliente");
+    }
+
+    @Test
     public void crearTareaConIADesdeApiExternaParseaJsonEnBloqueMarkdownYAcotaLimites() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("ia.api.ok@ua.es");
@@ -739,6 +753,60 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void crearTareaConIAConProveedorOpenAiParseaRespuestaYSubtareas() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.openai.ok@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        ClientHttpRequestFactory originalFactory = iaRestTemplate.getRequestFactory();
+        MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
+
+        Object prevProvider = ReflectionTestUtils.getField(generadorTareasIAService, "provider");
+        Object prevApiUrl = ReflectionTestUtils.getField(generadorTareasIAService, "apiUrl");
+        Object prevModel = ReflectionTestUtils.getField(generadorTareasIAService, "model");
+        Object prevApiKey = ReflectionTestUtils.getField(generadorTareasIAService, "apiKey");
+
+        String urlOpenAi = "https://api.groq.com/openai/v1/chat/completions";
+        String respuestaOpenAi = "{"
+                + "\"choices\":[{"
+                + "\"message\":{\"content\":"
+                + "\"```json\\n{\\\"titulo\\\":\\\"Revisar pull request\\\",\\\"prioridad\\\":\\\"alta\\\",\\\"dificultad\\\":\\\"media\\\","
+                + "\\\"subtareas\\\":[\\\"Comprobar tests\\\",\\\"Revisar diff\\\"]}\\n```\""
+                + "}"
+                + "}]"
+                + "}";
+
+        try {
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", "openai");
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", urlOpenAi);
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", "openai/gpt-oss-20b");
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "gsk-test-openai-key");
+
+            mockServer.expect(requestTo(urlOpenAi))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("Authorization", "Bearer gsk-test-openai-key"))
+                    .andRespond(withSuccess(respuestaOpenAi, MediaType.APPLICATION_JSON));
+
+            TareaData tarea = tareaService.crearTareaConIA(usuario.getId(), "Revisar pull request del equipo");
+
+            assertThat(tarea.getTitulo()).isEqualTo("Revisar pull request");
+            assertThat(tarea.getPrioridad()).isEqualTo("ALTA");
+            assertThat(tarea.getDificultad()).isEqualTo("MEDIA");
+            assertThat(tareaService.subtareasDeTarea(tarea.getId()))
+                    .extracting(SubtareaData::getTitulo)
+                    .containsExactly("Comprobar tests", "Revisar diff");
+            mockServer.verify();
+        } finally {
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", prevProvider);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", prevApiUrl);
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", prevModel);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", prevApiKey);
+            iaRestTemplate.setRequestFactory(originalFactory);
+        }
+    }
+
+    @Test
     public void crearTareaConIAConError401ORespuestaVaciaUsaRespaldoLocal() {
         UsuarioData usuario = new UsuarioData();
         usuario.setEmail("ia.api.fallback@ua.es");
@@ -768,6 +836,69 @@ public class TareaServiceTest {
             mockServer.verify();
         } finally {
             ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "");
+            iaRestTemplate.setRequestFactory(originalFactory);
+        }
+    }
+
+    @Test
+    public void crearTareaConIAAutodetectaGroqYOpenAiPorPrefijoDeClave() {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail("ia.autodetect@ua.es");
+        usuario.setPassword("123");
+        usuario = usuarioService.registrar(usuario);
+
+        ClientHttpRequestFactory originalFactory = iaRestTemplate.getRequestFactory();
+        MockRestServiceServer mockServer = MockRestServiceServer.createServer(iaRestTemplate);
+
+        Object prevProvider = ReflectionTestUtils.getField(generadorTareasIAService, "provider");
+        Object prevApiUrl = ReflectionTestUtils.getField(generadorTareasIAService, "apiUrl");
+        Object prevModel = ReflectionTestUtils.getField(generadorTareasIAService, "model");
+        Object prevApiKey = ReflectionTestUtils.getField(generadorTareasIAService, "apiKey");
+
+        String respuestaGroq = "{\"choices\":[{\"message\":{\"content\":"
+                + "\"{\\\"titulo\\\":\\\"Revisar despliegue en Groq\\\",\\\"prioridad\\\":\\\"ALTA\\\",\\\"dificultad\\\":\\\"MEDIA\\\",\\\"subtareas\\\":[\\\"Mirar logs\\\"]}\"}}]}";
+
+        String respuestaOpenAi = "{\"choices\":[{\"message\":{\"content\":"
+                + "\"{\\\"titulo\\\":\\\"Preparar informe OpenAI\\\",\\\"prioridad\\\":\\\"MEDIA\\\",\\\"dificultad\\\":\\\"FACIL\\\",\\\"subtareas\\\":[]}\"}}]}";
+
+        try {
+            // Simulamos que application.properties apunta a Gemini por defecto
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", "gemini");
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent");
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", "gemini-2.0-flash");
+
+            // 1. Clave de Groq (gsk_...) -> debe redirigir automáticamente a api.groq.com
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "gsk_clave_groq_autodetectada");
+            mockServer.expect(requestTo("https://api.groq.com/openai/v1/chat/completions"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("Authorization", "Bearer gsk_clave_groq_autodetectada"))
+                    .andRespond(withSuccess(respuestaGroq, MediaType.APPLICATION_JSON));
+
+            TareaData tareaGroq = tareaService.crearTareaConIA(usuario.getId(), "Revisar despliegue");
+            assertThat(tareaGroq.getTitulo()).isEqualTo("Revisar despliegue en Groq");
+            assertThat(tareaGroq.getPrioridad()).isEqualTo("ALTA");
+            assertThat(tareaService.subtareasDeTarea(tareaGroq.getId()))
+                    .extracting(SubtareaData::getTitulo)
+                    .containsExactly("Mirar logs");
+
+            // 2. Clave de OpenAI (sk-...) -> debe redirigir automáticamente a api.openai.com
+            mockServer.reset();
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", "sk-clave-openai-autodetectada");
+            mockServer.expect(requestTo("https://api.openai.com/v1/chat/completions"))
+                    .andExpect(method(HttpMethod.POST))
+                    .andExpect(header("Authorization", "Bearer sk-clave-openai-autodetectada"))
+                    .andRespond(withSuccess(respuestaOpenAi, MediaType.APPLICATION_JSON));
+
+            TareaData tareaOpenAi = tareaService.crearTareaConIA(usuario.getId(), "Preparar informe");
+            assertThat(tareaOpenAi.getTitulo()).isEqualTo("Preparar informe OpenAI");
+            assertThat(tareaOpenAi.getDificultad()).isEqualTo("FACIL");
+
+            mockServer.verify();
+        } finally {
+            ReflectionTestUtils.setField(generadorTareasIAService, "provider", prevProvider);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiUrl", prevApiUrl);
+            ReflectionTestUtils.setField(generadorTareasIAService, "model", prevModel);
+            ReflectionTestUtils.setField(generadorTareasIAService, "apiKey", prevApiKey);
             iaRestTemplate.setRequestFactory(originalFactory);
         }
     }

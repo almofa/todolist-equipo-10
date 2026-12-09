@@ -103,6 +103,21 @@ public class EtiquetaService {
         tareaRepository.save(tarea);
     }
 
+    @Transactional
+    public void quitarEtiquetaDeTarea(Long idTarea, Long idEtiqueta) {
+        logger.debug("Quitando etiqueta " + idEtiqueta + " de la tarea " + idTarea);
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new EtiquetaServiceException("No existe tarea con id " + idTarea);
+        }
+        Etiqueta etiqueta = etiquetaRepository.findById(idEtiqueta).orElse(null);
+        if (etiqueta == null) {
+            throw new EtiquetaServiceException("No existe etiqueta con id " + idEtiqueta);
+        }
+        tarea.removeEtiqueta(etiqueta);
+        tareaRepository.save(tarea);
+    }
+
     @Transactional(readOnly = true)
     public List<EtiquetaData> etiquetasDeTarea(Long idTarea) {
         logger.debug("Devolviendo las etiquetas de la tarea " + idTarea);

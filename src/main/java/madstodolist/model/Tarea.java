@@ -168,6 +168,13 @@ public class Tarea implements Serializable {
         }
     }
 
+    // Método helper para quitar una etiqueta y mantener la relación inversa
+    public void removeEtiqueta(Etiqueta etiqueta) {
+        if (etiquetas.remove(etiqueta)) {
+            etiqueta.getTareas().remove(this);
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

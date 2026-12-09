@@ -10,6 +10,7 @@ import org.springframework.test.context.jdbc.Sql;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 
 @SpringBootTest
 @Sql(scripts = "/clean-db.sql")
@@ -75,5 +76,26 @@ public class EtiquetaServiceTest {
         // se devuelven solo sus etiquetas, ordenadas por nombre.
 
         assertThat(etiquetas).containsExactly(casa, universidad);
+    }
+
+    @Test
+    public void testNuevaEtiquetaConNombreVacioLanzaExcepcion() {
+        // GIVEN
+        // Un usuario en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+
+        // WHEN, THEN
+        // al crear una etiqueta con el nombre vacío o solo con espacios se lanza
+        // una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "   ", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // y no se guarda ninguna etiqueta.
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).isEmpty();
     }
 }

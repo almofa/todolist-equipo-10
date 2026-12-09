@@ -72,9 +72,7 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        Usuario lider = tarea.getEquipo().getLider();
-        if (lider == null || !lider.getId().equals(idLider))
-            throw new TareaEquipoServiceException("Solo el líder del equipo puede asignar sus tareas");
+        comprobarLider(tarea.getEquipo(), idLider);
         // idAsignado null significa dejar la tarea sin asignar
         // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
         Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
@@ -106,6 +104,13 @@ public class TareaEquipoService {
             data.setAsignadoNombre(nombreVisible(tarea.getAsignado()));
         }
         return data;
+    }
+
+    // Lanza una excepción si el usuario no es el líder del equipo
+    private void comprobarLider(Equipo equipo, Long idUsuario) {
+        Usuario lider = equipo.getLider();
+        if (lider == null || !lider.getId().equals(idUsuario))
+            throw new TareaEquipoServiceException("Solo el líder del equipo puede asignar sus tareas");
     }
 
     // Nombre del usuario, o su email si no tiene nombre

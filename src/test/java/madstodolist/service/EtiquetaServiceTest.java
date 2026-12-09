@@ -98,4 +98,26 @@ public class EtiquetaServiceTest {
 
         assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).isEmpty();
     }
+
+    @Test
+    public void testNombreDeEtiquetaUnicoPorUsuario() {
+        // GIVEN
+        // Dos usuarios en la base de datos y el primero ya tiene una etiqueta "Universidad",
+
+        Long usuarioId = addUsuarioBD();
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+        etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN, THEN
+        // si el primer usuario crea otra etiqueta "Universidad" se lanza una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#00ff00"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).hasSize(1);
+
+        // pero el segundo usuario sí puede crear su propia etiqueta "Universidad".
+
+        EtiquetaData etiquetaOtro = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Universidad", "#0000ff");
+        assertThat(etiquetaService.allEtiquetasUsuario(otroUsuarioId)).containsExactly(etiquetaOtro);
+    }
 }

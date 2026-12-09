@@ -73,8 +73,12 @@ public class EtiquetaController {
     public String borrarEtiqueta(@PathVariable("id") Long idEtiqueta, RedirectAttributes flash) {
         comprobarPropietario(idEtiqueta);
 
-        etiquetaService.borraEtiqueta(idEtiqueta);
-        flash.addFlashAttribute("mensaje", "Etiqueta borrada correctamente");
+        try {
+            etiquetaService.borraEtiqueta(idEtiqueta);
+            flash.addFlashAttribute("mensaje", "Etiqueta borrada correctamente");
+        } catch (EtiquetaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/etiquetas";
     }
 

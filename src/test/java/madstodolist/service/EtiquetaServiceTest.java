@@ -1,0 +1,216 @@
+package madstodolist.service;
+
+import madstodolist.dto.EtiquetaData;
+import madstodolist.dto.UsuarioData;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
+
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class EtiquetaServiceTest {
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    @Autowired
+    EtiquetaService etiquetaService;
+
+    Long addUsuarioBD() {
+        return addUsuarioBD("user@ua");
+    }
+
+    Long addUsuarioBD(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    @Test
+    public void testNuevaEtiquetaUsuario() {
+        // GIVEN
+        // Un usuario en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+
+        // WHEN
+        // creamos una etiqueta para ese usuario,
+
+        EtiquetaData etiqueta = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // THEN
+        // se devuelve la etiqueta guardada con su id, nombre, color y usuario.
+
+        assertThat(etiqueta.getId()).isNotNull();
+        assertThat(etiqueta.getNombre()).isEqualTo("Universidad");
+        assertThat(etiqueta.getColor()).isEqualTo("#ff0000");
+        assertThat(etiqueta.getUsuarioId()).isEqualTo(usuarioId);
+    }
+
+    @Test
+    public void testAllEtiquetasUsuarioDevuelveSoloLasSuyasOrdenadasPorNombre() {
+        // GIVEN
+        // Dos usuarios en la base de datos, el primero con dos etiquetas
+        // y el segundo con una,
+
+        Long usuarioId = addUsuarioBD();
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Trabajo", "#0000ff");
+
+        // WHEN
+        // pedimos las etiquetas del primer usuario,
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+
+        // THEN
+        // se devuelven solo sus etiquetas, ordenadas por nombre.
+
+        assertThat(etiquetas).containsExactly(casa, universidad);
+    }
+
+    @Test
+    public void testNuevaEtiquetaConNombreVacioLanzaExcepcion() {
+        // GIVEN
+        // Un usuario en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+
+        // WHEN, THEN
+        // al crear una etiqueta con el nombre vacío o solo con espacios se lanza
+        // una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "   ", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // y no se guarda ninguna etiqueta.
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).isEmpty();
+    }
+
+    @Test
+    public void testNombreDeEtiquetaUnicoPorUsuario() {
+        // GIVEN
+        // Dos usuarios en la base de datos y el primero ya tiene una etiqueta "Universidad",
+
+        Long usuarioId = addUsuarioBD();
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+        etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN, THEN
+        // si el primer usuario crea otra etiqueta "Universidad" se lanza una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#00ff00"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).hasSize(1);
+
+        // pero el segundo usuario sí puede crear su propia etiqueta "Universidad".
+
+        EtiquetaData etiquetaOtro = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Universidad", "#0000ff");
+        assertThat(etiquetaService.allEtiquetasUsuario(otroUsuarioId)).containsExactly(etiquetaOtro);
+    }
+
+    @Test
+    public void testNuevaEtiquetaUsuarioInexistenteLanzaExcepcion() {
+        // GIVEN
+        // Un identificador de usuario que no existe en la base de datos,
+
+        Long usuarioInexistenteId = 999L;
+
+        // WHEN, THEN
+        // al crear una etiqueta para ese usuario se lanza una excepción.
+
+        assertThatThrownBy(() -> etiquetaService.nuevaEtiquetaUsuario(usuarioInexistenteId, "Universidad", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+    }
+
+    @Test
+    public void testModificarEtiqueta() {
+        // GIVEN
+        // Un usuario con una etiqueta en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData etiqueta = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // cambiamos su nombre y su color,
+
+        EtiquetaData modificada = etiquetaService.modificaEtiqueta(etiqueta.getId(), "Clases", "#00ff00");
+
+        // THEN
+        // se devuelve la etiqueta modificada y los cambios quedan guardados en la BD.
+
+        assertThat(modificada.getNombre()).isEqualTo("Clases");
+        assertThat(modificada.getColor()).isEqualTo("#00ff00");
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+        assertThat(etiquetas).hasSize(1);
+        assertThat(etiquetas.get(0).getNombre()).isEqualTo("Clases");
+        assertThat(etiquetas.get(0).getColor()).isEqualTo("#00ff00");
+    }
+
+    @Test
+    public void testModificarEtiquetaConNombreVacioORepetidoLanzaExcepcion() {
+        // GIVEN
+        // Un usuario con dos etiquetas, "Casa" y "Universidad",
+
+        Long usuarioId = addUsuarioBD();
+        etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN, THEN
+        // al cambiar el nombre de "Universidad" por uno vacío o por "Casa"
+        // se lanza una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.modificaEtiqueta(universidad.getId(), "  ", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+        assertThatThrownBy(() -> etiquetaService.modificaEtiqueta(universidad.getId(), "Casa", "#ff0000"))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // la etiqueta no cambia,
+
+        List<EtiquetaData> etiquetas = etiquetaService.allEtiquetasUsuario(usuarioId);
+        assertThat(etiquetas).extracting(EtiquetaData::getNombre).containsExactly("Casa", "Universidad");
+
+        // y mantener el mismo nombre cambiando solo el color sí está permitido.
+
+        EtiquetaData modificada = etiquetaService.modificaEtiqueta(universidad.getId(), "Universidad", "#0000ff");
+        assertThat(modificada.getColor()).isEqualTo("#0000ff");
+    }
+
+    @Test
+    public void testBorrarEtiqueta() {
+        // GIVEN
+        // Un usuario con dos etiquetas en la base de datos,
+
+        Long usuarioId = addUsuarioBD();
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+
+        // WHEN
+        // borramos una de ellas,
+
+        etiquetaService.borraEtiqueta(universidad.getId());
+
+        // THEN
+        // el usuario solo conserva la otra,
+
+        assertThat(etiquetaService.allEtiquetasUsuario(usuarioId)).containsExactly(casa);
+
+        // y borrar una etiqueta que no existe lanza una excepción.
+
+        assertThatThrownBy(() -> etiquetaService.borraEtiqueta(universidad.getId()))
+                .isInstanceOf(EtiquetaServiceException.class);
+    }
+}

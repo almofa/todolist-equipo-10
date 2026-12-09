@@ -93,6 +93,7 @@ public class TareaService {
 
     private TareaData mapearTarea(Tarea tarea) {
         TareaData dto = modelMapper.map(tarea, TareaData.class);
+        dto.setVencida(tarea.isVencida(LocalDate.now()));
         if (tarea.getId() != null) {
             List<SubtareaData> subs = subtareaRepository.findByTareaIdOrderByIdAsc(tarea.getId())
                     .stream()

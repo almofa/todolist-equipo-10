@@ -478,4 +478,20 @@ public class TareaWebTest {
 
         assertEquals(tareasAntes, tareaService.allTareasUsuario(usuarioId).size());
     }
+
+    @Test
+    public void crearTareaConIAUsuarioNoLogeadoRedirigeYNoCreaTarea() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 99);
+
+        int tareasAntes = tareaService.allTareasUsuario(usuarioId).size();
+        String urlPost = "/usuarios/" + usuarioId + "/tareas/ia";
+
+        this.mockMvc.perform(post(urlPost)
+                        .param("prompt", "Revisar documentación del proyecto"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeCount(0));
+
+        assertEquals(tareasAntes, tareaService.allTareasUsuario(usuarioId).size());
+    }
 }

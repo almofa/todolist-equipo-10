@@ -57,7 +57,7 @@ public class GeneradorTareasIAService {
     @Value("${ia.api.provider:gemini}")
     private String provider;
 
-    @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent}")
+    @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent}")
     private String apiUrl;
 
     @Value("${ia.api.model:openai/gpt-oss-20b}")
@@ -278,14 +278,15 @@ public class GeneradorTareasIAService {
         }
 
         String limpio = texto.trim();
+        String etiqPrefijo = "(?:prioridad\\s+(?:alta|media|baja)|sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|cuanto\\s+antes|urgente|cr[ií]tica|critica|importante|opcional|hoy|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|r[aá]pido|rapido|simple|avanzado|media)";
 
-        // Prefijos seguidos de ':' o '-' (p. ej. "Sencillo: ordenar escritorio", "Prioridad baja - ...")
+        // Prefijos compuestos o simples seguidos de ':' o '-' (p. ej. "Sencillo y sin prisa: ordenar carpeta de descargas")
         limpio = limpio.replaceAll(
-                "(?iu)^(?:tarea\\s+)?(?:prioridad\\s+(?:alta|media|baja)|urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|media)(?:\\s*(?:,|y|e)\\s*(?:prioridad\\s+(?:alta|media|baja)|urgente|cr[ií]tica|critica|importante|alta|baja|f[aá]cil|facil|sencillo|sencilla|dif[ií]cil|dificil|complejo|compleja|media))*\\s*[:\\-]\\s*",
+                "(?iu)^(?:tarea\\s+)?" + etiqPrefijo + "(?:\\s*(?:,|y|e)\\s*" + etiqPrefijo + ")*\\s*[:\\-]\\s*",
                 ""
         );
 
-        // Expresiones al inicio seguidas de ':' o '-' o espacio (p. ej. "Sin prisa, ...", "Poca prisa: ...")
+        // Expresiones sueltas al inicio antes de coma o espacio
         limpio = limpio.replaceAll(
                 "(?iu)^(?:sin\\s+prisa|poca\\s+prisa|cuando\\s+pueda|opcional|cuanto\\s+antes|hoy)(?:\\s*[,:\\-]\\s*|\\s+)",
                 ""

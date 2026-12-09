@@ -49,4 +49,27 @@ public class AsignarTareaEquipoServiceTest {
         assertThat(tarea.getAsignadoId()).isNull();
         assertThat(tarea.getAsignadoNombre()).isNull();
     }
+
+    @Test
+    public void liderAsignaUnaTareaAUnMiembro() {
+        // GIVEN
+        // Un equipo con Nicole como líder y Ana como miembro, y una tarea sin asignar
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.asignarLiderInicial(equipoId, nicoleId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Preparar la base de datos").getId();
+
+        // WHEN
+        // La líder asigna la tarea a Ana
+        TareaEquipoData tarea = tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, anaId);
+
+        // THEN
+        // La tarea queda asignada a Ana, también al volver a consultarla
+        assertThat(tarea.getAsignadoId()).isEqualTo(anaId);
+        assertThat(tarea.getAsignadoNombre()).isEqualTo("Ana");
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoNombre()).isEqualTo("Ana");
+    }
 }

@@ -1,0 +1,249 @@
+package madstodolist.service;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import madstodolist.dto.TareaGeneradaIAData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestTemplate;
+
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.text.Normalizer;
+
+@Service
+public class GeneradorTareasIAService {
+
+    private static final Logger logger = LoggerFactory.getLogger(GeneradorTareasIAService.class);
+    private static final int MAX_LONGITUD_TITULO = 80;
+    private static final int MAX_SUBTAREAS = 10;
+
+    private String quitarTildes(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+    }
+
+    @Configuration
+    static class IaRestTemplateConfig {
+        @Bean
+        public RestTemplate iaRestTemplate(RestTemplateBuilder builder) {
+            return builder
+                    .setConnectTimeout(Duration.ofSeconds(5))
+                    .setReadTimeout(Duration.ofSeconds(10))
+                    .build();
+        }
+    }
+
+    @Autowired
+    private RestTemplate iaRestTemplate;
+
+    @Value("${ia.api.key:}")
+    private String apiKey;
+
+    @Value("${ia.api.url:https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent}")
+    private String apiUrl;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    public TareaGeneradaIAData generarDesdePrompt(String prompt) {
+        if (prompt == null || prompt.trim().isEmpty()) {
+            throw new TareaServiceException("La descripciÃ³n para generar la tarea con IA no puede estar vacÃ­a");
+        }
+
+        String promptLimpio = prompt.trim();
+        if (apiKey != null && !apiKey.trim().isEmpty()) {
+            try {
+                TareaGeneradaIAData desdeApi = llamarApiGemini(promptLimpio);
+                if (desdeApi != null && desdeApi.getTitulo() != null && !desdeApi.getTitulo().trim().isEmpty()) {
+                    return sanearResultado(desdeApi, promptLimpio);
+                }
+                logger.warn("La API externa de IA devolviÃ³ una respuesta vacÃ­a o sin tÃ­tulo; usando analizador local de respaldo.");
+            } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+                logger.error("Clave de API de IA invÃ¡lida o sin permisos (HTTP {}); usando analizador local de respaldo.", e.getRawStatusCode());
+            } catch (Exception e) {
+                logger.warn("Error al invocar la API externa de IA ({}); usando analizador local de respaldo.", e.getClass().getSimpleName());
+            }
+        }
+
+        return sanearResultado(analizarLocalmente(promptLimpio), promptLimpio);
+    }
+
+    private TareaGeneradaIAData llamarApiGemini(String prompt) throws Exception {
+        String instruccion = "Analiza esta peticiÃ³n de tarea en espaÃ±ol y responde ÃšNICAMENTE con un JSON vÃ¡lido " +
+                "con las claves: titulo (string breve y claro), prioridad (ALTA, MEDIA o BAJA), " +
+                "dificultad (FACIL, MEDIA o DIFICIL) y subtareas (array de strings con los pasos necesarios, o [] si no aplica). " +
+                "PeticiÃ³n: " + prompt;
+
+        Map<String, Object> part = new HashMap<>();
+        part.put("text", instruccion);
+
+        Map<String, Object> content = new HashMap<>();
+        content.put("parts", Collections.singletonList(part));
+
+        Map<String, Object> body = new HashMap<>();
+        body.put("contents", Collections.singletonList(content));
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("x-goog-api-key", apiKey.trim());
+
+        HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+        ResponseEntity<String> response = iaRestTemplate.postForEntity(apiUrl, request, String.class);
+
+        if (response.getBody() == null || response.getBody().trim().isEmpty()) {
+            return null;
+        }
+
+        JsonNode root = objectMapper.readTree(response.getBody());
+        JsonNode candidates = root.path("candidates");
+        if (!candidates.isArray() || candidates.isEmpty()) {
+            return null;
+        }
+
+        JsonNode parts = candidates.get(0).path("content").path("parts");
+        if (!parts.isArray() || parts.isEmpty()) {
+            return null;
+        }
+
+        String textoRespuesta = parts.get(0).path("text").asText("");
+        if (textoRespuesta.trim().isEmpty()) {
+            return null;
+        }
+
+        String jsonLimpio = textoRespuesta
+                .replaceAll("(?s)```json\\s*", "")
+                .replaceAll("(?s)```\\s*", "")
+                .trim();
+
+        return objectMapper.readValue(jsonLimpio, TareaGeneradaIAData.class);
+    }
+
+    private TareaGeneradaIAData sanearResultado(TareaGeneradaIAData datos, String promptOriginal) {
+        String titulo = (datos.getTitulo() == null || datos.getTitulo().trim().isEmpty())
+                ? promptOriginal
+                : datos.getTitulo().trim();
+        if (titulo.length() > MAX_LONGITUD_TITULO) {
+            titulo = titulo.substring(0, MAX_LONGITUD_TITULO - 3).trim() + "...";
+        }
+
+        List<String> subtareasLimpias = new ArrayList<>();
+        if (datos.getSubtareas() != null) {
+            for (String sub : datos.getSubtareas()) {
+                if (sub != null && !sub.trim().isEmpty()) {
+                    subtareasLimpias.add(capitalizar(sub.trim()));
+                    if (subtareasLimpias.size() >= MAX_SUBTAREAS) {
+                        break;
+                    }
+                }
+            }
+        }
+
+        return new TareaGeneradaIAData(
+                titulo,
+                normalizarPrioridad(datos.getPrioridad()),
+                normalizarDificultad(datos.getDificultad()),
+                subtareasLimpias
+        );
+    }
+
+    private TareaGeneradaIAData analizarLocalmente(String prompt) {
+        String lower = quitarTildes(prompt).toLowerCase(Locale.ROOT);
+
+        String prioridad = "MEDIA";
+        if (contienePalabra(lower, "urgente", "prioridad alta", "importante", "crÃ­tico", "critico", "cuanto antes", "hoy")) {
+            prioridad = "ALTA";
+        } else if (contienePalabra(lower, "prioridad baja", "poca prisa", "sin prisa", "cuando pueda", "opcional")) {
+            prioridad = "BAJA";
+        }
+
+        String dificultad = "MEDIA";
+        if (contienePalabra(lower, "complejo", "compleja", "difÃ­cil", "dificil", "arquitectura", "proyecto final", "avanzado")) {
+            dificultad = "DIFICIL";
+        } else if (contienePalabra(lower, "fÃ¡cil", "facil", "sencillo", "sencilla", "rÃ¡pido", "rapido", "simple")) {
+            dificultad = "FACIL";
+        }
+
+        String textoPrincipal = prompt;
+        List<String> subtareas = new ArrayList<>();
+
+        Pattern patronPasos = Pattern.compile("(?i)(?:con\\s+pasos|pasos|subtareas|incluyendo)\\s*:\\s*(.+)$");
+        Matcher matcher = patronPasos.matcher(prompt);
+        if (matcher.find()) {
+            textoPrincipal = prompt.substring(0, matcher.start()).trim();
+            String bloquePasos = matcher.group(1).trim();
+            subtareas = dividirEnPasos(bloquePasos);
+        }
+
+        String titulo = limpiarTitulo(textoPrincipal);
+        if (titulo.isEmpty()) {
+            titulo = prompt;
+        }
+
+        return new TareaGeneradaIAData(titulo, prioridad, dificultad, subtareas);
+    }
+
+    private List<String> dividirEnPasos(String bloque) {
+        String[] partes = bloque.split("\\s*[,;]\\s*");
+        List<String> resultado = new ArrayList<>();
+        for (String parte : partes) {
+            String limpia = parte.trim().replaceAll("^[\\-â€¢*0-9.)]+\\s*", "");
+            if (!limpia.isEmpty()) {
+                resultado.add(capitalizar(limpia));
+            }
+        }
+        return resultado;
+    }
+
+    private String limpiarTitulo(String texto) {
+        String prefijo = "(?:urgente|importante|complejo|compleja|difÃ­cil|dificil|fÃ¡cil|facil|sencillo|sencilla|sin\\s+prisa|poca\\s+prisa|prioridad\\s+alta|prioridad\\s+baja)";
+        String limpio = texto.replaceAll("(?i)^" + prefijo + "(?:\\s+y\\s+" + prefijo + ")*\\s*:\\s*", "");
+        limpio = limpio.replaceAll("[,:;]+$", "").trim();
+        return capitalizar(limpio);
+    }
+
+    private String capitalizar(String texto) {
+        if (texto == null || texto.isEmpty()) return "";
+        return texto.substring(0, 1).toUpperCase(Locale.ROOT) + texto.substring(1);
+    }
+
+    private boolean contienePalabra(String texto, String... expresiones) {
+        for (String expr : expresiones) {
+            Pattern p = Pattern.compile("(?iu)(?<![\\p{L}\\p{N}])" + Pattern.quote(expr) + "(?![\\p{L}\\p{N}])");
+            if (p.matcher(texto).find()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private String normalizarPrioridad(String p) {
+        if (p == null) return "MEDIA";
+        String norm = p.trim().toUpperCase(Locale.ROOT);
+        return Arrays.asList("ALTA", "MEDIA", "BAJA").contains(norm) ? norm : "MEDIA";
+    }
+
+    private String normalizarDificultad(String d) {
+        if (d == null) return "MEDIA";
+        String norm = d.trim().toUpperCase(Locale.ROOT);
+        return Arrays.asList("FACIL", "MEDIA", "DIFICIL").contains(norm) ? norm : "MEDIA";
+    }
+}

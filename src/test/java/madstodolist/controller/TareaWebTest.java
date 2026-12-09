@@ -460,4 +460,22 @@ public class TareaWebTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Presentación del sprint urgente")));
     }
+
+    @Test
+    public void crearTareaConIAPromptVacioRedirigeConErrorFlash() throws Exception {
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        int tareasAntes = tareaService.allTareasUsuario(usuarioId).size();
+        String urlPost = "/usuarios/" + usuarioId + "/tareas/ia";
+        String urlRedirect = "/usuarios/" + usuarioId + "/tareas";
+
+        this.mockMvc.perform(post(urlPost)
+                        .param("prompt", "   "))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(urlRedirect))
+                .andExpect(flash().attributeExists("error"));
+
+        assertEquals(tareasAntes, tareaService.allTareasUsuario(usuarioId).size());
+    }
 }

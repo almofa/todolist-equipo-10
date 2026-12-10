@@ -110,4 +110,58 @@ public class FiltroEtiquetaWebTest {
                 + "/tareas\\?estado=pendientes&amp;prioridad=ALTA&amp;dificultad=FACIL&amp;etiqueta=" + casa.getId()
                 + "&amp;orden=PRIORIDAD\"[^>]*>Casa</a>");
     }
+
+    @Test
+    public void lasPestanasYLosContadoresTienenEnCuentaLaEtiqueta() throws Exception {
+        // GIVEN
+        // Un usuario logeado con dos tareas etiquetadas, una de ellas completada, y otra sin etiqueta,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData barrer = tareaService.nuevaTareaUsuario(usuarioId, "Barrer");
+        TareaData fregar = tareaService.nuevaTareaUsuario(usuarioId, "Fregar");
+        tareaService.nuevaTareaUsuario(usuarioId, "Estudiar");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        etiquetaService.asignarEtiquetaATarea(barrer.getId(), casa.getId());
+        etiquetaService.asignarEtiquetaATarea(fregar.getId(), casa.getId());
+        tareaService.cambiarEstadoCompletada(fregar.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // filtra por la etiqueta,
+
+        String html = listado(usuarioId, "?etiqueta=" + casa.getId());
+
+        // THEN
+        // los contadores solo incluyen sus tareas,
+
+        assertThat(html).contains("Todas (2)", "Pendientes (1)", "Completadas (1)");
+
+        // y cada pestaña conserva la etiqueta.
+
+        for (String estado : new String[]{"todas", "pendientes", "completadas"}) {
+            assertThat(html).containsPattern("id=\"tab-" + estado + "\"[^>]*etiqueta=" + casa.getId() + "&amp;");
+        }
+    }
+
+    @Test
+    public void completarUnaTareaMantieneElFiltroDeEtiqueta() throws Exception {
+        // GIVEN
+        // Un usuario logeado que ve sus tareas filtradas por una etiqueta,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData barrer = tareaService.nuevaTareaUsuario(usuarioId, "Barrer");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        etiquetaService.asignarEtiquetaATarea(barrer.getId(), casa.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+        assertThat(listado(usuarioId, "?etiqueta=" + casa.getId()))
+                .contains("<input type=\"hidden\" name=\"etiqueta\" value=\"" + casa.getId() + "\"");
+
+        // WHEN, THEN
+        // al completar una tarea vuelve al listado con el mismo filtro.
+
+        this.mockMvc.perform(post("/tareas/" + barrer.getId() + "/completar")
+                        .param("etiqueta", casa.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=todas&etiqueta=" + casa.getId()));
+    }
 }

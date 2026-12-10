@@ -86,4 +86,28 @@ public class FiltroEtiquetaWebTest {
         assertThat(sinFiltro).containsPattern("id=\"btnLimpiarFiltros\"[^>]*display:none");
         assertThat(filtrado).doesNotContainPattern("id=\"btnLimpiarFiltros\"[^>]*display:none");
     }
+
+    @Test
+    public void pulsarElBadgeDeUnaEtiquetaAplicaElFiltroYMantieneLosDemas() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una tarea etiquetada,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData barrer = tareaService.nuevaTareaUsuario(usuarioId, "Barrer", "ALTA", "FACIL");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        etiquetaService.asignarEtiquetaATarea(barrer.getId(), casa.getId());
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // ve el listado con otros filtros aplicados,
+
+        String html = listado(usuarioId, "?estado=pendientes&prioridad=ALTA&dificultad=FACIL&orden=PRIORIDAD");
+
+        // THEN
+        // el badge es un enlace que añade la etiqueta a esos filtros.
+
+        assertThat(html).containsPattern("<a [^>]*href=\"/usuarios/" + usuarioId
+                + "/tareas\\?estado=pendientes&amp;prioridad=ALTA&amp;dificultad=FACIL&amp;etiqueta=" + casa.getId()
+                + "&amp;orden=PRIORIDAD\"[^>]*>Casa</a>");
+    }
 }

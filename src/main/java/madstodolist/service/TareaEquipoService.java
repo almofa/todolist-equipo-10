@@ -84,7 +84,7 @@ public class TareaEquipoService {
     public List<TareaEquipoData> tareasAsignadasUsuario(Long idUsuario) {
         if (!usuarioRepository.existsById(idUsuario))
             throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
-        return tareaEquipoRepository.findByAsignadoIdOrderByEquipoNombreAscIdAsc(idUsuario).stream()
+        return tareaEquipoRepository.findByAsignadoIdOrderByEquipoNombreAscEquipoIdAscIdAsc(idUsuario).stream()
                 .map(this::mapear)
                 .collect(Collectors.toList());
     }

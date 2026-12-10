@@ -221,4 +221,29 @@ public class AsignarTareaEquipoServiceTest {
         assertThat(tareaEquipoService.tareasAsignadasUsuario(anaId))
                 .extracting(TareaEquipoData::getTitulo).containsExactly("Revisar los tests");
     }
+
+    @Test
+    public void tareasAsignadasDeEquiposConElMismoNombreNoSeMezclan() {
+        // GIVEN
+        // Dos equipos que se llaman igual; Nicole es líder y miembro de los dos.
+        // Las tareas se crean alternando equipos para que los ids queden intercalados.
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long equipoA = equipoService.crearEquipo("Proyecto").getId();
+        Long equipoB = equipoService.crearEquipo("Proyecto").getId();
+        for (Long equipo : new Long[]{equipoA, equipoB}) {
+            equipoService.añadirUsuarioAEquipo(equipo, nicoleId);
+            equipoService.asignarLiderInicial(equipo, nicoleId);
+        }
+        Long b1 = tareaEquipoService.crearTareaEquipo(equipoB, nicoleId, "B1").getId();
+        Long a1 = tareaEquipoService.crearTareaEquipo(equipoA, nicoleId, "A1").getId();
+        Long b2 = tareaEquipoService.crearTareaEquipo(equipoB, nicoleId, "B2").getId();
+        for (Long tarea : new Long[]{b1, a1, b2}) {
+            tareaEquipoService.asignarTareaEquipo(tarea, nicoleId, nicoleId);
+        }
+
+        // WHEN, THEN
+        // Las tareas de cada equipo salen juntas: primero las del equipo A (creado antes) y después las del B
+        assertThat(tareaEquipoService.tareasAsignadasUsuario(nicoleId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("A1", "B1", "B2");
+    }
 }

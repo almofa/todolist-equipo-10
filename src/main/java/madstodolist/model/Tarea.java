@@ -137,6 +137,11 @@ public class Tarea implements Serializable {
         this.fechaFin = fechaFin;
     }
 
+    // Una tarea está vencida si su fecha de fin es anterior a hoy y todavía no está completada
+    public boolean isVencida(LocalDate hoy) {
+        return fechaFin != null && fechaFin.isBefore(hoy) && !completada;
+    }
+
 
     public Usuario getUsuario() {
         return usuario;

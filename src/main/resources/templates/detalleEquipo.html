@@ -16,6 +16,8 @@
     <!-- Mensajes flash -->
     <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
     <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <!-- Quien no es miembro no ve la sección de tareas: su error se muestra aquí -->
+    <div th:if="${errorTareas != null and !esMiembro}" class="alert alert-danger" th:text="${errorTareas}"></div>
 
     <!-- Cabecera del Equipo -->
     <div class="card shadow-sm border rounded-3 mb-4 bg-white">
@@ -83,6 +85,10 @@
             </h5>
         </div>
         <div class="card-body px-4">
+            <!-- Mensajes de las acciones sobre las tareas, junto a ellas -->
+            <div th:if="${mensajeTareas}" class="alert alert-success py-2" th:text="${mensajeTareas}"></div>
+            <div th:if="${errorTareas}" class="alert alert-danger py-2" th:text="${errorTareas}"></div>
+
             <!-- Formulario para añadir una tarea al equipo -->
             <form th:action="@{/equipos/{id}/tareas(id=${equipo.id})}" method="post" class="form-row mb-3">
                 <div class="col-md-9 mb-2 mb-md-0">

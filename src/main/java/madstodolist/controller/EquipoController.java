@@ -224,6 +224,8 @@ public class EquipoController {
         return "redirect:/equipos/" + idEquipo;
     }
 
+    // Las acciones sobre tareas de equipo vuelven a la sección de tareas (#tareas-equipo)
+    // y dejan su mensaje en "mensajeTareas" / "errorTareas", que se muestran dentro de esa sección
     // ===== Tareas de equipo (historia 007) =====
 
     @PostMapping("/equipos/{id}/tareas")
@@ -233,11 +235,11 @@ public class EquipoController {
         Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
         try {
             tareaEquipoService.crearTareaEquipo(idEquipo, idUsuario, titulo);
-            flash.addFlashAttribute("mensaje", "Tarea añadida al equipo");
+            flash.addFlashAttribute("mensajeTareas", "Tarea añadida al equipo");
         } catch (TareaEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("errorTareas", e.getMessage());
         }
-        return "redirect:/equipos/" + idEquipo;
+        return "redirect:/equipos/" + idEquipo + "#tareas-equipo";
     }
 
     @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/estado")
@@ -247,12 +249,12 @@ public class EquipoController {
         Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
         try {
             TareaEquipoData tarea = tareaEquipoService.cambiarEstadoTareaEquipo(idTarea, idUsuario);
-            flash.addFlashAttribute("mensaje", tarea.isCompletada() ? "Tarea completada" : "Tarea marcada como pendiente");
+            flash.addFlashAttribute("mensajeTareas", tarea.isCompletada() ? "Tarea completada" : "Tarea marcada como pendiente");
             // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
-            return "redirect:/equipos/" + tarea.getEquipoId();
+            return "redirect:/equipos/" + tarea.getEquipoId() + "#tareas-equipo";
         } catch (TareaEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/equipos/" + idEquipo;
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo + "#tareas-equipo";
         }
     }
 
@@ -263,12 +265,12 @@ public class EquipoController {
         Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
         try {
             Long idEquipoReal = tareaEquipoService.borrarTareaEquipo(idTarea, idUsuario);
-            flash.addFlashAttribute("mensaje", "Tarea borrada del equipo");
+            flash.addFlashAttribute("mensajeTareas", "Tarea borrada del equipo");
             // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
-            return "redirect:/equipos/" + idEquipoReal;
+            return "redirect:/equipos/" + idEquipoReal + "#tareas-equipo";
         } catch (TareaEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/equipos/" + idEquipo;
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo + "#tareas-equipo";
         }
     }
 
@@ -283,14 +285,14 @@ public class EquipoController {
         try {
             // usuarioId vacío significa dejar la tarea sin asignar
             TareaEquipoData tarea = tareaEquipoService.asignarTareaEquipo(idTarea, idUsuario, idAsignado);
-            flash.addFlashAttribute("mensaje", tarea.getAsignadoNombre() != null
+            flash.addFlashAttribute("mensajeTareas", tarea.getAsignadoNombre() != null
                     ? "Tarea asignada a " + tarea.getAsignadoNombre()
                     : "La tarea ha quedado sin asignar");
             // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
-            return "redirect:/equipos/" + tarea.getEquipoId();
+            return "redirect:/equipos/" + tarea.getEquipoId() + "#tareas-equipo";
         } catch (TareaEquipoServiceException e) {
-            flash.addFlashAttribute("error", e.getMessage());
-            return "redirect:/equipos/" + idEquipo;
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo + "#tareas-equipo";
         }
     }
 

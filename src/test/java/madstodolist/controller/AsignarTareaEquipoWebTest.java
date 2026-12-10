@@ -106,8 +106,8 @@ public class AsignarTareaEquipoWebTest {
         // COS 2
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", anaId.toString()))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("mensaje", "Tarea asignada a Ana"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("mensajeTareas", "Tarea asignada a Ana"));
 
         this.mockMvc.perform(get("/equipos/" + equipoId))
                 .andExpect(content().string(containsString("Asignada a Ana")));
@@ -122,14 +122,14 @@ public class AsignarTareaEquipoWebTest {
         // COS 3: la reasigna a sí misma
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", nicoleId.toString()))
-                .andExpect(flash().attribute("mensaje", "Tarea asignada a Nicole"));
+                .andExpect(flash().attribute("mensajeTareas", "Tarea asignada a Nicole"));
         assertThat(tareaEquipoService.tareasAsignadasUsuario(nicoleId)).hasSize(1);
 
         // y la deja sin asignar eligiendo la opción vacía
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", ""))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("mensaje", "La tarea ha quedado sin asignar"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("mensajeTareas", "La tarea ha quedado sin asignar"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();
     }
 
@@ -141,8 +141,8 @@ public class AsignarTareaEquipoWebTest {
         // COS 4: envía la petición a mano
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", anaId.toString()))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("error", "Solo el líder del equipo puede realizar esta acción"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("errorTareas", "Solo el líder del equipo puede realizar esta acción"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoId()).isNull();
     }
 
@@ -155,7 +155,7 @@ public class AsignarTareaEquipoWebTest {
         // COS 5
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", ajenoId.toString()))
-                .andExpect(flash().attribute("error", containsString("no pertenece al equipo")));
+                .andExpect(flash().attribute("errorTareas", containsString("no pertenece al equipo")));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();
     }
 
@@ -244,7 +244,7 @@ public class AsignarTareaEquipoWebTest {
 
         this.mockMvc.perform(post("/equipos/" + otroEquipo + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", anaId.toString()))
-                .andExpect(redirectedUrl("/equipos/" + equipoId));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"));
     }
 
     @Test

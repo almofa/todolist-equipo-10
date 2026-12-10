@@ -19,6 +19,8 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -105,5 +107,28 @@ public class TareaVencidaWebTest {
         comprobarAvisoVencida(html, completada, false);
         comprobarAvisoVencida(html, venceHoy, false);
         comprobarAvisoVencida(html, sinFecha, false);
+    }
+
+    @Test
+    public void moverUnaTareaDeColumnaIndicaSiEstaVencida() throws Exception {
+        // GIVEN
+        // Un usuario con una tarea atrasada sin completar,
+
+        Long usuarioId = addUsuarioLogeadoBD();
+        Long atrasada = addTareaBD(usuarioId, "Entregar práctica 4", LocalDate.now().minusDays(1));
+        String url = "/tareas/" + atrasada + "/estado-kanban";
+
+        // WHEN, THEN
+        // al moverla a "Hechas" deja de estar vencida,
+
+        this.mockMvc.perform(post(url).param("columna", "HECHAS"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vencida").value(false));
+
+        // y al devolverla a "Pendientes" vuelve a estarlo.
+
+        this.mockMvc.perform(post(url).param("columna", "PENDIENTES"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.vencida").value(true));
     }
 }

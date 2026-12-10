@@ -246,4 +246,30 @@ public class AsignarTareaEquipoServiceTest {
         assertThat(tareaEquipoService.tareasAsignadasUsuario(nicoleId))
                 .extracting(TareaEquipoData::getTitulo).containsExactly("A1", "B1", "B2");
     }
+
+    @Test
+    public void alSalirElLiderDelEquipoSusTareasQuedanSinAsignar() {
+        // GIVEN
+        // Nicole es la líder y se ha asignado una tarea; otra está asignada a Ana
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long anaId = addUsuario("ana@ua", "Ana");
+        Long equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.asignarLiderInicial(equipoId, nicoleId);
+        Long deNicole = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Tarea de la líder").getId();
+        Long deAna = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Tarea de Ana").getId();
+        tareaEquipoService.asignarTareaEquipo(deNicole, nicoleId, nicoleId);
+        tareaEquipoService.asignarTareaEquipo(deAna, nicoleId, anaId);
+
+        // WHEN
+        // La líder sale del equipo
+        equipoService.eliminarUsuarioDeEquipo(equipoId, nicoleId);
+
+        // THEN
+        // Su tarea queda sin asignar y la de Ana sigue asignada a Ana
+        assertThat(tareaEquipoService.tareasAsignadasUsuario(nicoleId)).isEmpty();
+        assertThat(tareaEquipoService.tareasAsignadasUsuario(anaId))
+                .extracting(TareaEquipoData::getTitulo).containsExactly("Tarea de Ana");
+    }
 }

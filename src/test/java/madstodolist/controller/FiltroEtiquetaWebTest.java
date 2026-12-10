@@ -1,0 +1,89 @@
+package madstodolist.controller;
+
+import madstodolist.authentication.ManagerUserSession;
+import madstodolist.dto.EtiquetaData;
+import madstodolist.dto.TareaData;
+import madstodolist.dto.UsuarioData;
+import madstodolist.service.EtiquetaService;
+import madstodolist.service.TareaService;
+import madstodolist.service.UsuarioService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Sql(scripts = "/clean-db.sql")
+public class FiltroEtiquetaWebTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @Autowired
+    private TareaService tareaService;
+
+    @Autowired
+    private EtiquetaService etiquetaService;
+
+    @MockBean
+    private ManagerUserSession managerUserSession;
+
+    private Long addUsuarioBD(String email) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    // Devuelve el HTML del listado de tareas, con los parámetros indicados
+    private String listado(Long usuarioId, String parametros) throws Exception {
+        return this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas" + parametros))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+    }
+
+    @Test
+    public void listadoTareasSeFiltraConElSelectorDeEtiquetas() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una etiqueta asignada solo a una de sus dos tareas,
+        // y otro usuario con su propia etiqueta,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData barrer = tareaService.nuevaTareaUsuario(usuarioId, "Barrer");
+        tareaService.nuevaTareaUsuario(usuarioId, "Estudiar");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        etiquetaService.asignarEtiquetaATarea(barrer.getId(), casa.getId());
+        etiquetaService.nuevaEtiquetaUsuario(addUsuarioBD("otro@ua"), "Ajena", "#0000ff");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // sin filtro se ven todas las tareas y un selector solo con sus etiquetas,
+
+        String sinFiltro = listado(usuarioId, "");
+        assertThat(sinFiltro).contains("Barrer", "Estudiar", "id=\"filtroEtiqueta\"").doesNotContain("Ajena");
+        assertThat(sinFiltro).containsPattern("<option value=\"" + casa.getId() + "\"[^>]*>Casa</option>");
+
+        // y al elegir la etiqueta solo se ven sus tareas, queda seleccionada
+        // y aparece el botón para limpiar los filtros.
+
+        String filtrado = listado(usuarioId, "?etiqueta=" + casa.getId());
+        assertThat(filtrado).contains("Barrer").doesNotContain("Estudiar");
+        assertThat(filtrado).containsPattern("<option value=\"" + casa.getId() + "\"\\s+selected=\"selected\">Casa</option>");
+        assertThat(sinFiltro).containsPattern("id=\"btnLimpiarFiltros\"[^>]*display:none");
+        assertThat(filtrado).doesNotContainPattern("id=\"btnLimpiarFiltros\"[^>]*display:none");
+    }
+}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments :: head('Mis tareas de equipo')"></head>
+<body class="bg-light">
+
+<nav th:replace="fragments :: menu"></nav>
+
+<div class="container py-4">
+    <div class="mb-4 pb-2 border-bottom">
+        <h2 class="font-weight-bold text-dark mb-1">
+            <i class="bi bi-person-check-fill text-primary mr-2"></i>Mis tareas de equipo
+        </h2>
+        <p class="text-secondary mb-0">Tareas que te han asignado los líderes de tus equipos.</p>
+    </div>
+
+    <!-- Una tarjeta por equipo, con sus tareas asignadas al usuario -->
+    <div class="card border-0 shadow-sm bg-white mb-3 equipo-asignadas"
+         th:each="grupo : ${tareasPorEquipo}">
+        <div class="card-header bg-white">
+            <a class="font-weight-bold" th:href="@{/equipos/{id}(id=${grupo.key})}"
+               th:text="${grupo.value[0].equipoNombre} + ' →'">Proyecto Backend →</a>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item tarea-asignada" th:each="tarea : ${grupo.value}">
+                <i th:class="${tarea.completada} ? 'bi bi-check-square-fill text-success mr-2' : 'bi bi-square text-secondary mr-2'"></i>
+                <span th:text="${tarea.titulo}"
+                      th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Diseñar el login</span>
+            </li>
+        </ul>
+    </div>
+
+    <div class="card border-0 text-center py-5 bg-white shadow-sm" th:if="${tareasPorEquipo.empty}">
+        <div class="card-body">
+            <i class="bi bi-inbox h1 text-muted d-block mb-2"></i>
+            <h5 class="font-weight-bold text-dark mb-0">No tienes tareas de equipo asignadas</h5>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+</body>
+</html>

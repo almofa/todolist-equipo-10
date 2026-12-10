@@ -23,7 +23,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 
 @Controller
@@ -72,6 +75,8 @@ public class EquipoController {
             // Las tareas del equipo solo las ven sus miembros
             boolean esMiembro = miembros.stream().anyMatch(m -> idUsuario.equals(m.getId()));
             model.addAttribute("esMiembro", esMiembro);
+            // Solo el líder puede asignar las tareas del equipo (historia 008)
+            model.addAttribute("esLider", idUsuario.equals(equipo.getLiderId()));
             model.addAttribute("tareasEquipo", esMiembro ? tareasDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
             return "detalleEquipo";
         } catch (EquipoServiceException e) {
@@ -265,6 +270,41 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
             return "redirect:/equipos/" + idEquipo;
         }
+    }
+
+    // ===== Asignar tareas de equipo (historia 008) =====
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/asignar")
+    public String asignarTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                     @PathVariable("idTarea") Long idTarea,
+                                     @RequestParam(value = "usuarioId", required = false) Long idAsignado,
+                                     RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            // usuarioId vacío significa dejar la tarea sin asignar
+            TareaEquipoData tarea = tareaEquipoService.asignarTareaEquipo(idTarea, idUsuario, idAsignado);
+            flash.addFlashAttribute("mensaje", tarea.getAsignadoNombre() != null
+                    ? "Tarea asignada a " + tarea.getAsignadoNombre()
+                    : "La tarea ha quedado sin asignar");
+            // Volvemos siempre al equipo real de la tarea, aunque la URL indique otro
+            return "redirect:/equipos/" + tarea.getEquipoId();
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
+        }
+    }
+
+    @GetMapping("/mis-tareas-equipo")
+    public String misTareasEquipo(Model model) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        // Agrupamos por equipo manteniendo el orden del servicio (por nombre de equipo)
+        Map<Long, List<TareaEquipoData>> tareasPorEquipo = new LinkedHashMap<>();
+        for (TareaEquipoData tarea : tareaEquipoService.tareasAsignadasUsuario(idUsuario)) {
+            tareasPorEquipo.computeIfAbsent(tarea.getEquipoId(), k -> new ArrayList<>()).add(tarea);
+        }
+        model.addAttribute("usuario", usuarioService.findById(idUsuario));
+        model.addAttribute("tareasPorEquipo", tareasPorEquipo);
+        return "misTareasEquipo";
     }
 
     // Si no se pueden recuperar las tareas, la página del equipo se muestra igual, sin ellas

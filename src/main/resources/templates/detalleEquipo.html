@@ -99,15 +99,37 @@
 
             <!-- Lista de tareas del equipo -->
             <ul class="list-group" th:if="${!tareasEquipo.empty}">
-                <li class="list-group-item d-flex align-items-center justify-content-between tarea-equipo"
-                    th:each="tarea : ${tareasEquipo}">
+                <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between tarea-equipo"
+                    th:each="tarea : ${tareasEquipo}"
+                    th:classappend="${tarea.asignadoId != null and tarea.asignadoId == usuario.id} ? 'list-group-item-primary' : ''">
                     <div>
                         <span class="tarea-equipo-titulo" th:text="${tarea.titulo}"
                               th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Título</span>
                         <small class="text-muted ml-2" th:text="${'· creada por ' + tarea.creadorNombre}">· creada por Ana</small>
                         <span class="badge badge-success ml-2" th:if="${tarea.completada}">Completada</span>
+                        <span class="badge badge-primary ml-2 asignada-a-ti"
+                              th:if="${tarea.asignadoId != null and tarea.asignadoId == usuario.id}">★ Asignada a ti</span>
+                        <!-- A quién está asignada (historia 008) -->
+                        <div class="small text-secondary tarea-asignacion">
+                            <i class="bi bi-person-fill mr-1"></i>
+                            <span th:text="${tarea.asignadoNombre != null} ? 'Asignada a ' + ${tarea.asignadoNombre} : 'Sin asignar'">Sin asignar</span>
+                        </div>
                     </div>
-                    <div class="d-flex">
+                    <div class="d-flex align-items-center">
+                        <!-- Solo el líder puede asignar la tarea a un miembro -->
+                        <form th:if="${esLider}" class="form-inline mr-2 form-asignar"
+                              th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/asignar(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post">
+                            <label class="sr-only" th:for="'asignado-' + ${tarea.id}">Asignar a</label>
+                            <select class="custom-select custom-select-sm mr-1" name="usuarioId" th:id="'asignado-' + ${tarea.id}">
+                                <option value="" th:selected="${tarea.asignadoId == null}">Sin asignar</option>
+                                <option th:each="miembro : ${usuarios}"
+                                        th:value="${miembro.id}"
+                                        th:selected="${tarea.asignadoId == miembro.id}"
+                                        th:text="${miembro.nombre != null ? miembro.nombre : miembro.email}">Ana</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Asignar</button>
+                        </form>
                         <form th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/estado(idEquipo=${equipo.id},idTarea=${tarea.id})}"
                               method="post" class="mr-1">
                             <button type="submit"

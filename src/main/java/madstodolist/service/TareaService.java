@@ -210,6 +210,7 @@ public class TareaService {
         }
 
         if (idEtiqueta != null) {
+            comprobarEtiquetaDeUsuario(idEtiqueta, idUsuario);
             tareas = tareas.stream()
                     .filter(t -> tieneEtiqueta(t, idEtiqueta))
                     .collect(Collectors.toList());
@@ -231,6 +232,14 @@ public class TareaService {
         tareas.sort(comparador);
 
         return tareas;
+    }
+
+    private void comprobarEtiquetaDeUsuario(Long idEtiqueta, Long idUsuario) {
+        boolean esSuya = etiquetaService.allEtiquetasUsuario(idUsuario).stream()
+                .anyMatch(e -> idEtiqueta.equals(e.getId()));
+        if (!esSuya) {
+            throw new TareaServiceException("El usuario " + idUsuario + " no tiene ninguna etiqueta con id " + idEtiqueta);
+        }
     }
 
     private boolean tieneEtiqueta(TareaData tarea, Long idEtiqueta) {

@@ -123,8 +123,8 @@ public class TareaEquipoWebTest {
         // WHEN: envía el formulario
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas").param("titulo", "Diseñar el login"))
                 // THEN: vuelve a la página del equipo con un mensaje (COS 1)
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("mensaje", "Tarea añadida al equipo"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("mensajeTareas", "Tarea añadida al equipo"));
 
         this.mockMvc.perform(get("/equipos/" + equipoId))
                 .andExpect(content().string(allOf(
@@ -142,8 +142,8 @@ public class TareaEquipoWebTest {
         // WHEN: envía la petición a mano
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas").param("titulo", "Intrusa"))
                 // THEN: recibe un error y la tarea no se crea (COS 3)
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attributeExists("errorTareas"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId)).isEmpty();
     }
 
@@ -155,8 +155,8 @@ public class TareaEquipoWebTest {
 
         // COS 4
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas").param("titulo", "   "))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("error", "El título de la tarea no puede estar vacío"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("errorTareas", "El título de la tarea no puede estar vacío"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId)).isEmpty();
     }
 
@@ -169,8 +169,8 @@ public class TareaEquipoWebTest {
 
         // WHEN: pulsa ✓ (COS 5)
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("mensaje", "Tarea completada"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("mensajeTareas", "Tarea completada"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).isCompletada()).isTrue();
 
         // la página la muestra como completada
@@ -179,7 +179,7 @@ public class TareaEquipoWebTest {
 
         // y al pulsar ↺ vuelve a pendiente
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))
-                .andExpect(flash().attribute("mensaje", "Tarea marcada como pendiente"));
+                .andExpect(flash().attribute("mensajeTareas", "Tarea marcada como pendiente"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).isCompletada()).isFalse();
     }
 
@@ -192,8 +192,8 @@ public class TareaEquipoWebTest {
 
         // COS 6
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar"))
-                .andExpect(redirectedUrl("/equipos/" + equipoId))
-                .andExpect(flash().attribute("mensaje", "Tarea borrada del equipo"));
+                .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
+                .andExpect(flash().attribute("mensajeTareas", "Tarea borrada del equipo"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId)).isEmpty();
     }
 
@@ -206,9 +206,9 @@ public class TareaEquipoWebTest {
         logear(ajenoId);
 
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/estado"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(flash().attributeExists("errorTareas"));
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/borrar"))
-                .andExpect(flash().attributeExists("error"));
+                .andExpect(flash().attributeExists("errorTareas"));
 
         // La tarea sigue igual
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId))
@@ -254,8 +254,38 @@ public class TareaEquipoWebTest {
         // WHEN: se manipula la URL poniendo el equipo 2
         // THEN: siempre se vuelve a la página del equipo real de la tarea
         this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/estado"))
-                .andExpect(redirectedUrl("/equipos/" + equipo1));
+                .andExpect(redirectedUrl("/equipos/" + equipo1 + "#tareas-equipo"));
         this.mockMvc.perform(post("/equipos/" + equipo2 + "/tareas/" + tareaId + "/borrar"))
-                .andExpect(redirectedUrl("/equipos/" + equipo1));
+                .andExpect(redirectedUrl("/equipos/" + equipo1 + "#tareas-equipo"));
+    }
+
+    @Test
+    public void elMensajeDeUnaAccionSeMuestraDentroDeLaSeccionDeTareas() throws Exception {
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long equipoId = addEquipoConMiembro(nicoleId);
+        logear(nicoleId);
+
+        // Al volver a la página tras una acción, el mensaje está dentro de la sección de tareas
+        String html = this.mockMvc.perform(get("/equipos/" + equipoId).flashAttr("mensajeTareas", "Tarea añadida al equipo"))
+                .andReturn().getResponse().getContentAsString();
+        int seccion = html.indexOf("id=\"tareas-equipo\"");
+        int mensaje = html.indexOf("Tarea añadida al equipo");
+        int formulario = html.indexOf("tituloTareaEquipo");
+        assertThat(seccion).isPositive();
+        assertThat(mensaje).isGreaterThan(seccion).isLessThan(formulario);
+    }
+
+    @Test
+    public void elErrorDeQuienNoEsMiembroSeMuestraArribaDeLaPagina() throws Exception {
+        Long nicoleId = addUsuario("nicole@ua", "Nicole");
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        Long equipoId = addEquipoConMiembro(nicoleId);
+        logear(ajenoId);
+
+        // No ve la sección de tareas, pero sí el error
+        this.mockMvc.perform(get("/equipos/" + equipoId).flashAttr("errorTareas", "El usuario no pertenece al equipo"))
+                .andExpect(content().string(allOf(
+                        containsString("El usuario no pertenece al equipo"),
+                        not(containsString("id=\"tareas-equipo\"")))));
     }
 }

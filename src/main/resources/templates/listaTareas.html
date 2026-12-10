@@ -149,21 +149,21 @@
                         <a id="tab-todas"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == null or estadoSeleccionado == 'todas'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='todas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='todas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Todas (' + ${numTodas} + ')'">Todas</a>
                     </li>
                     <li class="nav-item">
                         <a id="tab-pendientes"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == 'pendientes'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='pendientes', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='pendientes', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Pendientes (' + ${numPendientes} + ')'">Pendientes</a>
                     </li>
                     <li class="nav-item">
                         <a id="tab-completadas"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == 'completadas'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='completadas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='completadas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Completadas (' + ${numCompletadas} + ')'">Completadas</a>
                     </li>
                 </ul>
@@ -391,6 +391,7 @@
                     <input type="hidden" name="estado" th:value="${estadoSeleccionado}" />
                     <input type="hidden" name="prioridad" th:value="${prioridadSeleccionada}" />
                     <input type="hidden" name="dificultad" th:value="${dificultadSeleccionada}" />
+                    <input type="hidden" name="etiqueta" th:value="${etiquetaSeleccionada}" />
                     <input type="hidden" name="orden" th:value="${ordenSeleccionado}" />
                     <button type="submit"
                             th:class="${tarea.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"

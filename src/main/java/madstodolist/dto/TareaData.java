@@ -21,6 +21,7 @@ public class TareaData implements Serializable {
     private List<EtiquetaData> etiquetas = new ArrayList<>();
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+    private boolean vencida;
 
 
     public Long getId() {
@@ -120,6 +121,14 @@ public class TareaData implements Serializable {
 
     public void setEtiquetas(List<EtiquetaData> etiquetas) {
         this.etiquetas = etiquetas;
+    }
+
+    public boolean isVencida() {
+        return vencida;
+    }
+
+    public void setVencida(boolean vencida) {
+        this.vencida = vencida;
     }
 
     public LocalDate getFechaInicio() {

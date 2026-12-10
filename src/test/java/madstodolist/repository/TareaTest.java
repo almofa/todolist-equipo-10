@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -415,4 +416,36 @@ public class TareaTest {
         assertThat(dificilesPendientes.get(0).getTitulo()).isEqualTo("Tarea compleja");
     }
 
+    @Test
+    public void unaTareaEstaVencidaSiSuFechaFinYaHaPasadoYNoEstaCompletada() {
+        // GIVEN
+        // Un usuario con varias tareas creadas en memoria y una fecha de referencia "hoy",
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        LocalDate hoy = LocalDate.of(2026, 12, 9);
+
+        Tarea atrasada = new Tarea(usuario, "Entregar práctica 4");
+        atrasada.setFechaFin(hoy.minusDays(1));
+
+        Tarea atrasadaPeroCompletada = new Tarea(usuario, "Entregar práctica 3");
+        atrasadaPeroCompletada.setFechaFin(hoy.minusDays(10));
+        atrasadaPeroCompletada.setCompletada(true);
+
+        Tarea venceHoy = new Tarea(usuario, "Entregar práctica 5");
+        venceHoy.setFechaFin(hoy);
+
+        Tarea futura = new Tarea(usuario, "Entregar práctica 6");
+        futura.setFechaFin(hoy.plusDays(7));
+
+        Tarea sinFechaFin = new Tarea(usuario, "Leer apuntes");
+
+        // WHEN, THEN
+        // solo está vencida la tarea cuya fecha de fin es anterior a hoy y no está completada.
+
+        assertThat(atrasada.isVencida(hoy)).isTrue();
+        assertThat(atrasadaPeroCompletada.isVencida(hoy)).isFalse();
+        assertThat(venceHoy.isVencida(hoy)).isFalse();
+        assertThat(futura.isVencida(hoy)).isFalse();
+        assertThat(sinFechaFin.isVencida(hoy)).isFalse();
+    }
 }

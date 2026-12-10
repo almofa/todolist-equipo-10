@@ -247,9 +247,11 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         try {
-            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad());
-            etiquetaService.actualizarEtiquetasTarea(idTarea, idsEtiquetas);
-        } catch (TareaServiceException | EtiquetaServiceException e) {
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad(), idsEtiquetas);
+        } catch (EtiquetaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/usuarios/" + idUsuario + "/tareas";
+        } catch (TareaServiceException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         flash.addFlashAttribute("mensaje", "Tarea modificada correctamente");

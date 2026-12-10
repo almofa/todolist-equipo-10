@@ -42,6 +42,8 @@ public class TareaService {
     @Autowired
     private SubtareaRepository subtareaRepository;
     @Autowired
+    private EtiquetaService etiquetaService;
+    @Autowired
     private ModelMapper modelMapper;
     @Autowired
     private GeneradorTareasIAService generadorTareasIAService;
@@ -254,6 +256,15 @@ public class TareaService {
         }
         tarea = tareaRepository.save(tarea);
         return mapearTarea(tarea);
+    }
+
+    // Modifica los datos de la tarea y sus etiquetas en una única transacción:
+    // si algo no es válido no se guarda ningún cambio
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevaPrioridad, String nuevaDificultad,
+                                   List<Long> idsEtiquetas) {
+        etiquetaService.actualizarEtiquetasTarea(idTarea, idsEtiquetas);
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, nuevaDificultad);
     }
 
     @Transactional

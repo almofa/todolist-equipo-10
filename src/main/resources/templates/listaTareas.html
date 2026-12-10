@@ -437,6 +437,10 @@
             listaDestino.prepend(card);
             card.setAttribute('data-completada', data.completada);
 
+            // Mostrar u ocultar el aviso de tarea vencida
+            card.classList.toggle('tarjeta-vencida', data.vencida);
+            card.querySelector('.badge-vencida').classList.toggle('d-none', !data.vencida);
+
             const tituloEl = card.querySelector('.tarea-titulo');
             if (tituloEl) {
                 tituloEl.style.textDecoration = data.completada ? 'line-through' : 'none';

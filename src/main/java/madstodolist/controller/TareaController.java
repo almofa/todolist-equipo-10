@@ -331,6 +331,7 @@ public class TareaController {
         respuesta.put("progreso", actualizada.getProgreso());
         respuesta.put("colorProgreso", actualizada.getColorProgreso());
         respuesta.put("completada", actualizada.isCompletada());
+        respuesta.put("vencida", actualizada.isVencida());
         respuesta.put("puntosEsfuerzo", actualizada.getPuntosEsfuerzo());
         return ResponseEntity.ok(respuesta);
     }

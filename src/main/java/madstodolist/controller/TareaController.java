@@ -158,17 +158,19 @@ public class TareaController {
                                 @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,
                                 @RequestParam(value = "prioridad", required = false, defaultValue = "TODAS") String prioridad,
                                 @RequestParam(value = "dificultad", required = false, defaultValue = "TODAS") String dificultad,
+                                @RequestParam(value = "etiqueta", required = false, defaultValue = "TODAS") String etiqueta,
                                 @RequestParam(value = "orden", required = false, defaultValue = "RECIENTES") String orden,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
         String prioridadNormalizada = normalizarPrioridad(prioridad);
         String dificultadNormalizada = normalizarDificultad(dificultad);
+        Long idEtiqueta = "TODAS".equals(etiqueta) ? null : Long.valueOf(etiqueta);
         String ordenNormalizado = normalizarOrden(orden);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.allTareasUsuarioFiltradasYOrdenadas(
-                idUsuario, estado, prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+                idUsuario, estado, prioridadNormalizada, dificultadNormalizada, idEtiqueta, ordenNormalizado);
 
         List<TareaData> tareasPorHacer = tareas.stream()
                 .filter(t -> !t.isCompletada() && (t.getProgreso() == null || t.getProgreso() == 0))
@@ -194,6 +196,7 @@ public class TareaController {
         boolean hayFiltrosActivos = !"todas".equalsIgnoreCase(estado)
                 || !"TODAS".equals(prioridadNormalizada)
                 || !"TODAS".equals(dificultadNormalizada)
+                || idEtiqueta != null
                 || !"RECIENTES".equals(ordenNormalizado);
 
         model.addAttribute("usuario", usuario);
@@ -204,6 +207,8 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         model.addAttribute("dificultadSeleccionada", dificultadNormalizada);
+        model.addAttribute("etiquetaSeleccionada", etiqueta);
+        model.addAttribute("etiquetasUsuario", etiquetaService.allEtiquetasUsuario(idUsuario));
         model.addAttribute("ordenSeleccionado", ordenNormalizado);
         model.addAttribute("numPendientes", numPendientes);
         model.addAttribute("numCompletadas", numCompletadas);

@@ -200,6 +200,15 @@
                     <option value="DIFICIL" th:selected="${dificultadSeleccionada == 'DIFICIL'}">Difícil</option>
                 </select>
 
+                <label class="mr-1 small font-weight-bold" for="filtroEtiqueta">Etiqueta:</label>
+                <select class="form-control form-control-sm mr-3 mb-1" id="filtroEtiqueta" name="etiqueta" onchange="this.form.submit()">
+                    <option value="TODAS" th:selected="${etiquetaSeleccionada == 'TODAS'}">Todas</option>
+                    <option th:each="etiqueta : ${etiquetasUsuario}"
+                            th:value="${etiqueta.id}"
+                            th:selected="${etiquetaSeleccionada == etiqueta.id.toString()}"
+                            th:text="${etiqueta.nombre}">Etiqueta</option>
+                </select>
+
                 <label class="mr-1 small font-weight-bold" for="filtroOrden">Ordenar por:</label>
                 <select class="form-control form-control-sm mb-1" id="filtroOrden" name="orden" onchange="this.form.submit()">
                     <option value="RECIENTES" th:selected="${ordenSeleccionado == null or ordenSeleccionado == 'RECIENTES'}">Más recientes</option>

@@ -110,7 +110,7 @@ public class TareaEquipoService {
     private void comprobarLider(Equipo equipo, Long idUsuario) {
         Usuario lider = equipo.getLider();
         if (lider == null || !lider.getId().equals(idUsuario))
-            throw new TareaEquipoServiceException("Solo el líder del equipo puede asignar sus tareas");
+            throw new TareaEquipoServiceException("Solo el líder del equipo puede realizar esta acción");
     }
 
     // Nombre del usuario, o su email si no tiene nombre

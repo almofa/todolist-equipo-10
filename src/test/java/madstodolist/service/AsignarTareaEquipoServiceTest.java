@@ -114,12 +114,14 @@ public class AsignarTareaEquipoServiceTest {
         // WHEN, THEN
         // Sin líder, nadie puede asignar
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, anaId, anaId))
-                .isInstanceOf(TareaEquipoServiceException.class);
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("Solo el líder");
 
         // Con Nicole como líder, Ana (que no es líder) tampoco puede
         equipoService.asignarLiderInicial(equipoId, nicoleId);
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, anaId, anaId))
-                .isInstanceOf(TareaEquipoServiceException.class);
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("Solo el líder");
 
         // y la tarea sigue sin asignar
         assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoId()).isNull();
@@ -139,12 +141,15 @@ public class AsignarTareaEquipoServiceTest {
         // WHEN, THEN
         // No se puede asignar a alguien de fuera del equipo, ni a un usuario que no existe
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, ajenoId))
-                .isInstanceOf(TareaEquipoServiceException.class);
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, 999L))
-                .isInstanceOf(TareaEquipoServiceException.class);
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("No existe el usuario");
         // ni asignar una tarea que no existe
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(999L, nicoleId, nicoleId))
-                .isInstanceOf(TareaEquipoServiceException.class);
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("No existe la tarea");
 
         // La tarea sigue sin asignar
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getAsignadoId()).isNull();

@@ -20,6 +20,7 @@ public class TareaData implements Serializable {
     private List<SubtareaData> subtareas = new ArrayList<>();
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
+    private boolean vencida;
 
 
     public Long getId() {
@@ -111,6 +112,14 @@ public class TareaData implements Serializable {
 
     public void setSubtareas(List<SubtareaData> subtareas) {
         this.subtareas = subtareas;
+    }
+
+    public boolean isVencida() {
+        return vencida;
+    }
+
+    public void setVencida(boolean vencida) {
+        this.vencida = vencida;
     }
 
     public LocalDate getFechaInicio() {

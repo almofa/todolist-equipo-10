@@ -10,6 +10,7 @@ import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
 import madstodolist.service.EtiquetaService;
 import madstodolist.service.EtiquetaServiceException;
+import madstodolist.service.GeneradorTareasIAService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
 import madstodolist.service.UsuarioService;
@@ -44,6 +45,9 @@ public class TareaController {
 
     @Autowired
     ManagerUserSession managerUserSession;
+
+    @Autowired
+    private GeneradorTareasIAService generadorTareasIAService;
 
     private static final Set<String> PRIORIDADES_FILTRO_VALIDAS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("TODAS", "ALTA", "MEDIA", "BAJA")));
@@ -132,6 +136,20 @@ public class TareaController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }
         flash.addFlashAttribute("mensaje", "Tarea creada correctamente");
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
+    }
+
+    @PostMapping("/usuarios/{id}/tareas/ia")
+    public String crearTareaConIA(@PathVariable(value = "id") Long idUsuario,
+                                  @RequestParam(value = "prompt", required = false) String prompt,
+                                  RedirectAttributes flash) {
+        comprobarUsuarioLogeado(idUsuario);
+        try {
+            TareaData tareaCreada = tareaService.crearTareaConIA(idUsuario, prompt);
+            flash.addFlashAttribute("mensaje", "Tarea generada con IA: \"" + tareaCreada.getTitulo() + "\"");
+        } catch (TareaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
         return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 
@@ -543,5 +561,27 @@ public class TareaController {
         model.addAttribute("usuario", usuario);
         model.addAttribute("estadisticas", estadisticas);
         return "estadisticasTareas";
+    }
+
+    @PostMapping("/usuarios/{id}/tareas/configurar-ia")
+    public String configurarApiKeyIA(@PathVariable("id") Long idUsuario,
+                                     @RequestParam(value = "apiKey", required = false) String apiKey,
+                                     RedirectAttributes flash) {
+        comprobarUsuarioLogeado(idUsuario);
+        String claveLimpia = (apiKey == null) ? "" : apiKey.trim();
+
+        try {
+            generadorTareasIAService.configurarApiKey(claveLimpia);
+
+            if (claveLimpia.isEmpty()) {
+                flash.addFlashAttribute("mensaje", "API key vacía: se usará el analizador local de respaldo");
+            } else {
+                flash.addFlashAttribute("mensaje", "API key guardada en .env y activada");
+            }
+        } catch (IllegalArgumentException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+
+        return "redirect:/usuarios/" + idUsuario + "/tareas";
     }
 }

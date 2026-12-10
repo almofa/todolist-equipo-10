@@ -20,6 +20,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -518,6 +519,40 @@ public class TareaServiceTest {
         assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
                 usuarioId, "todas", "TODAS", "TODAS", null, "RECIENTES"))
                 .extracting(TareaData::getTitulo).containsExactly("Renovar DNI", "Lavar coche");
+    }
+
+    @Test
+    public void testFiltrarTareasPorEtiquetaYOtrosFiltros() {
+        // GIVEN
+        // Varias tareas con la misma etiqueta, y otra que cumple los demás filtros pero no tiene la etiqueta
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        TareaData buscada = tareaService.nuevaTareaUsuario(usuarioId, "Buscada", "ALTA", "DIFICIL");
+        TareaData hecha = tareaService.nuevaTareaUsuario(usuarioId, "Hecha", "ALTA", "DIFICIL");
+        TareaData otraPrioridad = tareaService.nuevaTareaUsuario(usuarioId, "Otra prioridad", "BAJA", "DIFICIL");
+        TareaData otraDificultad = tareaService.nuevaTareaUsuario(usuarioId, "Otra dificultad", "ALTA", "FACIL");
+        tareaService.nuevaTareaUsuario(usuarioId, "Sin etiqueta", "ALTA", "DIFICIL");
+        tareaService.cambiarEstadoCompletada(hecha.getId());
+        for (TareaData tarea : Arrays.asList(buscada, hecha, otraPrioridad, otraDificultad)) {
+            etiquetaService.asignarEtiquetaATarea(tarea.getId(), casa.getId());
+        }
+
+        // WHEN, THEN
+        // Cada filtro se combina con el de la etiqueta
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "completadas", "TODAS", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Hecha");
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "BAJA", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Otra prioridad");
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "FACIL", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Otra dificultad");
+
+        // Y también todos a la vez
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "ALTA", "DIFICIL", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Buscada");
     }
 
     @Test

@@ -108,6 +108,11 @@ public class EquipoService {
 
         equipo.removeUsuario(usuario);
 
+        // Las tareas del equipo que tenía asignadas quedan sin asignar
+        equipo.getTareas().stream()
+                .filter(tarea -> usuario.equals(tarea.getAsignado()))
+                .forEach(tarea -> tarea.setAsignado(null));
+
         if (eraLider) {
             Usuario siguienteLider = equipo.getUsuarios().stream().findFirst().orElse(null);
             equipo.setLider(siguienteLider);

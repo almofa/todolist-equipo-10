@@ -69,6 +69,26 @@ public class TareaEquipoService {
         return idEquipo;
     }
 
+    @Transactional
+    public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarLider(tarea.getEquipo(), idLider);
+        // idAsignado null significa dejar la tarea sin asignar
+        // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
+        Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
+        tarea.setAsignado(asignado);
+        return mapear(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaEquipoData> tareasAsignadasUsuario(Long idUsuario) {
+        if (!usuarioRepository.existsById(idUsuario))
+            throw new TareaEquipoServiceException("No existe el usuario " + idUsuario);
+        return tareaEquipoRepository.findByAsignadoIdOrderByEquipoNombreAscEquipoIdAscIdAsc(idUsuario).stream()
+                .map(this::mapear)
+                .collect(Collectors.toList());
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();
@@ -76,10 +96,26 @@ public class TareaEquipoService {
         data.setTitulo(tarea.getTitulo());
         data.setCompletada(tarea.isCompletada());
         data.setEquipoId(tarea.getEquipo().getId());
+        data.setEquipoNombre(tarea.getEquipo().getNombre());
         data.setCreadorId(tarea.getCreador().getId());
-        String nombre = tarea.getCreador().getNombre();
-        data.setCreadorNombre(nombre != null ? nombre : tarea.getCreador().getEmail());
+        data.setCreadorNombre(nombreVisible(tarea.getCreador()));
+        if (tarea.getAsignado() != null) {
+            data.setAsignadoId(tarea.getAsignado().getId());
+            data.setAsignadoNombre(nombreVisible(tarea.getAsignado()));
+        }
         return data;
+    }
+
+    // Lanza una excepción si el usuario no es el líder del equipo
+    private void comprobarLider(Equipo equipo, Long idUsuario) {
+        Usuario lider = equipo.getLider();
+        if (lider == null || !lider.getId().equals(idUsuario))
+            throw new TareaEquipoServiceException("Solo el líder del equipo puede realizar esta acción");
+    }
+
+    // Nombre del usuario, o su email si no tiene nombre
+    private String nombreVisible(Usuario usuario) {
+        return usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail();
     }
 
     private TareaEquipo buscarTarea(Long idTarea) {

@@ -56,6 +56,9 @@
         border-left-color: #dc3545;
         background-color: #fff5f6;
     }
+    .tarjeta-vencida {
+        outline: 2px solid #dc3545;
+    }
 </style>
 
 <body>
@@ -268,7 +271,7 @@
 <th:block th:if="${false}">
     <div th:fragment="tarjetaKanban(tarea)"
          class="card kanban-card"
-         th:classappend="'dificultad-' + (${tarea.dificultad != null} ? ${tarea.dificultad} : 'MEDIA')"
+         th:classappend="'dificultad-' + (${tarea.dificultad != null} ? ${tarea.dificultad} : 'MEDIA') + (${tarea.vencida} ? ' tarjeta-vencida' : '')"
          th:id="'card-tarea-' + ${tarea.id}"
          th:attr="data-id=${tarea.id},
                   data-titulo=${#strings.toLowerCase(tarea.titulo)},
@@ -296,6 +299,10 @@
             <h6 class="card-title font-weight-bold mb-2 tarea-titulo"
                 th:text="${tarea.titulo}"
                 th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''"></h6>
+
+            <!-- Aviso de tarea vencida -->
+            <span class="badge badge-danger mb-2 badge-vencida"
+                  th:classappend="${tarea.vencida} ? '' : 'd-none'">Vencida</span>
 
             <!-- Barra de progreso -->
             <div class="progress mb-2" style="height: 14px;">

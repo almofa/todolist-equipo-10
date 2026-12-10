@@ -60,10 +60,13 @@ public class TareaEquipoService {
     }
 
     @Transactional
-    public void borrarTareaEquipo(Long idTarea, Long idUsuario) {
+    // Devuelve el id del equipo al que pertenecía la tarea borrada
+    public Long borrarTareaEquipo(Long idTarea, Long idUsuario) {
         TareaEquipo tarea = buscarTarea(idTarea);
         comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Long idEquipo = tarea.getEquipo().getId();
         tareaEquipoRepository.delete(tarea);
+        return idEquipo;
     }
 
     // Convierte la entidad en el DTO que se pasa a la vista

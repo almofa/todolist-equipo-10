@@ -18,6 +18,7 @@ public class TareaData implements Serializable {
     private String dificultad;
     private Integer progreso = 0;
     private List<SubtareaData> subtareas = new ArrayList<>();
+    private List<EtiquetaData> etiquetas = new ArrayList<>();
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
     private boolean vencida;
@@ -112,6 +113,14 @@ public class TareaData implements Serializable {
 
     public void setSubtareas(List<SubtareaData> subtareas) {
         this.subtareas = subtareas;
+    }
+
+    public List<EtiquetaData> getEtiquetas() {
+        return etiquetas;
+    }
+
+    public void setEtiquetas(List<EtiquetaData> etiquetas) {
+        this.etiquetas = etiquetas;
     }
 
     public boolean isVencida() {

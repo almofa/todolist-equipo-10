@@ -4,9 +4,12 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.TareaNotFoundException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.EtiquetaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.service.EtiquetaService;
+import madstodolist.service.EtiquetaServiceException;
 import madstodolist.service.GeneradorTareasIAService;
 import madstodolist.service.TareaService;
 import madstodolist.service.TareaServiceException;
@@ -36,6 +39,9 @@ public class TareaController {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EtiquetaService etiquetaService;
 
     @Autowired
     ManagerUserSession managerUserSession;
@@ -219,6 +225,9 @@ public class TareaController {
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
         model.addAttribute("tarea", tarea);
+        model.addAttribute("etiquetasUsuario", etiquetaService.allEtiquetasUsuario(tarea.getUsuarioId()));
+        model.addAttribute("idsEtiquetasTarea", tarea.getEtiquetas().stream()
+                .map(EtiquetaData::getId).collect(Collectors.toSet()));
         tareaData.setTitulo(tarea.getTitulo());
         tareaData.setPrioridad(tarea.getPrioridad());
         tareaData.setDificultad(tarea.getDificultad() != null ? tarea.getDificultad() : "MEDIA");
@@ -227,6 +236,7 @@ public class TareaController {
 
     @PostMapping("/tareas/{id}/editar")
     public String grabaTareaModificada(@PathVariable(value = "id") Long idTarea, @ModelAttribute TareaData tareaData,
+                                       @RequestParam(value = "idsEtiquetas", required = false) List<Long> idsEtiquetas,
                                        Model model, RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
         if (tarea == null) {
@@ -237,7 +247,10 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
 
         try {
-            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad());
+            tareaService.modificaTarea(idTarea, tareaData.getTitulo(), tareaData.getPrioridad(), tareaData.getDificultad(), idsEtiquetas);
+        } catch (EtiquetaServiceException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+            return "redirect:/usuarios/" + idUsuario + "/tareas";
         } catch (TareaServiceException e) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
         }

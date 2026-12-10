@@ -1,8 +1,10 @@
 package madstodolist.service;
 
 import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.EtiquetaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
+import madstodolist.model.Etiqueta;
 import madstodolist.model.Subtarea;
 import madstodolist.model.Tarea;
 import madstodolist.model.Usuario;
@@ -39,6 +41,8 @@ public class TareaService {
     private TareaRepository tareaRepository;
     @Autowired
     private SubtareaRepository subtareaRepository;
+    @Autowired
+    private EtiquetaService etiquetaService;
     @Autowired
     private ModelMapper modelMapper;
     @Autowired
@@ -101,6 +105,11 @@ public class TareaService {
                     .collect(Collectors.toList());
             dto.setSubtareas(subs);
         }
+        // Etiquetas de la tarea ordenadas por nombre, para mostrarlas como badges
+        dto.setEtiquetas(tarea.getEtiquetas().stream()
+                .sorted(Comparator.comparing(Etiqueta::getNombre))
+                .map(e -> modelMapper.map(e, EtiquetaData.class))
+                .collect(Collectors.toList()));
         return dto;
     }
 
@@ -248,6 +257,15 @@ public class TareaService {
         }
         tarea = tareaRepository.save(tarea);
         return mapearTarea(tarea);
+    }
+
+    // Modifica los datos de la tarea y sus etiquetas en una única transacción:
+    // si algo no es válido no se guarda ningún cambio
+    @Transactional
+    public TareaData modificaTarea(Long idTarea, String nuevoTitulo, String nuevaPrioridad, String nuevaDificultad,
+                                   List<Long> idsEtiquetas) {
+        etiquetaService.actualizarEtiquetasTarea(idTarea, idsEtiquetas);
+        return modificaTarea(idTarea, nuevoTitulo, nuevaPrioridad, nuevaDificultad);
     }
 
     @Transactional

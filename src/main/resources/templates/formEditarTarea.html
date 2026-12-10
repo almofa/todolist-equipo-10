@@ -31,6 +31,24 @@
                     <option value="DIFICIL">Difícil (3 pts)</option>
                 </select>
             </div>
+            <div class="form-group">
+                <label>Etiquetas:</label>
+                <div th:if="${!etiquetasUsuario.empty}">
+                    <div class="form-check form-check-inline" th:each="etiqueta : ${etiquetasUsuario}">
+                        <input class="form-check-input" type="checkbox" name="idsEtiquetas"
+                               th:id="'etiqueta-' + ${etiqueta.id}"
+                               th:value="${etiqueta.id}"
+                               th:checked="${idsEtiquetasTarea.contains(etiqueta.id)}"/>
+                        <label class="form-check-label" th:for="'etiqueta-' + ${etiqueta.id}">
+                            <span class="badge text-white" th:style="'background-color:' + ${etiqueta.color}"
+                                  th:text="${etiqueta.nombre}">Etiqueta</span>
+                        </label>
+                    </div>
+                </div>
+                <small class="form-text text-muted" th:if="${etiquetasUsuario.empty}">
+                    Todavía no tienes etiquetas. Puedes crearlas en <a th:href="@{/etiquetas}">Mis etiquetas</a>.
+                </small>
+            </div>
             <button class="btn btn-primary" type="submit">Modificar tarea</button>
             <a class="btn btn-link" th:href="@{/usuarios/{id}/tareas(id=${tarea.usuarioId})}">Cancelar</a>
         </div>

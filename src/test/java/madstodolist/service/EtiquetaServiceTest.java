@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -397,6 +399,94 @@ public class EtiquetaServiceTest {
 
         assertThat(tareaService.findById(tarea.getId())).isNull();
         assertThat(etiquetaService.allEtiquetasUsuario(usuarioId))
+                .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
+    }
+
+    @Test
+    public void testTareaDataIncluyeSusEtiquetasOrdenadas() {
+        // GIVEN
+        // Una tarea con dos etiquetas asignadas y otra tarea sin etiquetas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        TareaData tareaSinEtiquetas = tareaService.nuevaTareaUsuario(usuarioId, "Comprar pan");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN
+        // recuperamos las tareas desde el servicio de tareas,
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        TareaData tareaSinEtiquetasBD = tareaService.findById(tareaSinEtiquetas.getId());
+
+        // THEN
+        // el DTO de la tarea incluye sus etiquetas, con su color, ordenadas por nombre,
+
+        assertThat(tareaBD.getEtiquetas()).extracting(EtiquetaData::getNombre)
+                .containsExactly("Universidad", "Urgente");
+        assertThat(tareaBD.getEtiquetas()).extracting(EtiquetaData::getColor)
+                .containsExactly("#ff0000", "#ffa500");
+
+        // y la tarea sin etiquetas devuelve una lista vacía.
+
+        assertThat(tareaSinEtiquetasBD.getEtiquetas()).isEmpty();
+    }
+
+    @Test
+    public void testActualizarEtiquetasDeTarea() {
+        // GIVEN
+        // Una tarea con la etiqueta "Urgente" y el usuario con otras dos etiquetas,
+
+        Long usuarioId = addUsuarioBD();
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData urgente = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Urgente", "#ffa500");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#00ff00");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), urgente.getId());
+
+        // WHEN
+        // actualizamos las etiquetas de la tarea con una nueva selección,
+
+        etiquetaService.actualizarEtiquetasTarea(tarea.getId(), Arrays.asList(universidad.getId(), casa.getId()));
+
+        // THEN
+        // la tarea tiene exactamente las etiquetas seleccionadas,
+
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
+                .extracting(EtiquetaData::getNombre).containsExactly("Casa", "Universidad");
+
+        // y con una selección vacía (o nula) se quedan sin etiquetas.
+
+        etiquetaService.actualizarEtiquetasTarea(tarea.getId(), Collections.emptyList());
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
+        etiquetaService.actualizarEtiquetasTarea(tarea.getId(), null);
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
+    }
+
+    @Test
+    public void testActualizarEtiquetasConEtiquetaAjenaNoCambiaNada() {
+        // GIVEN
+        // Una tarea con una etiqueta y una etiqueta de otro usuario,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        Long otroUsuarioId = addUsuarioBD("otro@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        EtiquetaData ajena = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Trabajo", "#0000ff");
+        etiquetaService.asignarEtiquetaATarea(tarea.getId(), universidad.getId());
+
+        // WHEN, THEN
+        // si la selección incluye una etiqueta de otro usuario se lanza una excepción,
+
+        assertThatThrownBy(() -> etiquetaService.actualizarEtiquetasTarea(tarea.getId(),
+                Arrays.asList(universidad.getId(), ajena.getId())))
+                .isInstanceOf(EtiquetaServiceException.class);
+
+        // y la tarea conserva las etiquetas que tenía.
+
+        assertThat(etiquetaService.etiquetasDeTarea(tarea.getId()))
                 .extracting(EtiquetaData::getNombre).containsExactly("Universidad");
     }
 }

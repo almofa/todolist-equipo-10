@@ -292,6 +292,14 @@
                 <small class="text-muted" th:text="'#' + ${tarea.id}"></small>
             </div>
 
+            <!-- Etiquetas de la tarea -->
+            <div class="mb-1" th:if="${!tarea.etiquetas.empty}">
+                <span th:each="etiqueta : ${tarea.etiquetas}"
+                      class="badge badge-etiqueta text-white mr-1"
+                      th:style="'background-color:' + ${etiqueta.color}"
+                      th:text="${etiqueta.nombre}">Etiqueta</span>
+            </div>
+
             <!-- Título -->
             <h6 class="card-title font-weight-bold mb-2 tarea-titulo"
                 th:text="${tarea.titulo}"

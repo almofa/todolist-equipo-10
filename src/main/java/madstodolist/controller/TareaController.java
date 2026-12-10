@@ -81,6 +81,15 @@ public class TareaController {
         return DIFICULTADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
     }
 
+    // Devuelve el id de la etiqueta si es del usuario, o "TODAS" en cualquier otro caso
+    private String normalizarEtiqueta(String etiqueta, Long idUsuario) {
+        return etiquetaService.allEtiquetasUsuario(idUsuario).stream()
+                .map(e -> e.getId().toString())
+                .filter(id -> id.equals(etiqueta))
+                .findFirst()
+                .orElse("TODAS");
+    }
+
     private String normalizarOrden(String orden) {
         if (orden == null || orden.trim().isEmpty()) {
             return "RECIENTES";
@@ -168,7 +177,8 @@ public class TareaController {
         comprobarUsuarioLogeado(idUsuario);
         String prioridadNormalizada = normalizarPrioridad(prioridad);
         String dificultadNormalizada = normalizarDificultad(dificultad);
-        Long idEtiqueta = "TODAS".equals(etiqueta) ? null : Long.valueOf(etiqueta);
+        String etiquetaNormalizada = normalizarEtiqueta(etiqueta, idUsuario);
+        Long idEtiqueta = "TODAS".equals(etiquetaNormalizada) ? null : Long.valueOf(etiquetaNormalizada);
         String ordenNormalizado = normalizarOrden(orden);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
@@ -210,7 +220,7 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         model.addAttribute("dificultadSeleccionada", dificultadNormalizada);
-        model.addAttribute("etiquetaSeleccionada", etiqueta);
+        model.addAttribute("etiquetaSeleccionada", etiquetaNormalizada);
         model.addAttribute("etiquetasUsuario", etiquetaService.allEtiquetasUsuario(idUsuario));
         model.addAttribute("ordenSeleccionado", ordenNormalizado);
         model.addAttribute("numPendientes", numPendientes);
@@ -303,7 +313,7 @@ public class TareaController {
         String dificultadNormalizada = normalizarDificultad(dificultad);
         String ordenNormalizado = normalizarOrden(orden);
 
-        return "redirect:" + construirUrlListado(idUsuario, estado, prioridadNormalizada, dificultadNormalizada, etiqueta, ordenNormalizado);
+        return "redirect:" + construirUrlListado(idUsuario, estado, prioridadNormalizada, dificultadNormalizada, normalizarEtiqueta(etiqueta, idUsuario), ordenNormalizado);
     }
 
     @PostMapping("/tareas/{id}/estado-kanban")

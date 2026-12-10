@@ -23,6 +23,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -133,26 +134,61 @@ public class TareaEtiquetaWebTest {
     }
 
     @Test
-    public void editarTareaConEtiquetaDeOtroUsuarioDevuelveBadRequest() throws Exception {
+    public void editarTareaConEtiquetaDeOtroUsuarioMuestraErrorYNoModificaLaTarea() throws Exception {
         // GIVEN
         // Un usuario logeado con una tarea y una etiqueta de otro usuario,
 
         Long usuarioId = addUsuarioBD("user@ua");
         Long otroUsuarioId = addUsuarioBD("otro@ua");
-        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5", "MEDIA", "MEDIA");
         EtiquetaData ajena = etiquetaService.nuevaEtiquetaUsuario(otroUsuarioId, "Trabajo", "#0000ff");
         when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
 
-        // WHEN, THEN
-        // si se manipula el formulario para enviar esa etiqueta se devuelve 400
-        // y la tarea no se etiqueta.
+        // WHEN
+        // se manipula el formulario para enviar esa etiqueta junto con otros cambios,
+
+        this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
+                        .param("titulo", "Título cambiado")
+                        .param("prioridad", "ALTA")
+                        .param("dificultad", "DIFICIL")
+                        .param("idsEtiquetas", ajena.getId().toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(flash().attributeExists("error"))
+                .andExpect(flash().attributeCount(1));
+
+        // THEN
+        // no se guarda ninguno de los cambios.
+
+        TareaData tareaBD = tareaService.findById(tarea.getId());
+        assertThat(tareaBD.getTitulo()).isEqualTo("Práctica 5");
+        assertThat(tareaBD.getPrioridad()).isEqualTo("MEDIA");
+        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
+        assertThat(tareaBD.getEtiquetas()).isEmpty();
+    }
+
+    @Test
+    public void editarTareaConDatosNoValidosNoCambiaSusEtiquetas() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una tarea sin etiquetas y una etiqueta propia,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        EtiquetaData universidad = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Universidad", "#ff0000");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN
+        // se envía la etiqueta con una prioridad que no existe,
 
         this.mockMvc.perform(post("/tareas/" + tarea.getId() + "/editar")
                         .param("titulo", "Práctica 5")
-                        .param("prioridad", "MEDIA")
+                        .param("prioridad", "CRITICA")
                         .param("dificultad", "MEDIA")
-                        .param("idsEtiquetas", ajena.getId().toString()))
+                        .param("idsEtiquetas", universidad.getId().toString()))
                 .andExpect(status().isBadRequest());
+
+        // THEN
+        // la tarea sigue sin etiquetas.
 
         assertThat(etiquetaService.etiquetasDeTarea(tarea.getId())).isEmpty();
     }

@@ -3,6 +3,7 @@ package madstodolist.controller;
 import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoControllerException;
 import madstodolist.controller.exception.UnauthorizedException;
+import madstodolist.controller.exception.UsuarioNoLogeadoException;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaEquipoData;
 import madstodolist.dto.UsuarioData;
@@ -26,8 +27,8 @@ import javax.servlet.http.HttpSession;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 public class EquipoController {
@@ -300,8 +301,15 @@ public class EquipoController {
     public String misTareasEquipo(Model model) {
         Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
         // Agrupamos por equipo manteniendo el orden del servicio (por nombre de equipo)
+        List<TareaEquipoData> asignadas;
+        try {
+            asignadas = tareaEquipoService.tareasAsignadasUsuario(idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            // El usuario de la sesión ya no existe: lo tratamos como si no hubiera sesión
+            throw new UsuarioNoLogeadoException();
+        }
         Map<Long, List<TareaEquipoData>> tareasPorEquipo = new LinkedHashMap<>();
-        for (TareaEquipoData tarea : tareaEquipoService.tareasAsignadasUsuario(idUsuario)) {
+        for (TareaEquipoData tarea : asignadas) {
             tareasPorEquipo.computeIfAbsent(tarea.getEquipoId(), k -> new ArrayList<>()).add(tarea);
         }
         model.addAttribute("usuario", usuarioService.findById(idUsuario));

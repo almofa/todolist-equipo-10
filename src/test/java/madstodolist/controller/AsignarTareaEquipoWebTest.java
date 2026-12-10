@@ -230,7 +230,8 @@ public class AsignarTareaEquipoWebTest {
         logear(anaId);
 
         // COS 8: Ana pulsa «Salir» del equipo
-        this.mockMvc.perform(post("/equipos/" + equipoId + "/exit"));
+        this.mockMvc.perform(post("/equipos/" + equipoId + "/exit"))
+                .andExpect(status().is3xxRedirection());
 
         this.mockMvc.perform(get("/mis-tareas-equipo"))
                 .andExpect(content().string(containsString("No tienes tareas de equipo asignadas")));
@@ -254,6 +255,15 @@ public class AsignarTareaEquipoWebTest {
         this.mockMvc.perform(get("/mis-tareas-equipo"))
                 .andExpect(redirectedUrl("/login"));
         this.mockMvc.perform(post("/equipos/1/tareas/1/asignar").param("usuarioId", "1"))
+                .andExpect(redirectedUrl("/login"));
+    }
+
+    @Test
+    public void misTareasDeEquipoConUnUsuarioQueYaNoExisteRedirigeALogin() throws Exception {
+        // La sesión apunta a un usuario que no existe (por ejemplo, borrado)
+        logear(999L);
+
+        this.mockMvc.perform(get("/mis-tareas-equipo"))
                 .andExpect(redirectedUrl("/login"));
     }
 }

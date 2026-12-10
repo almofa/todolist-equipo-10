@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.EtiquetaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -40,6 +41,9 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EtiquetaService etiquetaService;
 
     @Autowired
     TareaRepository tareaRepository;
@@ -488,6 +492,32 @@ public class TareaServiceTest {
         assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
                 usuarioId, "todas", "TODAS", "IMPOSIBLE", "RECIENTES"))
                 .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void testFiltrarTareasPorEtiqueta() {
+        // GIVEN
+        // Un usuario con dos tareas y dos etiquetas, una de ellas asignada solo a la primera tarea
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        EtiquetaData sinTareas = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Sin tareas", "#dc3545");
+        etiquetaService.asignarEtiquetaATarea(ids.get("tareaId"), casa.getId());
+
+        // WHEN, THEN
+        // Con la etiqueta solo se obtiene la tarea que la tiene
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+
+        // Con una etiqueta que no tiene ninguna tarea no se obtiene nada
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", sinTareas.getId(), "RECIENTES")).isEmpty();
+
+        // Sin etiqueta se obtienen todas
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", null, "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI", "Lavar coche");
     }
 
     @Test

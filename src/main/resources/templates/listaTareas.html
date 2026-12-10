@@ -306,10 +306,13 @@
 
             <!-- Etiquetas de la tarea -->
             <div class="mb-1" th:if="${!tarea.etiquetas.empty}">
-                <span th:each="etiqueta : ${tarea.etiquetas}"
-                      class="badge badge-etiqueta text-white mr-1"
-                      th:style="'background-color:' + ${etiqueta.color}"
-                      th:text="${etiqueta.nombre}">Etiqueta</span>
+                <a th:each="etiqueta : ${tarea.etiquetas}"
+                   class="badge badge-etiqueta text-white mr-1"
+                   draggable="false"
+                   title="Ver solo las tareas con esta etiqueta"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado=${estadoSeleccionado}, prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiqueta.id}, orden=${ordenSeleccionado})}"
+                   th:style="'background-color:' + ${etiqueta.color}"
+                   th:text="${etiqueta.nombre}">Etiqueta</a>
             </div>
 
             <!-- Título -->

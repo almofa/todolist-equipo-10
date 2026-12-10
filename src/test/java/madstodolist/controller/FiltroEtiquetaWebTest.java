@@ -164,4 +164,31 @@ public class FiltroEtiquetaWebTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=todas&etiqueta=" + casa.getId()));
     }
+
+    @Test
+    public void unaEtiquetaNoValidaSeIgnoraYSeVenTodasLasTareas() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una tarea, y una etiqueta de otro usuario,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData barrer = tareaService.nuevaTareaUsuario(usuarioId, "Barrer");
+        EtiquetaData ajena = etiquetaService.nuevaEtiquetaUsuario(addUsuarioBD("otro@ua"), "Ajena", "#28a745");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // al filtrar por una etiqueta ajena, inexistente, vacía o que no es un número
+        // ve todas sus tareas, sin ningún filtro aplicado,
+
+        for (String etiqueta : new String[]{ajena.getId().toString(), "9999", "", "abc"}) {
+            String html = listado(usuarioId, "?etiqueta=" + etiqueta);
+            assertThat(html).contains("Barrer");
+            assertThat(html).containsPattern("id=\"btnLimpiarFiltros\"[^>]*display:none");
+        }
+
+        // y al completar una tarea tampoco se conserva.
+
+        this.mockMvc.perform(post("/tareas/" + barrer.getId() + "/completar").param("etiqueta", "abc"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/tareas?estado=todas"));
+    }
 }

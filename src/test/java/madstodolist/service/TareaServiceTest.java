@@ -556,6 +556,27 @@ public class TareaServiceTest {
     }
 
     @Test
+    public void testFiltrarPorEtiquetaNoValidaLanzaExcepcion() {
+        // GIVEN
+        // Una etiqueta que pertenece a otro usuario
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+        EtiquetaData ajena = etiquetaService.nuevaEtiquetaUsuario(otroUsuario.getId(), "Ajena", "#28a745");
+
+        // WHEN, THEN
+        // No se puede filtrar ni por ella ni por una que no existe
+        assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", ajena.getId(), "RECIENTES"))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", 9999L, "RECIENTES"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
     public void testEstadisticasUsuarioSinTareasYConProgresoCoherente() {
         UsuarioData usuarioVacio = new UsuarioData();
         usuarioVacio.setEmail("vacio.stats@ua.es");

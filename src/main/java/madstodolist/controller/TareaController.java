@@ -274,6 +274,21 @@ public class TareaController {
         return "";
     }
 
+    @GetMapping("/usuarios/{id}/papelera")
+    public String papeleraTareas(@PathVariable("id") Long idUsuario, Model model) {
+        comprobarUsuarioLogeado(idUsuario);
+
+        UsuarioData usuario = usuarioService.findById(idUsuario);
+        if (usuario == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado");
+        }
+
+        List<TareaData> tareasPapelera = tareaService.listarTareasPapelera(idUsuario);
+        model.addAttribute("usuario", usuario);
+        model.addAttribute("tareasPapelera", tareasPapelera);
+        return "papeleraTareas";
+    }
+
     @PostMapping("/tareas/{id}/restaurar")
     public String restaurarTarea(@PathVariable("id") Long idTarea,
                                  RedirectAttributes flash) {
@@ -287,7 +302,7 @@ public class TareaController {
 
         tareaService.restaurarTarea(idTarea);
         flash.addFlashAttribute("mensaje", "Tarea restaurada correctamente");
-        return "redirect:/usuarios/" + idUsuario + "/tareas";
+        return "redirect:/usuarios/" + idUsuario + "/papelera";
     }
 
     @PostMapping("/usuarios/{id}/papelera/vaciar")
@@ -297,7 +312,7 @@ public class TareaController {
 
         tareaService.vaciarPapelera(idUsuario);
         flash.addFlashAttribute("mensaje", "Papelera vaciada correctamente");
-        return "redirect:/usuarios/" + idUsuario + "/tareas";
+        return "redirect:/usuarios/" + idUsuario + "/papelera";
     }
 
     @PostMapping("/tareas/{id}/completar")

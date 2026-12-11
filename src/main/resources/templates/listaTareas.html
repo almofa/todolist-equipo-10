@@ -81,6 +81,11 @@
             <a class="btn btn-primary mr-2" th:href="@{/usuarios/{id}/tareas/nueva(id=${usuario.id})}">+ Nueva tarea</a>
             <a class="btn btn-info mr-2" th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id})}">Ver calendario</a>
             <a class="btn btn-success" th:href="@{/usuarios/{id}/tareas/estadisticas(id=${usuario.id})}">Ver estadísticas</a>
+            <a id="btnVerPapelera"
+               class="btn btn-outline-danger ml-2"
+               th:href="@{/usuarios/{id}/papelera(id=${usuario.id})}">
+                Papelera (<span th:text="${numPapelera != null ? numPapelera : 0}">0</span>)
+            </a>
         </div>
     </div>
 

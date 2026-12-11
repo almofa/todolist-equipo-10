@@ -563,4 +563,89 @@ public class TareaWebTest {
         assertThat(contenidoEnv).doesNotContain("spring.datasource.url");
         assertThat(generadorTareasIAService.getApiKey()).isEmpty();
     }
+
+    @Test
+    public void verPapeleraYRestaurarTareaDesdeWeb() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // Descartamos la tarea mediante DELETE
+        this.mockMvc.perform(delete("/tareas/" + tareaId))
+                .andExpect(status().isOk());
+
+        // En el tablero principal aparece el enlace con contador (1) y no está la tarjeta
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Papelera (<span>1</span>)"),
+                        not(containsString("Lavar coche")),
+                        containsString("Renovar DNI")
+                )));
+
+        // En la vista de papelera aparece la tarea descartada y el botón Restaurar
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/papelera"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Papelera de reciclaje"),
+                        containsString("Lavar coche"),
+                        containsString("Restaurar")
+                )));
+
+        // Restauramos la tarea
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/restaurar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/papelera"))
+                .andExpect(flash().attribute("mensaje", "Tarea restaurada correctamente"));
+
+        // La papelera queda vacía y la tarea vuelve al tablero principal
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/papelera"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("La papelera está vacía.")));
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/tareas"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Lavar coche")));
+    }
+
+    @Test
+    public void vaciarPapeleraDesdeWebEliminaDefinitivamenteLasTareasDescartadas() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+        tareaService.moverAPapelera(tareaId);
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/papelera/vaciar"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/usuarios/" + usuarioId + "/papelera"))
+                .andExpect(flash().attribute("mensaje", "Papelera vaciada correctamente"));
+
+        assertThat(tareaService.findById(tareaId)).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+    }
+
+    @Test
+    public void usuarioNoPropietarioNoPuedeVerRestaurarNiVaciarPapeleraAjena() throws Exception {
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId");
+        tareaService.moverAPapelera(tareaId);
+
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId + 99);
+
+        this.mockMvc.perform(get("/usuarios/" + usuarioId + "/papelera"))
+                .andExpect(status().is3xxRedirection());
+
+        this.mockMvc.perform(post("/tareas/" + tareaId + "/restaurar"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.findById(tareaId).isEliminada()).isTrue();
+
+        this.mockMvc.perform(post("/usuarios/" + usuarioId + "/papelera/vaciar"))
+                .andExpect(status().is3xxRedirection());
+        assertThat(tareaService.listarTareasPapelera(usuarioId)).hasSize(1);
+    }
 }

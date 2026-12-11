@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -95,6 +96,7 @@ public class TareaEquipoService {
     public TareaEquipoData moverTareaEquipo(Long idTarea, Long idUsuario, String estado) {
         TareaEquipo tarea = buscarTarea(idTarea);
         comprobarMiembro(tarea.getEquipo(), idUsuario);
+        estado = normalizarEstado(estado);
         tarea.setEstado(estado);
         // Hecha y completada son lo mismo
         tarea.setCompletada("HECHA".equals(estado));
@@ -129,6 +131,17 @@ public class TareaEquipoService {
     // Nombre del usuario, o su email si no tiene nombre
     private String nombreVisible(Usuario usuario) {
         return usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail();
+    }
+
+    // Columnas del tablero del equipo
+    private static final List<String> ESTADOS = Arrays.asList("PENDIENTE", "EN_CURSO", "HECHA");
+
+    // Devuelve el estado en mayúsculas o lanza una excepción si no es una columna del tablero
+    private String normalizarEstado(String estado) {
+        String normalizado = (estado == null) ? "" : estado.trim().toUpperCase();
+        if (!ESTADOS.contains(normalizado))
+            throw new TareaEquipoServiceException("Estado no válido: " + estado + " (debe ser PENDIENTE, EN_CURSO o HECHA)");
+        return normalizado;
     }
 
     private TareaEquipo buscarTarea(Long idTarea) {

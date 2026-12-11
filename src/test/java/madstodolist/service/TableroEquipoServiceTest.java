@@ -96,4 +96,30 @@ public class TableroEquipoServiceTest {
         assertThat(tarea.getEstado()).isEqualTo("PENDIENTE");
         assertThat(tarea.isCompletada()).isFalse();
     }
+
+    @Test
+    public void moverConEstadoNoValidoOSinSerMiembroLanzaExcepcion() {
+        crearEquipo();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        // Estado que no existe o vacío
+        assertThatThrownBy(() -> tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "ARCHIVADA"))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("Estado no válido");
+        assertThatThrownBy(() -> tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, null))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("Estado no válido");
+
+        // Usuario que no es miembro
+        assertThatThrownBy(() -> tareaEquipoService.moverTareaEquipo(tareaId, ajenoId, "HECHA"))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+
+        // La tarea no ha cambiado
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getEstado()).isEqualTo("PENDIENTE");
+
+        // En minúsculas también se acepta
+        assertThat(tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "en_curso").getEstado()).isEqualTo("EN_CURSO");
+    }
 }

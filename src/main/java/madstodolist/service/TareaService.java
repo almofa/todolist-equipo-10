@@ -567,4 +567,17 @@ public class TareaService {
                 .map(this::mapearTarea)
                 .collect(Collectors.toList());
     }
+
+    @Transactional
+    public TareaData restaurarTarea(Long idTarea) {
+        logger.debug("Restaurando tarea " + idTarea + " desde la papelera");
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setEliminada(false);
+        tarea.setFechaEliminacion(null);
+        tarea = tareaRepository.save(tarea);
+        return mapearTarea(tarea);
+    }
 }

@@ -149,21 +149,21 @@
                         <a id="tab-todas"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == null or estadoSeleccionado == 'todas'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='todas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='todas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Todas (' + ${numTodas} + ')'">Todas</a>
                     </li>
                     <li class="nav-item">
                         <a id="tab-pendientes"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == 'pendientes'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='pendientes', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='pendientes', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Pendientes (' + ${numPendientes} + ')'">Pendientes</a>
                     </li>
                     <li class="nav-item">
                         <a id="tab-completadas"
                            class="nav-link"
                            th:classappend="${estadoSeleccionado == 'completadas'} ? 'active'"
-                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='completadas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, orden=${ordenSeleccionado})}"
+                           th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado='completadas', prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiquetaSeleccionada}, orden=${ordenSeleccionado})}"
                            th:text="'Completadas (' + ${numCompletadas} + ')'">Completadas</a>
                     </li>
                 </ul>
@@ -198,6 +198,15 @@
                     <option value="FACIL" th:selected="${dificultadSeleccionada == 'FACIL'}">Fácil</option>
                     <option value="MEDIA" th:selected="${dificultadSeleccionada == 'MEDIA'}">Media</option>
                     <option value="DIFICIL" th:selected="${dificultadSeleccionada == 'DIFICIL'}">Difícil</option>
+                </select>
+
+                <label class="mr-1 small font-weight-bold" for="filtroEtiqueta">Etiqueta:</label>
+                <select class="form-control form-control-sm mr-3 mb-1" id="filtroEtiqueta" name="etiqueta" onchange="this.form.submit()">
+                    <option value="TODAS" th:selected="${etiquetaSeleccionada == 'TODAS'}">Todas</option>
+                    <option th:each="etiqueta : ${etiquetasUsuario}"
+                            th:value="${etiqueta.id}"
+                            th:selected="${etiquetaSeleccionada == etiqueta.id.toString()}"
+                            th:text="${etiqueta.nombre}">Etiqueta</option>
                 </select>
 
                 <label class="mr-1 small font-weight-bold" for="filtroOrden">Ordenar por:</label>
@@ -297,10 +306,13 @@
 
             <!-- Etiquetas de la tarea -->
             <div class="mb-1" th:if="${!tarea.etiquetas.empty}">
-                <span th:each="etiqueta : ${tarea.etiquetas}"
-                      class="badge badge-etiqueta text-white mr-1"
-                      th:style="'background-color:' + ${etiqueta.color}"
-                      th:text="${etiqueta.nombre}">Etiqueta</span>
+                <a th:each="etiqueta : ${tarea.etiquetas}"
+                   class="badge badge-etiqueta text-white mr-1"
+                   draggable="false"
+                   title="Ver solo las tareas con esta etiqueta"
+                   th:href="@{/usuarios/{id}/tareas(id=${usuario.id}, estado=${estadoSeleccionado}, prioridad=${prioridadSeleccionada}, dificultad=${dificultadSeleccionada}, etiqueta=${etiqueta.id}, orden=${ordenSeleccionado})}"
+                   th:style="'background-color:' + ${etiqueta.color}"
+                   th:text="${etiqueta.nombre}">Etiqueta</a>
             </div>
 
             <!-- Título -->
@@ -379,6 +391,7 @@
                     <input type="hidden" name="estado" th:value="${estadoSeleccionado}" />
                     <input type="hidden" name="prioridad" th:value="${prioridadSeleccionada}" />
                     <input type="hidden" name="dificultad" th:value="${dificultadSeleccionada}" />
+                    <input type="hidden" name="etiqueta" th:value="${etiquetaSeleccionada}" />
                     <input type="hidden" name="orden" th:value="${ordenSeleccionado}" />
                     <button type="submit"
                             th:class="${tarea.completada} ? 'btn btn-secondary btn-xs' : 'btn btn-success btn-xs'"

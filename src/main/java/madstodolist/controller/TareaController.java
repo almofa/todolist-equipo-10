@@ -81,6 +81,15 @@ public class TareaController {
         return DIFICULTADES_FILTRO_VALIDAS.contains(normalizada) ? normalizada : "TODAS";
     }
 
+    // Devuelve el id de la etiqueta si es del usuario, o "TODAS" en cualquier otro caso
+    private String normalizarEtiqueta(String etiqueta, Long idUsuario) {
+        return etiquetaService.allEtiquetasUsuario(idUsuario).stream()
+                .map(e -> e.getId().toString())
+                .filter(id -> id.equals(etiqueta))
+                .findFirst()
+                .orElse("TODAS");
+    }
+
     private String normalizarOrden(String orden) {
         if (orden == null || orden.trim().isEmpty()) {
             return "RECIENTES";
@@ -89,7 +98,7 @@ public class TareaController {
         return ORDENES_VALIDOS.contains(normalizada) ? normalizada : "RECIENTES";
     }
 
-    private String construirUrlListado(Long idUsuario, String estado, String prioridad, String dificultad, String orden) {
+    private String construirUrlListado(Long idUsuario, String estado, String prioridad, String dificultad, String etiqueta, String orden) {
         UriComponentsBuilder uriBuilder = UriComponentsBuilder.fromPath("/usuarios/{id}/tareas")
                 .queryParam("estado", (estado == null || estado.trim().isEmpty()) ? "todas" : estado);
         if (!"TODAS".equals(prioridad)) {
@@ -97,6 +106,9 @@ public class TareaController {
         }
         if (!"TODAS".equals(dificultad)) {
             uriBuilder.queryParam("dificultad", dificultad);
+        }
+        if (!"TODAS".equals(etiqueta)) {
+            uriBuilder.queryParam("etiqueta", etiqueta);
         }
         if (!"RECIENTES".equals(orden)) {
             uriBuilder.queryParam("orden", orden);
@@ -158,17 +170,20 @@ public class TareaController {
                                 @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,
                                 @RequestParam(value = "prioridad", required = false, defaultValue = "TODAS") String prioridad,
                                 @RequestParam(value = "dificultad", required = false, defaultValue = "TODAS") String dificultad,
+                                @RequestParam(value = "etiqueta", required = false, defaultValue = "TODAS") String etiqueta,
                                 @RequestParam(value = "orden", required = false, defaultValue = "RECIENTES") String orden,
                                 Model model, HttpSession session) {
 
         comprobarUsuarioLogeado(idUsuario);
         String prioridadNormalizada = normalizarPrioridad(prioridad);
         String dificultadNormalizada = normalizarDificultad(dificultad);
+        String etiquetaNormalizada = normalizarEtiqueta(etiqueta, idUsuario);
+        Long idEtiqueta = "TODAS".equals(etiquetaNormalizada) ? null : Long.valueOf(etiquetaNormalizada);
         String ordenNormalizado = normalizarOrden(orden);
 
         UsuarioData usuario = usuarioService.findById(idUsuario);
         List<TareaData> tareas = tareaService.allTareasUsuarioFiltradasYOrdenadas(
-                idUsuario, estado, prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+                idUsuario, estado, prioridadNormalizada, dificultadNormalizada, idEtiqueta, ordenNormalizado);
 
         List<TareaData> tareasPorHacer = tareas.stream()
                 .filter(t -> !t.isCompletada() && (t.getProgreso() == null || t.getProgreso() == 0))
@@ -183,7 +198,7 @@ public class TareaController {
                 .collect(Collectors.toList());
 
         List<TareaData> tareasMismosFiltros = tareaService.allTareasUsuarioFiltradasYOrdenadas(
-                idUsuario, "todas", prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+                idUsuario, "todas", prioridadNormalizada, dificultadNormalizada, idEtiqueta, ordenNormalizado);
         long numCompletadas = tareasMismosFiltros.stream().filter(TareaData::isCompletada).count();
         long numPendientes = tareasMismosFiltros.size() - numCompletadas;
         int puntosEsfuerzoPendientes = tareasMismosFiltros.stream()
@@ -194,6 +209,7 @@ public class TareaController {
         boolean hayFiltrosActivos = !"todas".equalsIgnoreCase(estado)
                 || !"TODAS".equals(prioridadNormalizada)
                 || !"TODAS".equals(dificultadNormalizada)
+                || idEtiqueta != null
                 || !"RECIENTES".equals(ordenNormalizado);
 
         model.addAttribute("usuario", usuario);
@@ -204,6 +220,8 @@ public class TareaController {
         model.addAttribute("estadoSeleccionado", estado);
         model.addAttribute("prioridadSeleccionada", prioridadNormalizada);
         model.addAttribute("dificultadSeleccionada", dificultadNormalizada);
+        model.addAttribute("etiquetaSeleccionada", etiquetaNormalizada);
+        model.addAttribute("etiquetasUsuario", etiquetaService.allEtiquetasUsuario(idUsuario));
         model.addAttribute("ordenSeleccionado", ordenNormalizado);
         model.addAttribute("numPendientes", numPendientes);
         model.addAttribute("numCompletadas", numCompletadas);
@@ -277,6 +295,7 @@ public class TareaController {
                                      @RequestParam(value = "estado", required = false, defaultValue = "todas") String estado,
                                      @RequestParam(value = "prioridad", required = false, defaultValue = "TODAS") String prioridad,
                                      @RequestParam(value = "dificultad", required = false, defaultValue = "TODAS") String dificultad,
+                                     @RequestParam(value = "etiqueta", required = false, defaultValue = "TODAS") String etiqueta,
                                      @RequestParam(value = "orden", required = false, defaultValue = "RECIENTES") String orden,
                                      RedirectAttributes flash, HttpSession session) {
         TareaData tarea = tareaService.findById(idTarea);
@@ -294,7 +313,7 @@ public class TareaController {
         String dificultadNormalizada = normalizarDificultad(dificultad);
         String ordenNormalizado = normalizarOrden(orden);
 
-        return "redirect:" + construirUrlListado(idUsuario, estado, prioridadNormalizada, dificultadNormalizada, ordenNormalizado);
+        return "redirect:" + construirUrlListado(idUsuario, estado, prioridadNormalizada, dificultadNormalizada, normalizarEtiqueta(etiqueta, idUsuario), ordenNormalizado);
     }
 
     @PostMapping("/tareas/{id}/estado-kanban")

@@ -1030,4 +1030,34 @@ public class TareaServiceTest {
             iaRestTemplate.setRequestFactory(originalFactory);
         }
     }
+
+    @Test
+    public void moverAPapeleraOcultaTareaDeActivasYLaMuestraEnPapelera() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+
+        // WHEN
+        TareaData enPapelera = tareaService.moverAPapelera(tareaId);
+
+        // THEN
+        assertThat(enPapelera.isEliminada()).isTrue();
+        assertThat(enPapelera.getFechaEliminacion()).isNotNull();
+
+        assertThat(tareaService.listarTareasPapelera(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche");
+
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", "RECIENTES"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+
+        assertThat(tareaService.contarTareasPorEstado(usuarioId, false)).isEqualTo(1);
+    }
 }

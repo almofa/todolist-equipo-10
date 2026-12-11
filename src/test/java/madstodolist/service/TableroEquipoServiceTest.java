@@ -67,4 +67,18 @@ public class TableroEquipoServiceTest {
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getEstado()).isEqualTo("EN_CURSO");
         assertThat(tarea.isCompletada()).isFalse();
     }
+
+    @Test
+    public void moverAHechaCompletaLaTareaYSacarlaDeHechaLaDescompleta() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        // A Hecha: queda completada
+        assertThat(tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "HECHA").isCompletada()).isTrue();
+
+        // De vuelta a En curso: deja de estar completada
+        TareaEquipoData tarea = tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "EN_CURSO");
+        assertThat(tarea.isCompletada()).isFalse();
+        assertThat(tarea.getEstado()).isEqualTo("EN_CURSO");
+    }
 }

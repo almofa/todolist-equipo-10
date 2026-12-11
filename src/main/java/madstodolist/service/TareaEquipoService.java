@@ -94,6 +94,8 @@ public class TareaEquipoService {
         TareaEquipo tarea = buscarTarea(idTarea);
         comprobarMiembro(tarea.getEquipo(), idUsuario);
         tarea.setEstado(estado);
+        // Hecha y completada son lo mismo
+        tarea.setCompletada("HECHA".equals(estado));
         return mapear(tarea);
     }
 

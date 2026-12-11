@@ -20,5 +20,13 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
 
     List<Tarea> findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(Long usuarioId);
 
+    List<Tarea> findByUsuarioIdAndCompletadaAndEliminadaFalseOrderByIdAsc(Long usuarioId, boolean completada);
+
+    List<Tarea> findByUsuarioIdAndPrioridadAndEliminadaFalseOrderByIdAsc(Long usuarioId, String prioridad);
+
+    List<Tarea> findByUsuarioIdAndCompletadaAndPrioridadAndEliminadaFalseOrderByIdAsc(Long usuarioId, boolean completada, String prioridad);
+
+    long countByUsuarioIdAndCompletadaAndEliminadaFalse(Long usuarioId, boolean completada);
+
     long countByUsuarioIdAndCompletada(Long usuarioId, boolean completada);
 }

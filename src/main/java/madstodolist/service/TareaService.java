@@ -155,6 +155,7 @@ public class TareaService {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar tareas ");
         }
         return usuario.getTareas().stream()
+                .filter(t -> !t.isEliminada())
                 .map(this::mapearTarea)
                 .sorted(Comparator.comparing(TareaData::getId, Comparator.nullsLast(Comparator.naturalOrder())))
                 .collect(Collectors.toList());
@@ -178,11 +179,11 @@ public class TareaService {
 
         List<Tarea> tareas;
         if (estadoNorm.equalsIgnoreCase("completadas")) {
-            tareas = tareaRepository.findByUsuarioIdAndCompletadaAndPrioridadOrderByIdAsc(idUsuario, true, prioridadValida);
+            tareas = tareaRepository.findByUsuarioIdAndCompletadaAndPrioridadAndEliminadaFalseOrderByIdAsc(idUsuario, true, prioridadValida);
         } else if (estadoNorm.equalsIgnoreCase("pendientes")) {
-            tareas = tareaRepository.findByUsuarioIdAndCompletadaAndPrioridadOrderByIdAsc(idUsuario, false, prioridadValida);
+            tareas = tareaRepository.findByUsuarioIdAndCompletadaAndPrioridadAndEliminadaFalseOrderByIdAsc(idUsuario, false, prioridadValida);
         } else {
-            tareas = tareaRepository.findByUsuarioIdAndPrioridadOrderByIdAsc(idUsuario, prioridadValida);
+            tareas = tareaRepository.findByUsuarioIdAndPrioridadAndEliminadaFalseOrderByIdAsc(idUsuario, prioridadValida);
         }
 
         return tareas.stream()
@@ -332,7 +333,7 @@ public class TareaService {
         } else {
             return allTareasUsuario(idUsuario);
         }
-        return tareaRepository.findByUsuarioIdAndCompletadaOrderByIdAsc(idUsuario, completada)
+        return tareaRepository.findByUsuarioIdAndCompletadaAndEliminadaFalseOrderByIdAsc(idUsuario, completada)
                 .stream()
                 .map(this::mapearTarea)
                 .collect(Collectors.toList());
@@ -344,7 +345,7 @@ public class TareaService {
         if (!usuarioRepository.existsById(idUsuario)) {
             throw new TareaServiceException("Usuario " + idUsuario + " no existe al contar tareas");
         }
-        return tareaRepository.countByUsuarioIdAndCompletada(idUsuario, completada);
+        return tareaRepository.countByUsuarioIdAndCompletadaAndEliminadaFalse(idUsuario, completada);
     }
 
     @Transactional
@@ -540,5 +541,30 @@ public class TareaService {
 
             return findById(tareaCreada.getId());
         });
+    }
+
+    @Transactional
+    public TareaData moverAPapelera(Long idTarea) {
+        logger.debug("Moviendo tarea " + idTarea + " a la papelera");
+        Tarea tarea = tareaRepository.findById(idTarea).orElse(null);
+        if (tarea == null) {
+            throw new TareaServiceException("No existe tarea con id " + idTarea);
+        }
+        tarea.setEliminada(true);
+        tarea.setFechaEliminacion(java.time.LocalDateTime.now());
+        tarea = tareaRepository.save(tarea);
+        return mapearTarea(tarea);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TareaData> listarTareasPapelera(Long idUsuario) {
+        logger.debug("Listando tareas en papelera del usuario " + idUsuario);
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al listar papelera");
+        }
+        return tareaRepository.findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(idUsuario)
+                .stream()
+                .map(this::mapearTarea)
+                .collect(Collectors.toList());
     }
 }

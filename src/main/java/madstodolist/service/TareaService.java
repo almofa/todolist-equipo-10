@@ -580,4 +580,17 @@ public class TareaService {
         tarea = tareaRepository.save(tarea);
         return mapearTarea(tarea);
     }
+
+    @Transactional
+    public void vaciarPapelera(Long idUsuario) {
+        logger.debug("Vaciando papelera del usuario " + idUsuario);
+        if (!usuarioRepository.existsById(idUsuario)) {
+            throw new TareaServiceException("Usuario " + idUsuario + " no existe al vaciar papelera");
+        }
+        List<Tarea> descartadas = tareaRepository.findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(idUsuario);
+        for (Tarea tarea : descartadas) {
+            tarea.getUsuario().getTareas().remove(tarea);
+            tareaRepository.delete(tarea);
+        }
+    }
 }

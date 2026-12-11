@@ -56,6 +56,8 @@ public class TareaEquipoService {
         TareaEquipo tarea = buscarTarea(idTarea);
         comprobarMiembro(tarea.getEquipo(), idUsuario);
         tarea.setCompletada(!tarea.isCompletada());
+        // La columna del tablero sigue al botón: completada -> HECHA, pendiente -> PENDIENTE
+        tarea.setEstado(tarea.isCompletada() ? "HECHA" : "PENDIENTE");
         return mapear(tarea);
     }
 

@@ -81,4 +81,19 @@ public class TableroEquipoServiceTest {
         assertThat(tarea.isCompletada()).isFalse();
         assertThat(tarea.getEstado()).isEqualTo("EN_CURSO");
     }
+
+    @Test
+    public void completarYDescompletarConElBotonActualizaLaColumna() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+        tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "EN_CURSO");
+
+        // ✓ en la página del equipo: pasa a Hecha
+        assertThat(tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, nicoleId).getEstado()).isEqualTo("HECHA");
+
+        // ↺: vuelve a Pendiente
+        TareaEquipoData tarea = tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, nicoleId);
+        assertThat(tarea.getEstado()).isEqualTo("PENDIENTE");
+        assertThat(tarea.isCompletada()).isFalse();
+    }
 }

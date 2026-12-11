@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -19,6 +20,9 @@ public class TareaEquipoService {
 
     // Longitud máxima de la columna titulo (varchar(255))
     private static final int MAX_LONGITUD_TITULO = 255;
+
+    // Columnas del tablero del equipo (historia 009)
+    private static final List<String> ESTADOS = Arrays.asList("PENDIENTE", "EN_CURSO", "HECHA");
 
     @Autowired
     private TareaEquipoRepository tareaEquipoRepository;
@@ -56,6 +60,8 @@ public class TareaEquipoService {
         TareaEquipo tarea = buscarTarea(idTarea);
         comprobarMiembro(tarea.getEquipo(), idUsuario);
         tarea.setCompletada(!tarea.isCompletada());
+        // La columna del tablero sigue al botón: completada -> HECHA, pendiente -> PENDIENTE
+        tarea.setEstado(tarea.isCompletada() ? "HECHA" : "PENDIENTE");
         return mapear(tarea);
     }
 
@@ -89,12 +95,24 @@ public class TareaEquipoService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public TareaEquipoData moverTareaEquipo(Long idTarea, Long idUsuario, String estado) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        estado = normalizarEstado(estado);
+        tarea.setEstado(estado);
+        // Hecha y completada son lo mismo
+        tarea.setCompletada("HECHA".equals(estado));
+        return mapear(tarea);
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();
         data.setId(tarea.getId());
         data.setTitulo(tarea.getTitulo());
         data.setCompletada(tarea.isCompletada());
+        data.setEstado(tarea.getEstado());
         data.setEquipoId(tarea.getEquipo().getId());
         data.setEquipoNombre(tarea.getEquipo().getNombre());
         data.setCreadorId(tarea.getCreador().getId());
@@ -116,6 +134,14 @@ public class TareaEquipoService {
     // Nombre del usuario, o su email si no tiene nombre
     private String nombreVisible(Usuario usuario) {
         return usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail();
+    }
+
+    // Devuelve el estado en mayúsculas o lanza una excepción si no es una columna del tablero
+    private String normalizarEstado(String estado) {
+        String normalizado = (estado == null) ? "" : estado.trim().toUpperCase();
+        if (!ESTADOS.contains(normalizado))
+            throw new TareaEquipoServiceException("Estado no válido: " + estado + " (debe ser PENDIENTE, EN_CURSO o HECHA)");
+        return normalizado;
     }
 
     private TareaEquipo buscarTarea(Long idTarea) {

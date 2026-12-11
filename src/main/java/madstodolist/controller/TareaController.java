@@ -212,6 +212,7 @@ public class TareaController {
         model.addAttribute("numTodas", tareasMismosFiltros.size());
         model.addAttribute("puntosEsfuerzoPendientes", puntosEsfuerzoPendientes);
         model.addAttribute("hayFiltrosActivos", hayFiltrosActivos);
+        model.addAttribute("numPapelera", tareaService.listarTareasPapelera(idUsuario).size());
         return "listaTareas";
     }
 

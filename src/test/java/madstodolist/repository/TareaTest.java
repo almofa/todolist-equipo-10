@@ -448,4 +448,30 @@ public class TareaTest {
         assertThat(futura.isVencida(hoy)).isFalse();
         assertThat(sinFechaFin.isVencida(hoy)).isFalse();
     }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneEliminadaFalseYConsultasPapeleraFiltranCorrectamente() {
+        // GIVEN
+        Usuario usuario = new Usuario("papelera.repo@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea activa = new Tarea(usuario, "Tarea activa");
+        Tarea descartada = new Tarea(usuario, "Tarea descartada");
+        descartada.setEliminada(true);
+        descartada.setFechaEliminacion(java.time.LocalDateTime.now());
+
+        tareaRepository.save(activa);
+        tareaRepository.save(descartada);
+
+        // WHEN
+        java.util.List<Tarea> activas = tareaRepository.findByUsuarioIdAndEliminadaFalseOrderByIdAsc(usuario.getId());
+        java.util.List<Tarea> papelera = tareaRepository.findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(usuario.getId());
+
+        // THEN
+        assertThat(activa.isEliminada()).isFalse();
+        assertThat(activa.getFechaEliminacion()).isNull();
+        assertThat(activas).extracting(Tarea::getTitulo).containsExactly("Tarea activa");
+        assertThat(papelera).extracting(Tarea::getTitulo).containsExactly("Tarea descartada");
+    }
 }

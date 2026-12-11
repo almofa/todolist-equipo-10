@@ -21,6 +21,9 @@ public class TareaEquipoService {
     // Longitud máxima de la columna titulo (varchar(255))
     private static final int MAX_LONGITUD_TITULO = 255;
 
+    // Columnas del tablero del equipo (historia 009)
+    private static final List<String> ESTADOS = Arrays.asList("PENDIENTE", "EN_CURSO", "HECHA");
+
     @Autowired
     private TareaEquipoRepository tareaEquipoRepository;
 
@@ -132,9 +135,6 @@ public class TareaEquipoService {
     private String nombreVisible(Usuario usuario) {
         return usuario.getNombre() != null ? usuario.getNombre() : usuario.getEmail();
     }
-
-    // Columnas del tablero del equipo
-    private static final List<String> ESTADOS = Arrays.asList("PENDIENTE", "EN_CURSO", "HECHA");
 
     // Devuelve el estado en mayúsculas o lanza una excepción si no es una columna del tablero
     private String normalizarEstado(String estado) {

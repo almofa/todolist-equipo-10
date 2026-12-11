@@ -1109,4 +1109,16 @@ public class TareaServiceTest {
         // La papelera del otro usuario sigue intacta
         assertThat(tareaService.listarTareasPapelera(otroId)).hasSize(1);
     }
+
+    @Test
+    public void operacionesPapeleraConIdsInexistentesLanzanExcepcion() {
+        assertThatThrownBy(() -> tareaService.moverAPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.restaurarTarea(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.vaciarPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.listarTareasPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }

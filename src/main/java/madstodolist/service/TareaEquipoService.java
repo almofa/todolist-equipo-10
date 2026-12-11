@@ -95,6 +95,7 @@ public class TareaEquipoService {
         data.setId(tarea.getId());
         data.setTitulo(tarea.getTitulo());
         data.setCompletada(tarea.isCompletada());
+        data.setEstado(tarea.getEstado());
         data.setEquipoId(tarea.getEquipo().getId());
         data.setEquipoNombre(tarea.getEquipo().getNombre());
         data.setCreadorId(tarea.getCreador().getId());

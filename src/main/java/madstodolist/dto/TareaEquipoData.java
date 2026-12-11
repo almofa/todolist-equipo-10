@@ -8,6 +8,7 @@ public class TareaEquipoData {
     private Long id;
     private String titulo;
     private boolean completada;
+    private String estado;
     private Long equipoId;
     private String equipoNombre;
     private Long creadorId;
@@ -21,6 +22,8 @@ public class TareaEquipoData {
     public void setTitulo(String titulo) { this.titulo = titulo; }
     public boolean isCompletada() { return completada; }
     public void setCompletada(boolean completada) { this.completada = completada; }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
     public Long getEquipoId() { return equipoId; }
     public void setEquipoId(Long equipoId) { this.equipoId = equipoId; }
     public String getEquipoNombre() { return equipoNombre; }

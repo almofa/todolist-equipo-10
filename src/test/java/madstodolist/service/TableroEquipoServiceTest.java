@@ -1,0 +1,54 @@
+package madstodolist.service;
+
+import madstodolist.dto.TareaEquipoData;
+import madstodolist.dto.UsuarioData;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// Tests de la historia 009: tablero Kanban de las tareas del equipo
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class TableroEquipoServiceTest {
+
+    @Autowired
+    TareaEquipoService tareaEquipoService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    private Long nicoleId;
+    private Long equipoId;
+
+    Long addUsuario(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    // Equipo con Nicole como miembro
+    void crearEquipo() {
+        nicoleId = addUsuario("nicole@ua", "Nicole");
+        equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+    }
+
+    @Test
+    public void tareaRecienCreadaEstaPendiente() {
+        crearEquipo();
+
+        TareaEquipoData tarea = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login");
+
+        assertThat(tarea.getEstado()).isEqualTo("PENDIENTE");
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getEstado()).isEqualTo("PENDIENTE");
+    }
+}

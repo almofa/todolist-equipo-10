@@ -1080,4 +1080,33 @@ public class TareaServiceTest {
                 .extracting(TareaData::getTitulo)
                 .containsExactly("Lavar coche", "Renovar DNI");
     }
+
+    @Test
+    public void vaciarPapeleraSoloEliminaTareasDescartadasDelUsuario() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaDescartadaId = ids.get("tareaId");
+        tareaService.moverAPapelera(tareaDescartadaId);
+
+        // Otro usuario con su propia tarea en papelera
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro.papelera@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        Long tareaOtroId = tareaService.nuevaTareaUsuario(otroId, "Tarea otro usuario").getId();
+        tareaService.moverAPapelera(tareaOtroId);
+
+        // WHEN
+        tareaService.vaciarPapelera(usuarioId);
+
+        // THEN
+        assertThat(tareaService.listarTareasPapelera(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(tareaDescartadaId)).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+        // La papelera del otro usuario sigue intacta
+        assertThat(tareaService.listarTareasPapelera(otroId)).hasSize(1);
+    }
 }

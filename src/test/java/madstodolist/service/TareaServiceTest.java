@@ -1060,4 +1060,24 @@ public class TareaServiceTest {
 
         assertThat(tareaService.contarTareasPorEstado(usuarioId, false)).isEqualTo(1);
     }
+
+    @Test
+    public void restaurarTareaLaDevuelveAlListadoActivoYSaleDeLaPapelera() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+        tareaService.moverAPapelera(tareaId);
+
+        // WHEN
+        TareaData restaurada = tareaService.restaurarTarea(tareaId);
+
+        // THEN
+        assertThat(restaurada.isEliminada()).isFalse();
+        assertThat(restaurada.getFechaEliminacion()).isNull();
+        assertThat(tareaService.listarTareasPapelera(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+    }
 }

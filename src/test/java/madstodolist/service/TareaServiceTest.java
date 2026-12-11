@@ -1,6 +1,7 @@
 package madstodolist.service;
 
 import madstodolist.dto.EstadisticasTareaData;
+import madstodolist.dto.EtiquetaData;
 import madstodolist.dto.SubtareaData;
 import madstodolist.dto.TareaData;
 import madstodolist.dto.UsuarioData;
@@ -19,6 +20,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +42,9 @@ public class TareaServiceTest {
 
     @Autowired
     TareaService tareaService;
+
+    @Autowired
+    EtiquetaService etiquetaService;
 
     @Autowired
     TareaRepository tareaRepository;
@@ -487,6 +492,87 @@ public class TareaServiceTest {
 
         assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
                 usuarioId, "todas", "TODAS", "IMPOSIBLE", "RECIENTES"))
+                .isInstanceOf(TareaServiceException.class);
+    }
+
+    @Test
+    public void testFiltrarTareasPorEtiqueta() {
+        // GIVEN
+        // Un usuario con dos tareas y dos etiquetas, una de ellas asignada solo a la primera tarea
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        EtiquetaData sinTareas = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Sin tareas", "#dc3545");
+        etiquetaService.asignarEtiquetaATarea(ids.get("tareaId"), casa.getId());
+
+        // WHEN, THEN
+        // Con la etiqueta solo se obtiene la tarea que la tiene
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Lavar coche");
+
+        // Con una etiqueta que no tiene ninguna tarea no se obtiene nada
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", sinTareas.getId(), "RECIENTES")).isEmpty();
+
+        // Sin etiqueta se obtienen todas
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", null, "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Renovar DNI", "Lavar coche");
+    }
+
+    @Test
+    public void testFiltrarTareasPorEtiquetaYOtrosFiltros() {
+        // GIVEN
+        // Varias tareas con la misma etiqueta, y otra que cumple los demás filtros pero no tiene la etiqueta
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        EtiquetaData casa = etiquetaService.nuevaEtiquetaUsuario(usuarioId, "Casa", "#28a745");
+        TareaData buscada = tareaService.nuevaTareaUsuario(usuarioId, "Buscada", "ALTA", "DIFICIL");
+        TareaData hecha = tareaService.nuevaTareaUsuario(usuarioId, "Hecha", "ALTA", "DIFICIL");
+        TareaData otraPrioridad = tareaService.nuevaTareaUsuario(usuarioId, "Otra prioridad", "BAJA", "DIFICIL");
+        TareaData otraDificultad = tareaService.nuevaTareaUsuario(usuarioId, "Otra dificultad", "ALTA", "FACIL");
+        tareaService.nuevaTareaUsuario(usuarioId, "Sin etiqueta", "ALTA", "DIFICIL");
+        tareaService.cambiarEstadoCompletada(hecha.getId());
+        for (TareaData tarea : Arrays.asList(buscada, hecha, otraPrioridad, otraDificultad)) {
+            etiquetaService.asignarEtiquetaATarea(tarea.getId(), casa.getId());
+        }
+
+        // WHEN, THEN
+        // Cada filtro se combina con el de la etiqueta
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "completadas", "TODAS", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Hecha");
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "BAJA", "TODAS", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Otra prioridad");
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "FACIL", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Otra dificultad");
+
+        // Y también todos a la vez
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "pendientes", "ALTA", "DIFICIL", casa.getId(), "RECIENTES"))
+                .extracting(TareaData::getTitulo).containsExactly("Buscada");
+    }
+
+    @Test
+    public void testFiltrarPorEtiquetaNoValidaLanzaExcepcion() {
+        // GIVEN
+        // Una etiqueta que pertenece a otro usuario
+        Long usuarioId = addUsuarioTareasBD().get("usuarioId");
+        UsuarioData otroUsuario = new UsuarioData();
+        otroUsuario.setEmail("otro@ua");
+        otroUsuario.setPassword("123");
+        otroUsuario = usuarioService.registrar(otroUsuario);
+        EtiquetaData ajena = etiquetaService.nuevaEtiquetaUsuario(otroUsuario.getId(), "Ajena", "#28a745");
+
+        // WHEN, THEN
+        // No se puede filtrar ni por ella ni por una que no existe
+        assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", ajena.getId(), "RECIENTES"))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", 9999L, "RECIENTES"))
                 .isInstanceOf(TareaServiceException.class);
     }
 

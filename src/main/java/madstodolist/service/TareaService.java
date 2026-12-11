@@ -192,7 +192,13 @@ public class TareaService {
 
     @Transactional(readOnly = true)
     public List<TareaData> allTareasUsuarioFiltradasYOrdenadas(Long idUsuario, String estado, String prioridad, String dificultad, String orden) {
-        logger.debug("Filtrando y ordenando tareas de usuario " + idUsuario + " estado=" + estado + " prioridad=" + prioridad + " dificultad=" + dificultad + " orden=" + orden);
+        return allTareasUsuarioFiltradasYOrdenadas(idUsuario, estado, prioridad, dificultad, null, orden);
+    }
+
+    // Si idEtiqueta es null no se filtra por etiqueta
+    @Transactional(readOnly = true)
+    public List<TareaData> allTareasUsuarioFiltradasYOrdenadas(Long idUsuario, String estado, String prioridad, String dificultad, Long idEtiqueta, String orden) {
+        logger.debug("Filtrando y ordenando tareas de usuario " + idUsuario + " estado=" + estado + " prioridad=" + prioridad + " dificultad=" + dificultad + " etiqueta=" + idEtiqueta + " orden=" + orden);
         List<TareaData> tareas = allTareasUsuarioPorEstadoYPrioridad(idUsuario, estado, prioridad);
 
         String dificultadNorm = (dificultad == null) ? "" : dificultad.trim();
@@ -200,6 +206,13 @@ public class TareaService {
             String dificultadValida = normalizarYValidarDificultad(dificultadNorm);
             tareas = tareas.stream()
                     .filter(t -> dificultadValida.equals(t.getDificultad()))
+                    .collect(Collectors.toList());
+        }
+
+        if (idEtiqueta != null) {
+            comprobarEtiquetaDeUsuario(idEtiqueta, idUsuario);
+            tareas = tareas.stream()
+                    .filter(t -> tieneEtiqueta(t, idEtiqueta))
                     .collect(Collectors.toList());
         }
 
@@ -219,6 +232,18 @@ public class TareaService {
         tareas.sort(comparador);
 
         return tareas;
+    }
+
+    private void comprobarEtiquetaDeUsuario(Long idEtiqueta, Long idUsuario) {
+        boolean esSuya = etiquetaService.allEtiquetasUsuario(idUsuario).stream()
+                .anyMatch(e -> idEtiqueta.equals(e.getId()));
+        if (!esSuya) {
+            throw new TareaServiceException("El usuario " + idUsuario + " no tiene ninguna etiqueta con id " + idEtiqueta);
+        }
+    }
+
+    private boolean tieneEtiqueta(TareaData tarea, Long idEtiqueta) {
+        return tarea.getEtiquetas().stream().anyMatch(e -> idEtiqueta.equals(e.getId()));
     }
 
     @Transactional(readOnly = true)

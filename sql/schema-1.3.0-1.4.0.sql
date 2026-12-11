@@ -16,6 +16,11 @@ ALTER TABLE public.tareas ADD COLUMN progreso integer NOT NULL DEFAULT 0;
 ALTER TABLE public.tareas ADD COLUMN fecha_inicio date;
 ALTER TABLE public.tareas ADD COLUMN fecha_fin date;
 
+-- ===== Tareas: papelera de reciclaje (016) =====
+
+ALTER TABLE public.tareas ADD COLUMN eliminada boolean NOT NULL DEFAULT false;
+ALTER TABLE public.tareas ADD COLUMN fecha_eliminacion timestamp without time zone;
+
 -- ===== Equipos: líder del equipo =====
 
 ALTER TABLE public.equipos ADD COLUMN lider_id bigint;

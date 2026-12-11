@@ -89,6 +89,14 @@ public class TareaEquipoService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional
+    public TareaEquipoData moverTareaEquipo(Long idTarea, Long idUsuario, String estado) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        tarea.setEstado(estado);
+        return mapear(tarea);
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();

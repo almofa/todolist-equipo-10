@@ -51,4 +51,20 @@ public class TableroEquipoServiceTest {
         assertThat(tarea.getEstado()).isEqualTo("PENDIENTE");
         assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getEstado()).isEqualTo("PENDIENTE");
     }
+
+    @Test
+    public void miembroMueveUnaTareaAEnCurso() {
+        crearEquipo();
+        Long anaId = addUsuario("ana@ua", "Ana");
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        // Ana (otra miembro) mueve la tarea a En curso
+        TareaEquipoData tarea = tareaEquipoService.moverTareaEquipo(tareaId, anaId, "EN_CURSO");
+
+        // El cambio se guarda y lo ven los demás miembros
+        assertThat(tarea.getEstado()).isEqualTo("EN_CURSO");
+        assertThat(tareaEquipoService.tareasEquipo(equipoId, nicoleId).get(0).getEstado()).isEqualTo("EN_CURSO");
+        assertThat(tarea.isCompletada()).isFalse();
+    }
 }

@@ -1030,4 +1030,95 @@ public class TareaServiceTest {
             iaRestTemplate.setRequestFactory(originalFactory);
         }
     }
+
+    @Test
+    public void moverAPapeleraOcultaTareaDeActivasYLaMuestraEnPapelera() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+
+        // WHEN
+        TareaData enPapelera = tareaService.moverAPapelera(tareaId);
+
+        // THEN
+        assertThat(enPapelera.isEliminada()).isTrue();
+        assertThat(enPapelera.getFechaEliminacion()).isNotNull();
+
+        assertThat(tareaService.listarTareasPapelera(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche");
+
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+
+        assertThat(tareaService.allTareasUsuarioFiltradasYOrdenadas(
+                usuarioId, "todas", "TODAS", "TODAS", "RECIENTES"))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+
+        assertThat(tareaService.contarTareasPorEstado(usuarioId, false)).isEqualTo(1);
+    }
+
+    @Test
+    public void restaurarTareaLaDevuelveAlListadoActivoYSaleDeLaPapelera() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaId = ids.get("tareaId"); // "Lavar coche"
+        tareaService.moverAPapelera(tareaId);
+
+        // WHEN
+        TareaData restaurada = tareaService.restaurarTarea(tareaId);
+
+        // THEN
+        assertThat(restaurada.isEliminada()).isFalse();
+        assertThat(restaurada.getFechaEliminacion()).isNull();
+        assertThat(tareaService.listarTareasPapelera(usuarioId)).isEmpty();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Lavar coche", "Renovar DNI");
+    }
+
+    @Test
+    public void vaciarPapeleraSoloEliminaTareasDescartadasDelUsuario() {
+        // GIVEN
+        Map<String, Long> ids = addUsuarioTareasBD();
+        Long usuarioId = ids.get("usuarioId");
+        Long tareaDescartadaId = ids.get("tareaId");
+        tareaService.moverAPapelera(tareaDescartadaId);
+
+        // Otro usuario con su propia tarea en papelera
+        UsuarioData otro = new UsuarioData();
+        otro.setEmail("otro.papelera@ua");
+        otro.setPassword("123");
+        Long otroId = usuarioService.registrar(otro).getId();
+        Long tareaOtroId = tareaService.nuevaTareaUsuario(otroId, "Tarea otro usuario").getId();
+        tareaService.moverAPapelera(tareaOtroId);
+
+        // WHEN
+        tareaService.vaciarPapelera(usuarioId);
+
+        // THEN
+        assertThat(tareaService.listarTareasPapelera(usuarioId)).isEmpty();
+        assertThat(tareaService.findById(tareaDescartadaId)).isNull();
+        assertThat(tareaService.allTareasUsuario(usuarioId))
+                .extracting(TareaData::getTitulo)
+                .containsExactly("Renovar DNI");
+        // La papelera del otro usuario sigue intacta
+        assertThat(tareaService.listarTareasPapelera(otroId)).hasSize(1);
+    }
+
+    @Test
+    public void operacionesPapeleraConIdsInexistentesLanzanExcepcion() {
+        assertThatThrownBy(() -> tareaService.moverAPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.restaurarTarea(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.vaciarPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+        assertThatThrownBy(() -> tareaService.listarTareasPapelera(99999L))
+                .isInstanceOf(TareaServiceException.class);
+    }
 }

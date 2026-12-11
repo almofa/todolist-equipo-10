@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tareas")
@@ -41,6 +42,12 @@ public class Tarea implements Serializable {
 
     @Column(name = "fecha_fin")
     private LocalDate fechaFin;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean eliminada = false;
+
+    @Column(name = "fecha_eliminacion")
+    private LocalDateTime fechaEliminacion;
 
 
     @NotNull
@@ -166,6 +173,21 @@ public class Tarea implements Serializable {
         return etiquetas;
     }
 
+    public boolean isEliminada() {
+        return eliminada;
+    }
+
+    public void setEliminada(boolean eliminada) {
+        this.eliminada = eliminada;
+    }
+
+    public java.time.LocalDateTime getFechaEliminacion() {
+        return fechaEliminacion;
+    }
+
+    public void setFechaEliminacion(java.time.LocalDateTime fechaEliminacion) {
+        this.fechaEliminacion = fechaEliminacion;
+    }
     // Método helper para añadir una etiqueta y mantener la relación inversa
     public void addEtiqueta(Etiqueta etiqueta) {
         if (etiquetas.add(etiqueta)) {
@@ -179,6 +201,8 @@ public class Tarea implements Serializable {
             etiqueta.getTareas().remove(this);
         }
     }
+
+
 
     @Override
     public boolean equals(Object o) {

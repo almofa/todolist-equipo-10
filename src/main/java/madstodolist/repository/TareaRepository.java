@@ -15,6 +15,18 @@ public interface TareaRepository extends CrudRepository<Tarea, Long> {
     List<Tarea> findByUsuarioIdAndDificultadOrderByIdAsc(Long usuarioId, String dificultad);
 
     List<Tarea> findByUsuarioIdAndCompletadaAndDificultadOrderByIdAsc(Long usuarioId, boolean completada, String dificultad);
-    // Spring Data genera un SELECT COUNT(*) a partir del nombre del método
+
+    List<Tarea> findByUsuarioIdAndEliminadaFalseOrderByIdAsc(Long usuarioId);
+
+    List<Tarea> findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(Long usuarioId);
+
+    List<Tarea> findByUsuarioIdAndCompletadaAndEliminadaFalseOrderByIdAsc(Long usuarioId, boolean completada);
+
+    List<Tarea> findByUsuarioIdAndPrioridadAndEliminadaFalseOrderByIdAsc(Long usuarioId, String prioridad);
+
+    List<Tarea> findByUsuarioIdAndCompletadaAndPrioridadAndEliminadaFalseOrderByIdAsc(Long usuarioId, boolean completada, String prioridad);
+
+    long countByUsuarioIdAndCompletadaAndEliminadaFalse(Long usuarioId, boolean completada);
+
     long countByUsuarioIdAndCompletada(Long usuarioId, boolean completada);
 }

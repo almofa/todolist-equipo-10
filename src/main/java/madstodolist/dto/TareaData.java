@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.time.LocalDateTime;
 
 public class TareaData implements Serializable {
 
@@ -22,6 +23,8 @@ public class TareaData implements Serializable {
     private LocalDate fechaInicio;
     private LocalDate fechaFin;
     private boolean vencida;
+    private boolean eliminada;
+    private LocalDateTime fechaEliminacion;
 
 
     public Long getId() {
@@ -169,6 +172,21 @@ public class TareaData implements Serializable {
         return "background-color: " + fondos[idx] + "; border-left: 4px solid " + bordes[idx] + ";";
     }
 
+    public boolean isEliminada() {
+        return eliminada;
+    }
+
+    public void setEliminada(boolean eliminada) {
+        this.eliminada = eliminada;
+    }
+
+    public java.time.LocalDateTime getFechaEliminacion() {
+        return fechaEliminacion;
+    }
+
+    public void setFechaEliminacion(java.time.LocalDateTime fechaEliminacion) {
+        this.fechaEliminacion = fechaEliminacion;
+    }
 
     @Override
     public boolean equals(Object o) {

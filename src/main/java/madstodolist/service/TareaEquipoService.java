@@ -1,9 +1,12 @@
 package madstodolist.service;
 
+import madstodolist.dto.ComentarioTareaEquipoData;
 import madstodolist.dto.TareaEquipoData;
+import madstodolist.model.ComentarioTareaEquipo;
 import madstodolist.model.Equipo;
 import madstodolist.model.TareaEquipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.ComentarioTareaEquipoRepository;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaEquipoRepository;
 import madstodolist.repository.UsuarioRepository;
@@ -12,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -23,6 +27,8 @@ public class TareaEquipoService {
 
     // Columnas del tablero del equipo (historia 009)
     private static final List<String> ESTADOS = Arrays.asList("PENDIENTE", "EN_CURSO", "HECHA");
+    // Longitud máxima de un comentario (columna texto varchar(500))
+    private static final int MAX_LONGITUD_COMENTARIO = 500;
 
     @Autowired
     private TareaEquipoRepository tareaEquipoRepository;
@@ -32,6 +38,9 @@ public class TareaEquipoService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ComentarioTareaEquipoRepository comentarioRepository;
 
     @Transactional
     public TareaEquipoData crearTareaEquipo(Long idEquipo, Long idUsuario, String titulo) {
@@ -106,6 +115,48 @@ public class TareaEquipoService {
         return mapear(tarea);
     }
 
+    // ===== Comentarios en las tareas de equipo (historia 010) =====
+
+    // Detalle de una tarea de equipo (solo para los miembros del equipo)
+    @Transactional(readOnly = true)
+    public TareaEquipoData tareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        return mapear(tarea);
+    }
+
+    @Transactional
+    public ComentarioTareaEquipoData comentarTareaEquipo(Long idTarea, Long idUsuario, String texto) {
+        if (texto == null || texto.trim().isEmpty())
+            throw new TareaEquipoServiceException("El comentario no puede estar vacío");
+        if (texto.length() > MAX_LONGITUD_COMENTARIO)
+            throw new TareaEquipoServiceException("El comentario no puede tener más de " + MAX_LONGITUD_COMENTARIO + " caracteres");
+        TareaEquipo tarea = buscarTarea(idTarea);
+        Usuario autor = comprobarMiembro(tarea.getEquipo(), idUsuario);
+        ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());
+        comentarioRepository.save(comentario);
+        return mapearComentario(comentario);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComentarioTareaEquipoData> comentariosTareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        return comentarioRepository.findByTareaIdOrderByFechaAscIdAsc(idTarea).stream()
+                .map(this::mapearComentario)
+                .collect(Collectors.toList());
+    }
+
+    private ComentarioTareaEquipoData mapearComentario(ComentarioTareaEquipo comentario) {
+        ComentarioTareaEquipoData data = new ComentarioTareaEquipoData();
+        data.setId(comentario.getId());
+        data.setTexto(comentario.getTexto());
+        data.setFecha(comentario.getFecha());
+        data.setAutorId(comentario.getAutor().getId());
+        data.setAutorNombre(nombreVisible(comentario.getAutor()));
+        return data;
+    }
+
     // Convierte la entidad en el DTO que se pasa a la vista
     private TareaEquipoData mapear(TareaEquipo tarea) {
         TareaEquipoData data = new TareaEquipoData();
@@ -121,6 +172,8 @@ public class TareaEquipoService {
             data.setAsignadoId(tarea.getAsignado().getId());
             data.setAsignadoNombre(nombreVisible(tarea.getAsignado()));
         }
+        // Se cuenta dentro de la transacción, porque la relación es LAZY
+        data.setNumComentarios(tarea.getComentarios().size());
         return data;
     }
 

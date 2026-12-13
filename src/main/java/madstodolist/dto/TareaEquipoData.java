@@ -15,6 +15,7 @@ public class TareaEquipoData {
     private String creadorNombre;
     private Long asignadoId;
     private String asignadoNombre;
+    private int numComentarios;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -36,6 +37,8 @@ public class TareaEquipoData {
     public void setAsignadoId(Long asignadoId) { this.asignadoId = asignadoId; }
     public String getAsignadoNombre() { return asignadoNombre; }
     public void setAsignadoNombre(String asignadoNombre) { this.asignadoNombre = asignadoNombre; }
+    public int getNumComentarios() { return numComentarios; }
+    public void setNumComentarios(int numComentarios) { this.numComentarios = numComentarios; }
 
     @Override
     public boolean equals(Object o) {

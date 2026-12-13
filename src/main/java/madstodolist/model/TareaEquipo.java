@@ -3,6 +3,8 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 // Tarea que pertenece a un equipo y que ven todos sus miembros.
@@ -43,6 +45,10 @@ public class TareaEquipo implements Serializable {
     @JoinColumn(name = "asignado_id")
     private Usuario asignado;
 
+    // Comentarios de la tarea (historia 010). Al borrar la tarea se borran también sus comentarios.
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<ComentarioTareaEquipo> comentarios = new ArrayList<>();
+
     // Constructor vacío necesario para JPA/Hibernate
     public TareaEquipo() {}
 
@@ -65,6 +71,7 @@ public class TareaEquipo implements Serializable {
     public Usuario getCreador() { return creador; }
     public void setCreador(Usuario creador) { this.creador = creador; }
     public Usuario getAsignado() { return asignado; }
+    public List<ComentarioTareaEquipo> getComentarios() { return comentarios; }
     public void setAsignado(Usuario asignado) { this.asignado = asignado; }
 
     @Override

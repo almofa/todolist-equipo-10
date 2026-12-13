@@ -1,0 +1,74 @@
+package madstodolist.service;
+
+import madstodolist.dto.ComentarioTareaEquipoData;
+import madstodolist.dto.UsuarioData;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// Tests de la historia 010: comentarios en las tareas de equipo
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class ComentarioTareaEquipoServiceTest {
+
+    @Autowired
+    TareaEquipoService tareaEquipoService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    private Long nicoleId;
+    private Long anaId;
+    private Long equipoId;
+    private Long tareaId;
+
+    Long addUsuario(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    // Equipo con Nicole y Ana como miembros y una tarea
+    void crearEquipoConTarea() {
+        nicoleId = addUsuario("nicole@ua", "Nicole");
+        anaId = addUsuario("ana@ua", "Ana");
+        equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Preparar la base de datos").getId();
+    }
+
+    @Test
+    public void miembrosComentanUnaTareaYVenLaConversacionEnOrden() {
+        crearEquipoConTarea();
+        LocalDateTime antes = LocalDateTime.now().minusSeconds(1);
+
+        // WHEN: Ana comenta y después Nicole
+        ComentarioTareaEquipoData comentario = tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "He creado las tablas");
+        tareaEquipoService.comentarTareaEquipo(tareaId, nicoleId, "Perfecto, gracias");
+
+        // THEN: el comentario tiene autor y fecha
+        assertThat(comentario.getId()).isNotNull();
+        assertThat(comentario.getAutorNombre()).isEqualTo("Ana");
+        assertThat(comentario.getFecha()).isAfter(antes);
+
+        // y los dos miembros ven la conversación del más antiguo al más reciente
+        List<ComentarioTareaEquipoData> comentarios = tareaEquipoService.comentariosTareaEquipo(tareaId, nicoleId);
+        assertThat(comentarios).extracting(ComentarioTareaEquipoData::getTexto)
+                .containsExactly("He creado las tablas", "Perfecto, gracias");
+        assertThat(comentarios).extracting(ComentarioTareaEquipoData::getAutorNombre)
+                .containsExactly("Ana", "Nicole");
+    }
+}

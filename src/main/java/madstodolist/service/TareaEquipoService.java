@@ -1,9 +1,12 @@
 package madstodolist.service;
 
+import madstodolist.dto.ComentarioTareaEquipoData;
 import madstodolist.dto.TareaEquipoData;
+import madstodolist.model.ComentarioTareaEquipo;
 import madstodolist.model.Equipo;
 import madstodolist.model.TareaEquipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.ComentarioTareaEquipoRepository;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaEquipoRepository;
 import madstodolist.repository.UsuarioRepository;
@@ -11,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -28,6 +32,9 @@ public class TareaEquipoService {
 
     @Autowired
     private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private ComentarioTareaEquipoRepository comentarioRepository;
 
     @Transactional
     public TareaEquipoData crearTareaEquipo(Long idEquipo, Long idUsuario, String titulo) {
@@ -87,6 +94,34 @@ public class TareaEquipoService {
         return tareaEquipoRepository.findByAsignadoIdOrderByEquipoNombreAscEquipoIdAscIdAsc(idUsuario).stream()
                 .map(this::mapear)
                 .collect(Collectors.toList());
+    }
+
+    // ===== Comentarios en las tareas de equipo (historia 010) =====
+
+    @Transactional
+    public ComentarioTareaEquipoData comentarTareaEquipo(Long idTarea, Long idUsuario, String texto) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        Usuario autor = usuarioRepository.findById(idUsuario).orElse(null);
+        ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());
+        comentarioRepository.save(comentario);
+        return mapearComentario(comentario);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ComentarioTareaEquipoData> comentariosTareaEquipo(Long idTarea, Long idUsuario) {
+        return comentarioRepository.findByTareaIdOrderByFechaAscIdAsc(idTarea).stream()
+                .map(this::mapearComentario)
+                .collect(Collectors.toList());
+    }
+
+    private ComentarioTareaEquipoData mapearComentario(ComentarioTareaEquipo comentario) {
+        ComentarioTareaEquipoData data = new ComentarioTareaEquipoData();
+        data.setId(comentario.getId());
+        data.setTexto(comentario.getTexto());
+        data.setFecha(comentario.getFecha());
+        data.setAutorId(comentario.getAutor().getId());
+        data.setAutorNombre(nombreVisible(comentario.getAutor()));
+        return data;
     }
 
     // Convierte la entidad en el DTO que se pasa a la vista

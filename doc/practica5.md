@@ -73,6 +73,11 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **006 IA generativa de tareas** | Generar tareas automáticamente con IA. |
 | **016 Papelera de reciclaje** | Las tareas borradas van a una papelera, desde donde se pueden recuperar o borrar definitivamente. |
 
+**Decisiones técnicas:**
+- La prioridad y la dificultad son columnas de `tareas` con valor por defecto `MEDIA`, para que las tareas que ya existían en producción sigan siendo válidas tras la migración.
+- La papelera es un **borrado lógico**: borrar una tarea solo marca `eliminada = true` y guarda `fecha_eliminacion`. Restaurarla desmarca el campo, y solo «Vaciar papelera» la borra de verdad. Los listados normales ignoran las tareas eliminadas.
+- La IA (`GeneradorTareasIAService`) llama a una API externa con `RestTemplate`. El proveedor (Gemini u OpenAI) se detecta por el prefijo de la clave de API, y si la API falla o no hay clave se usa un analizador local, así que la funcionalidad nunca deja de responder.
+
 ### Etiquetas (Iker)
 
 | Historia | Qué puede hacer el usuario |
@@ -81,6 +86,12 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **013 Etiquetar una tarea** | Poner una o varias etiquetas a cada tarea y verlas en el listado. |
 | **014 Filtrar tareas por etiqueta** | Filtrar el listado por etiqueta, combinándolo con los demás filtros. |
 | **015 Tareas vencidas resaltadas** | Las tareas pendientes con la fecha límite pasada se resaltan como «Vencida». |
+
+**Decisiones técnicas:**
+- Entidad nueva `Etiqueta`, que pertenece a un usuario (cada uno tiene las suyas). La relación con las tareas es `@ManyToMany` con la tabla `tarea_etiqueta`, porque una tarea puede tener varias etiquetas y una etiqueta, varias tareas.
+- Al borrar una etiqueta, antes se quita de todas sus tareas, para que no falle la clave ajena.
+- El filtro por etiqueta se añadió al método de filtrado que ya existía, así que se combina con los filtros de estado, prioridad y dificultad.
+- «Vencida» no se guarda en la base de datos: lo calcula `Tarea.isVencida()` comparando la fecha de fin con la de hoy, y una tarea completada nunca está vencida.
 
 ### Planificación y líder de equipo (Óscar)
 
@@ -91,6 +102,13 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **Crear subtareas** | Dividir una tarea en subtareas y ver su progreso. |
 | **Crear calendario para tareas** | Ver las tareas en un calendario según su fecha de creación y de fin. |
 | **Listar estadísticas** | Ver estadísticas del progreso: total, realizadas, pendientes y progreso medio. |
+
+**Decisiones técnicas:**
+- El progreso es una columna de `tareas` con valor entre 0 y 100. El propio modelo lo limita a ese rango.
+- Entidad nueva `Subtarea`, unida a su tarea con `cascade = ALL` y `orphanRemoval`. Si una tarea tiene subtareas, su progreso se calcula solo a partir de las completadas, y al llegar al 100 % la tarea se marca como completada.
+- El líder es una relación `@ManyToOne` de `Equipo` con `Usuario` (columna `lider_id`). Solo el líder actual puede transferir el liderazgo, y si sale del equipo pasa a otro miembro.
+- El calendario usa las fechas de inicio y de fin de cada tarea: una tarea aparece en todos los días entre las dos.
+- Las estadísticas se calculan en el servicio a partir de las tareas del usuario, sin guardar nada nuevo en la base de datos.
 
 ## Mejoras técnicas
 
@@ -108,7 +126,7 @@ Además de las historias de usuario, durante el sprint hicimos estas mejoras:
 
 ## Evolución de los tableros
 
-El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
+Capturas de los dos tableros en distintos momentos del sprint.
 
 ### Tablero Trello
 
@@ -126,7 +144,6 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 | 1 | 10/12/2026 | ![GitHub 10/12/2026](github_2026-12-10.png) |
 | 2 | 13/12/2026 | ![GitHub 13/12/2026](github_2026-12-13.jpg) |
 | 3 | 13/12/2026 (noche, sprint terminado: todo en *Done*) | ![GitHub 13/12/2026 sprint terminado](github_2026-12-13-final.jpg) |
-| 4 | _pendiente_ | _pendiente (al cerrar el sprint)_ |
 
 ## Sesiones de pair programming
 

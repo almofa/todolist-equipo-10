@@ -116,31 +116,34 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 
 ## Sesiones de pair programming
 
-Hicimos las dos sesiones el **miércoles 09/12/2026 en la biblioteca**, los cuatro juntos. Cada sesión tuvo **4 turnos de 20 minutos** con dos parejas trabajando a la vez. Para que todos trabajásemos con todos, cambiamos de pareja cada dos turnos y recorrimos las tres combinaciones posibles de parejas.
+Hicimos dos sesiones en la **biblioteca**, los cuatro juntos. Cada sesión tuvo **4 turnos de 20 minutos** con dos parejas trabajando a la vez. Para que todos trabajásemos con todos, fuimos cambiando de pareja y recorrimos las tres combinaciones posibles.
 
-En cada pareja, el **piloto** escribía el código en su ordenador y hacía los commits, y el **copiloto** revisaba lo que se escribía, preguntaba por las decisiones y avisaba de los errores. Por eso cada commit de la sesión aparece con el nombre de quien era piloto en ese momento.
+En cada pareja, el **piloto** escribía el código y el **copiloto** revisaba lo que se escribía, preguntaba por las decisiones y avisaba de los errores. Los roles se intercambiaban en cada turno, y el piloto trabajaba en su propia historia.
 
-### Sesión 1 · 09/12/2026, 13:30 – 14:50 (80 minutos)
-
-| Turnos | Pareja A | Pareja B |
-|---|---|---|
-| 1 y 2 (13:30 – 14:10) | Iker (piloto) · Óscar (copiloto) | Àlex (piloto) · Nicole (copiloto) |
-| 3 y 4 (14:10 – 14:50) | Iker (piloto) · Nicole (copiloto) | Àlex (piloto) · Óscar (copiloto) |
-
-**Qué se hizo:**
-- **Iker · 012 Gestionar mis etiquetas (servicio):** tests 1 a 13 con TDD, desde crear una etiqueta en memoria hasta guardarla, listarla, modificarla, borrarla y validar que el nombre no esté vacío ni repetido. Los copilotos insistieron en comprobar los casos de error (usuario inexistente, nombre repetido) antes de dar por buena cada funcionalidad.
-- **Àlex · 006 IA generativa de tareas (servicio):** generación de tareas y subtareas desde lenguaje natural, limpieza de prefijos en el título, títulos largos acotados a 80 caracteres y tests de la API externa con `MockRestServiceServer`. Durante la revisión salieron mejoras de seguridad y de timeouts que se aplicaron en el refactor final.
-
-### Sesión 2 · 09/12/2026, 16:40 – 18:00 (80 minutos)
+### Sesión 1 · lunes 07/12/2026 por la mañana (80 minutos)
 
 | Turnos | Pareja A | Pareja B |
 |---|---|---|
-| 1 a 4 (16:40 – 18:00) | Àlex · Iker (se turnan de piloto) | Nicole (piloto) · Óscar (copiloto) |
+| 1 y 2 | Iker · Óscar | Àlex · Nicole |
+| 3 y 4 | Iker · Nicole | Àlex · Óscar |
 
 **Qué se hizo:**
-- **Àlex · 006 IA generativa (vista y controller):** endpoint para crear tareas con IA, formulario en el listado de tareas, configuración del modelo y de la API key.
-- **Iker · 013 Etiquetar una tarea:** relación entre tareas y etiquetas, asignar y quitar etiquetas y borrar etiquetas que ya están en tareas.
-- **Nicole · 007 Tareas de equipo:** test del título demasiado largo, refactor del `hashCode` de `TareaEquipo` y la sección «Tareas del equipo» en la página de detalle del equipo.
+- **Iker · 012 Gestionar mis etiquetas (servicio):** crear, listar, modificar y borrar etiquetas con TDD. Los copilotos insistieron en probar los casos de error (usuario inexistente, nombre vacío o repetido).
+- **Àlex · 006 IA generativa de tareas (servicio):** generar tareas y subtareas a partir de un texto y limpiar el título generado.
+- **Óscar · Crear subtareas:** añadir subtareas a una tarea y calcular su progreso.
+- **Nicole · 007 Tareas de equipo (servicio):** entidad `TareaEquipo`, crear y listar las tareas de un equipo y comprobar que solo los miembros pueden verlas.
+
+### Sesión 2 · miércoles 09/12/2026 por la tarde (80 minutos)
+
+| Turnos | Pareja A | Pareja B |
+|---|---|---|
+| 1 a 4 | Àlex · Iker | Nicole · Óscar |
+
+**Qué se hizo:**
+- **Àlex · 006 IA generativa (vista y controller):** formulario para crear tareas con IA desde el listado de tareas y configuración de la API key.
+- **Iker · 013 Etiquetar una tarea:** asignar y quitar etiquetas a una tarea y borrar etiquetas que ya están en tareas.
+- **Óscar · Crear subtareas:** continuación de la sesión anterior.
+- **Nicole · 007 Tareas de equipo (vista):** la sección «Tareas del equipo» en la página de detalle del equipo.
 
 ### Conclusiones
 

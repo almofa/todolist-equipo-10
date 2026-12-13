@@ -131,4 +131,17 @@ ALTER TABLE ONLY public.actividades_equipo
 ALTER TABLE ONLY public.actividades_equipo
     ADD CONSTRAINT fks3i419l587cpms15441cm43to FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
 
+-- ===== 017 Roles en el equipo: colaboradores de cada equipo =====
+CREATE TABLE public.equipo_colaboradores (
+    equipo_id bigint NOT NULL,
+    usuario_id bigint NOT NULL
+);
+ALTER TABLE public.equipo_colaboradores OWNER TO mads;
+ALTER TABLE ONLY public.equipo_colaboradores
+    ADD CONSTRAINT equipo_colaboradores_pkey PRIMARY KEY (equipo_id, usuario_id);
+ALTER TABLE ONLY public.equipo_colaboradores
+    ADD CONSTRAINT fk8ksw1utaatv17jxe0xbg6imky FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id);
+ALTER TABLE ONLY public.equipo_colaboradores
+    ADD CONSTRAINT fkhsjidlwfl7uo94y6h86cexbcc FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
+
 COMMIT;

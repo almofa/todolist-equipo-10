@@ -51,6 +51,19 @@ public class Equipo implements Serializable {
     @JoinColumn(name = "lider_id")
     private Usuario lider;
 
+    // Miembros que ayudan al líder a organizar el equipo (historia 017)
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "equipo_colaboradores",
+            joinColumns = @JoinColumn(name = "equipo_id"),
+            inverseJoinColumns = @JoinColumn(name = "usuario_id")
+    )
+    private Set<Usuario> colaboradores = new HashSet<>();
+
+    public Set<Usuario> getColaboradores() {
+        return colaboradores;
+    }
+
     public Usuario getLider() {
         return lider;
     }

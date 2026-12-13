@@ -31,13 +31,12 @@ Equipo 10: Àlex Morell, Iker Roig, Óscar y Nicole Peiró.
 Hemos seguido el flujo de trabajo de la práctica 4, organizado como un sprint de Scrum:
 
 1. **Backlog del producto en Trello.** Cada historia de usuario es una tarjeta con título, descripción, detalles, condiciones de satisfacción y una etiqueta con su tamaño (1 o 2 puntos). Las tarjetas pasan por las columnas *Backlog → Seleccionadas → En marcha → En prueba → Terminadas*.
-2. **Google Doc de cada historia.** Cuando una historia pasa a *Seleccionadas*, su responsable escribe un documento público con la descripción, los detalles, un boceto de la interfaz y las condiciones de satisfacción (COS). Se adjunta a la tarjeta y solo entonces la historia pasa a *En marcha*.
-3. **Backlog del sprint en GitHub.** Cada historia se divide en uno o más issues, normalmente uno para el servicio y otro para la vista y el controller. Los issues llevan la etiqueta de su historia y pasan por *Sprint backlog → In progress → In pull request → Done*.
-4. **Una rama por issue** creada desde `develop`, con nombres como `feature/009-tablero-equipo-service`.
-5. **TDD.** Cada funcionalidad se desarrolla con ciclos de test en rojo → código en verde → refactor, con un commit por ciclo (`Primer test - …`, `Refactor - …`).
-6. **Pull request a `develop`** con al menos una aprobación de otro miembro del equipo. GitHub Actions lanza los tests en cada PR.
-7. **Prueba manual.** Cuando todos los PRs de una historia están en `develop`, la tarjeta pasa a *En prueba* con un enlace al commit. Otro miembro comprueba sus COS con PostgreSQL y la pasa a *Terminadas*.
-8. **Migración de la base de datos.** Cada historia que cambia el modelo añade sus cambios a `sql/schema-1.3.0-1.4.0.sql`, para que la release no tenga que hacerlo todo al final.
+2. **Backlog del sprint en GitHub.** Cada historia se divide en uno o más issues, normalmente uno para el servicio y otro para la vista y el controller. Los issues llevan la etiqueta de su historia y pasan por *Sprint backlog → In progress → In pull request → Done*.
+3. **Una rama por issue** creada desde `develop`, con nombres como `feature/009-tablero-equipo-service`.
+4. **TDD.** Cada funcionalidad se desarrolla con ciclos de test en rojo → código en verde → refactor, con un commit por ciclo (`Primer test - …`, `Refactor - …`).
+5. **Pull request a `develop`** con al menos una aprobación de otro miembro del equipo. GitHub Actions lanza los tests en cada PR.
+6. **Prueba manual.** Cuando todos los PRs de una historia están en `develop`, la tarjeta pasa a *En prueba* con un enlace al commit. Otro miembro comprueba sus condiciones de satisfacción con PostgreSQL y la pasa a *Terminadas*.
+7. **Migración de la base de datos.** Cada historia que cambia el modelo añade sus cambios a `sql/schema-1.3.0-1.4.0.sql`, para que la release no tenga que hacerlo todo al final.
 
 ## Nuevas funcionalidades
 
@@ -45,13 +44,13 @@ Hemos seguido el flujo de trabajo de la práctica 4, organizado como un sprint d
 
 Hasta ahora los equipos solo tenían miembros. Esta épica los convierte en un espacio de trabajo compartido.
 
-| Historia | Qué puede hacer el usuario | Google Doc |
-|---|---|---|
-| **007 Tareas de equipo** | Cada equipo tiene sus propias tareas, que ven todos sus miembros: crearlas, completarlas o reabrirlas (✓ / ↺) y borrarlas. Quien no es miembro no las ve. | [Doc](https://docs.google.com/document/d/1B2I2jtTRjdM84TOzJVWNltqxEPFZ-Hhzq3b6U1wb2d0/edit?usp=sharing) |
-| **008 Asignar tareas de equipo a miembros** | El líder asigna cada tarea a un miembro. Cada usuario ve sus tareas resaltadas («★ Asignada a ti») y tiene la página **Mis tareas de equipo**, agrupadas por equipo. | [Doc](https://docs.google.com/document/d/17WqF8b5KHeAJcNuY-LAsUO1vBMVe7GrXA-PXGEfw1Ew/edit?usp=sharing) |
-| **009 Tablero Kanban del equipo** | Tablero con las columnas *Pendiente*, *En curso* y *Hecha*. Las tarjetas se arrastran entre columnas y el cambio lo ven todos los miembros. Mover a *Hecha* completa la tarea. | [Doc](https://docs.google.com/document/d/1gjoTC8m3H8nZKki1vRasRJjrdfnUTp26Wu6uQXrXE4E/edit?usp=sharing) |
-| **010 Comentarios en tareas de equipo** | Página de detalle de cada tarea con una conversación entre los miembros. En la página del equipo, cada tarea muestra cuántos comentarios tiene (💬). | [Doc](https://docs.google.com/document/d/1l6R4bsA8pbb85IPT3flNp_JyWZBLHbZ6k27b-IysS20/edit?usp=sharing) |
-| **011 Actividad del equipo** | Sección «Actividad reciente» en la página del equipo: quién creó, completó, movió, asignó, comentó o borró cada tarea y cuándo. | [Doc](https://docs.google.com/document/d/1XJKmr3ITGCpRAbeiT2stbK3xlr9W7VL4Sb_b_TbZemk/edit?usp=sharing) |
+| Historia | Qué puede hacer el usuario |
+|---|---|
+| **007 Tareas de equipo** | Cada equipo tiene sus propias tareas, que ven todos sus miembros: crearlas, completarlas o reabrirlas (✓ / ↺) y borrarlas. Quien no es miembro no las ve. |
+| **008 Asignar tareas de equipo a miembros** | El líder asigna cada tarea a un miembro. Cada usuario ve sus tareas resaltadas («★ Asignada a ti») y tiene la página **Mis tareas de equipo**, agrupadas por equipo. |
+| **009 Tablero Kanban del equipo** | Tablero con las columnas *Pendiente*, *En curso* y *Hecha*. Las tarjetas se arrastran entre columnas y el cambio lo ven todos los miembros. Mover a *Hecha* completa la tarea. |
+| **010 Comentarios en tareas de equipo** | Página de detalle de cada tarea con una conversación entre los miembros. En la página del equipo, cada tarea muestra cuántos comentarios tiene (💬). |
+| **011 Actividad del equipo** | Sección «Actividad reciente» en la página del equipo: quién creó, completó, movió, asignó, comentó o borró cada tarea y cuándo. |
 
 **Decisiones técnicas:**
 - Entidades nuevas `TareaEquipo`, `ComentarioTareaEquipo` y `ActividadEquipo`, separadas de las tareas personales.
@@ -86,10 +85,17 @@ Hasta ahora los equipos solo tenían miembros. Esta épica los convierte en un e
 | **Crear calendario para tareas** | Ver las tareas en un calendario según su fecha de creación y de fin. |
 | **Listar estadísticas** | Ver estadísticas del progreso: total, realizadas, pendientes y progreso medio. |
 
+## Mejoras técnicas
+
+Además de las historias de usuario, durante el sprint hicimos estas mejoras:
+
+- **Script de migración 1.3.0 → 1.4.0 completo (#88).** El script solo tenía la columna de prioridad. Se completó con todos los cambios del modelo del sprint (dificultad, progreso, fechas, papelera, líder de equipo, subtareas, etiquetas y tareas de equipo), generándolos con Hibernate sobre PostgreSQL, y se probó aplicándolo al backup de la versión 1.3.0 y arrancando la aplicación con el perfil `postgres-prod`. Después, cada historia que cambió el modelo añadió sus cambios al script en su propio PR.
+- **Menú de usuario en «Editar tarea» y «Cambiar contraseña» (#108).** El menú superior aparecía como si no hubiera sesión iniciada porque esas vistas no recibían el usuario. Se detectó al probar a mano las historias en *En prueba* y se corrigió con TDD.
+
 ## Integración continua y tests
 
 - Cada PR a `develop` lanza en GitHub Actions los tests con H2 y con PostgreSQL.
-- Al final del sprint el proyecto tiene **337 tests** automáticos.
+- Al final del sprint el proyecto tiene **339 tests** automáticos.
 - Ningún PR se ha fusionado con los tests en rojo.
 
 ## Evolución de los tableros
@@ -173,7 +179,7 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 - **El script de migración se quedó atrás.** Hasta el 11/12 solo tenía la columna de prioridad; faltaban casi todos los cambios del sprint y la 1.4.0 no habría arrancado en producción. Lo mismo nos pasó con `completada` en la 1.3.0.
 - **Algunos PRs se fusionaron sin aprobación.** Saltarse la revisión es justo lo que permite que pasen errores.
 - **Las pruebas manuales se acumularon en «En prueba».** Varias historias estuvieron días esperando a que alguien las probara con PostgreSQL.
-- **No todas las historias tenían Google Doc** antes de empezar a desarrollarlas, y las etiquetas de puntos no siempre se pusieron al crear la tarjeta.
+- **Las etiquetas de puntos no siempre se pusieron al crear la tarjeta**, y así no se veía bien si el reparto entre el equipo era equilibrado.
 - **Las revisiones a veces tardaban** y bloqueaban al que tenía que seguir con el siguiente issue de su historia.
 - **Conflictos al fusionar** cuando dos historias tocaban la misma página o el mismo servicio.
 
@@ -182,7 +188,7 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 1. **Cada PR que cambie el modelo actualiza también `sql/schema-1.3.0-1.4.0.sql`.** Quien lo revisa lo comprueba.
 2. **Nadie fusiona un PR sin al menos una aprobación**, aunque los tests estén en verde.
 3. **Cuando una historia llega a «En prueba», otro miembro la prueba en uno o dos días** y la pasa a *Terminadas* o abre un issue de bug.
-4. **Google Doc y puntos antes de pasar una historia a «En marcha».**
+4. **Poner los puntos a cada historia antes de pasarla a «En marcha».**
 5. **Revisar los PRs en cuanto se pide la revisión** y avisar por el grupo cuando uno bloquea a otro.
 6. **Traer `develop` a la rama antes de abrir el PR** para resolver los conflictos en local.
 

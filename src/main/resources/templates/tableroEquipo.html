@@ -6,53 +6,6 @@
 <nav th:replace="fragments :: menu"></nav>
 
 <!--/* Mismo estilo que el tablero de tareas personales (listaTareas.html) */-->
-<style>
-    .kanban-board {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1rem;
-        align-items: start;
-    }
-    @media (max-width: 991.98px) {
-        .kanban-board {
-            grid-template-columns: 1fr;
-        }
-    }
-    .kanban-column {
-        background-color: #f4f5f7;
-        border-radius: 0.5rem;
-        padding: 0.85rem;
-        min-height: 300px;
-        border: 2px dashed transparent;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .kanban-column.drag-over {
-        background-color: #e9f2ff;
-        border-color: #007bff;
-    }
-    .kanban-card {
-        border-radius: 0.45rem;
-        border: 1px solid #dee2e6;
-        border-left: 6px solid #6c757d;
-        background-color: #fff;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-        margin-bottom: 0.75rem;
-        padding: 0.65rem 0.8rem;
-        cursor: grab;
-    }
-    .kanban-card.dragging {
-        opacity: 0.55;
-        cursor: grabbing;
-    }
-    .kanban-card.asignada-a-mi {
-        border-left-color: #007bff;
-        background-color: #f2f8ff;
-    }
-    .kanban-card.completada .titulo-tarea {
-        text-decoration: line-through;
-        color: #6c757d;
-    }
-</style>
 
 <div class="container py-4">
     <!-- Cabecera -->

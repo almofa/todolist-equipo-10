@@ -1,7 +1,9 @@
 package madstodolist.service;
 
 import madstodolist.dto.ComentarioTareaEquipoData;
+import madstodolist.dto.TareaEquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.repository.ComentarioTareaEquipoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -115,7 +117,7 @@ public class ComentarioTareaEquipoServiceTest {
     }
 
     @Autowired
-    madstodolist.repository.ComentarioTareaEquipoRepository comentarioRepository;
+    ComentarioTareaEquipoRepository comentarioRepository;
 
     @Test
     public void alBorrarLaTareaOElEquipoSeBorranSusComentarios() {
@@ -145,10 +147,10 @@ public class ComentarioTareaEquipoServiceTest {
         tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Uno");
         tareaEquipoService.comentarTareaEquipo(tareaId, nicoleId, "Dos");
 
-        List<madstodolist.dto.TareaEquipoData> tareas = tareaEquipoService.tareasEquipo(equipoId, anaId);
+        List<TareaEquipoData> tareas = tareaEquipoService.tareasEquipo(equipoId, anaId);
 
-        assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getId).containsExactly(tareaId, otraTareaId);
-        assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getNumComentarios).containsExactly(2, 0);
+        assertThat(tareas).extracting(TareaEquipoData::getId).containsExactly(tareaId, otraTareaId);
+        assertThat(tareas).extracting(TareaEquipoData::getNumComentarios).containsExactly(2, 0);
     }
 
     @Test
@@ -157,7 +159,7 @@ public class ComentarioTareaEquipoServiceTest {
         Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
         tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Uno");
 
-        madstodolist.dto.TareaEquipoData tarea = tareaEquipoService.tareaEquipo(tareaId, anaId);
+        TareaEquipoData tarea = tareaEquipoService.tareaEquipo(tareaId, anaId);
         assertThat(tarea.getTitulo()).isEqualTo("Preparar la base de datos");
         assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
         assertThat(tarea.getEquipoNombre()).isEqualTo("Proyecto 1");

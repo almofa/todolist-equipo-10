@@ -112,4 +112,23 @@ ALTER TABLE ONLY public.comentarios_tarea_equipo
 ALTER TABLE ONLY public.comentarios_tarea_equipo
     ADD CONSTRAINT fksmetxcx0mtkvix7mk7ce6xdnl FOREIGN KEY (tarea_id) REFERENCES public.tareas_equipo(id);
 
+-- ===== Actividad reciente del equipo (011) =====
+
+CREATE TABLE public.actividades_equipo (
+    id bigint NOT NULL,
+    descripcion character varying(600) NOT NULL,
+    fecha timestamp without time zone NOT NULL,
+    autor_id bigint NOT NULL,
+    equipo_id bigint NOT NULL
+);
+CREATE SEQUENCE public.actividades_equipo_id_seq START WITH 1 INCREMENT BY 1 NO MINVALUE NO MAXVALUE CACHE 1;
+ALTER SEQUENCE public.actividades_equipo_id_seq OWNED BY public.actividades_equipo.id;
+ALTER TABLE ONLY public.actividades_equipo ALTER COLUMN id SET DEFAULT nextval('public.actividades_equipo_id_seq'::regclass);
+ALTER TABLE ONLY public.actividades_equipo
+    ADD CONSTRAINT actividades_equipo_pkey PRIMARY KEY (id);
+ALTER TABLE ONLY public.actividades_equipo
+    ADD CONSTRAINT fkfgbt401yf9o7oe5al3fk3nyu5 FOREIGN KEY (autor_id) REFERENCES public.usuarios(id);
+ALTER TABLE ONLY public.actividades_equipo
+    ADD CONSTRAINT fks3i419l587cpms15441cm43to FOREIGN KEY (equipo_id) REFERENCES public.equipos(id);
+
 COMMIT;

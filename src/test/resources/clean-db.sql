@@ -1,3 +1,4 @@
+DELETE FROM actividades_equipo;
 DELETE FROM comentarios_tarea_equipo;
 DELETE FROM tarea_etiqueta;
 DELETE FROM tareas_equipo;

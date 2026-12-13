@@ -1,11 +1,14 @@
 package madstodolist.service;
 
+import madstodolist.dto.ActividadEquipoData;
 import madstodolist.dto.ComentarioTareaEquipoData;
 import madstodolist.dto.TareaEquipoData;
+import madstodolist.model.ActividadEquipo;
 import madstodolist.model.ComentarioTareaEquipo;
 import madstodolist.model.Equipo;
 import madstodolist.model.TareaEquipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.ActividadEquipoRepository;
 import madstodolist.repository.ComentarioTareaEquipoRepository;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaEquipoRepository;
@@ -42,6 +45,9 @@ public class TareaEquipoService {
     @Autowired
     private ComentarioTareaEquipoRepository comentarioRepository;
 
+    @Autowired
+    private ActividadEquipoRepository actividadRepository;
+
     @Transactional
     public TareaEquipoData crearTareaEquipo(Long idEquipo, Long idUsuario, String titulo) {
         Equipo equipo = buscarEquipo(idEquipo);
@@ -52,6 +58,7 @@ public class TareaEquipoService {
             throw new TareaEquipoServiceException("El título no puede tener más de " + MAX_LONGITUD_TITULO + " caracteres");
         TareaEquipo tarea = new TareaEquipo(equipo, usuario, titulo);
         tareaEquipoRepository.save(tarea);
+        registrarActividad(equipo, usuario, "creó la tarea «" + titulo + "»");
         return mapear(tarea);
     }
 
@@ -67,10 +74,12 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData cambiarEstadoTareaEquipo(Long idTarea, Long idUsuario) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         tarea.setCompletada(!tarea.isCompletada());
         // La columna del tablero sigue al botón: completada -> HECHA, pendiente -> PENDIENTE
         tarea.setEstado(tarea.isCompletada() ? "HECHA" : "PENDIENTE");
+        registrarActividad(tarea.getEquipo(), usuario,
+                (tarea.isCompletada() ? "completó" : "reabrió") + " la tarea «" + tarea.getTitulo() + "»");
         return mapear(tarea);
     }
 
@@ -78,20 +87,25 @@ public class TareaEquipoService {
     // Devuelve el id del equipo al que pertenecía la tarea borrada
     public Long borrarTareaEquipo(Long idTarea, Long idUsuario) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         Long idEquipo = tarea.getEquipo().getId();
         tareaEquipoRepository.delete(tarea);
+        registrarActividad(tarea.getEquipo(), usuario, "borró la tarea «" + tarea.getTitulo() + "»");
         return idEquipo;
     }
 
     @Transactional
     public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarLider(tarea.getEquipo(), idLider);
+        Usuario lider = comprobarLider(tarea.getEquipo(), idLider);
         // idAsignado null significa dejar la tarea sin asignar
         // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
         Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
         tarea.setAsignado(asignado);
+        String titulo = "«" + tarea.getTitulo() + "»";
+        registrarActividad(tarea.getEquipo(), lider, asignado == null
+                ? "dejó sin asignar la tarea " + titulo
+                : "asignó la tarea " + titulo + " a " + nombreVisible(asignado));
         return mapear(tarea);
     }
 
@@ -107,12 +121,48 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData moverTareaEquipo(Long idTarea, Long idUsuario, String estado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         estado = normalizarEstado(estado);
+        boolean estabaCompletada = tarea.isCompletada();
         tarea.setEstado(estado);
         // Hecha y completada son lo mismo
         tarea.setCompletada("HECHA".equals(estado));
+        String titulo = "«" + tarea.getTitulo() + "»";
+        String descripcion;
+        if (tarea.isCompletada())
+            descripcion = "completó la tarea " + titulo;
+        else if (estabaCompletada)
+            descripcion = "reabrió la tarea " + titulo;
+        else
+            descripcion = "movió la tarea " + titulo + " a " + ("EN_CURSO".equals(estado) ? "En curso" : "Pendiente");
+        registrarActividad(tarea.getEquipo(), usuario, descripcion);
         return mapear(tarea);
+    }
+
+    // ===== Actividad reciente del equipo (historia 011) =====
+
+    // Las 20 acciones más recientes del equipo, de la más reciente a la más antigua
+    @Transactional(readOnly = true)
+    public List<ActividadEquipoData> actividadEquipo(Long idEquipo, Long idUsuario) {
+        comprobarMiembro(buscarEquipo(idEquipo), idUsuario);
+        return actividadRepository.findTop20ByEquipoIdOrderByFechaDescIdDesc(idEquipo).stream()
+                .map(this::mapearActividad)
+                .collect(Collectors.toList());
+    }
+
+    // Se llama al final de cada acción, cuando ya se ha comprobado que es válida
+    private void registrarActividad(Equipo equipo, Usuario autor, String descripcion) {
+        actividadRepository.save(new ActividadEquipo(equipo, autor, descripcion, LocalDateTime.now()));
+    }
+
+    private ActividadEquipoData mapearActividad(ActividadEquipo actividad) {
+        ActividadEquipoData data = new ActividadEquipoData();
+        data.setId(actividad.getId());
+        data.setDescripcion(actividad.getDescripcion());
+        data.setFecha(actividad.getFecha());
+        data.setAutorId(actividad.getAutor().getId());
+        data.setAutorNombre(nombreVisible(actividad.getAutor()));
+        return data;
     }
 
     // ===== Comentarios en las tareas de equipo (historia 010) =====
@@ -135,6 +185,7 @@ public class TareaEquipoService {
         Usuario autor = comprobarMiembro(tarea.getEquipo(), idUsuario);
         ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());
         comentarioRepository.save(comentario);
+        registrarActividad(tarea.getEquipo(), autor, "comentó la tarea «" + tarea.getTitulo() + "»");
         return mapearComentario(comentario);
     }
 
@@ -178,10 +229,11 @@ public class TareaEquipoService {
     }
 
     // Lanza una excepción si el usuario no es el líder del equipo
-    private void comprobarLider(Equipo equipo, Long idUsuario) {
+    private Usuario comprobarLider(Equipo equipo, Long idUsuario) {
         Usuario lider = equipo.getLider();
         if (lider == null || !lider.getId().equals(idUsuario))
             throw new TareaEquipoServiceException("Solo el líder del equipo puede realizar esta acción");
+        return lider;
     }
 
     // Nombre del usuario, o su email si no tiene nombre

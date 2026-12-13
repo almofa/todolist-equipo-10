@@ -125,7 +125,7 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 |---|---|---|
 | 1 | 10/12/2026 | ![GitHub 10/12/2026](github_2026-12-10.png) |
 | 2 | 13/12/2026 | ![GitHub 13/12/2026](github_2026-12-13.jpg) |
-| 3 | _pendiente_ | _pendiente_ |
+| 3 | 13/12/2026 (noche, sprint terminado: todo en *Done*) | ![GitHub 13/12/2026 sprint terminado](github_2026-12-13-final.jpg) |
 | 4 | _pendiente_ | _pendiente (al cerrar el sprint)_ |
 
 ## Sesiones de pair programming

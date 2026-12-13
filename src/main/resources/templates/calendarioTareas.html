@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Calendario de tareas')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+<div class="container-fluid">
+
+    <div class="row mt-3 align-items-center">
+        <div class="col-md-6">
+            <h2 th:text="'Calendario de tareas - ' + ${usuario.nombre}"></h2>
+            <p class="text-muted mb-0">Consulta inicio y fecha prevista de finalización de tus tareas.</p>
+        </div>
+        <div class="col-md-6 text-md-right mt-2 mt-md-0">
+            <a class="btn btn-outline-secondary mr-1"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id}, mes=${mesAnterior})}">&laquo; Mes anterior</a>
+            <span class="font-weight-bold mx-2" th:text="${mesActual}"></span>
+            <a class="btn btn-outline-secondary ml-1 mr-2"
+               th:href="@{/usuarios/{id}/tareas/calendario(id=${usuario.id}, mes=${mesSiguiente})}">Mes siguiente &raquo;</a>
+            <a class="btn btn-primary"
+               th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">Volver al listado</a>
+        </div>
+    </div>
+
+    <div class="row mt-2" th:if="${!#strings.isEmpty(mensaje) or !#strings.isEmpty(error)}">
+        <div class="col">
+            <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+                <span th:text="${mensaje}"></span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+                <span th:text="${error}"></span>
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cuadrícula del calendario -->
+    <div class="row mt-3">
+        <div class="col">
+            <table class="table table-bordered" style="table-layout: fixed;">
+                <thead class="thead-light text-center">
+                <tr>
+                    <th>Lun</th>
+                    <th>Mar</th>
+                    <th>Mié</th>
+                    <th>Jue</th>
+                    <th>Vie</th>
+                    <th>Sáb</th>
+                    <th>Dom</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="semana : ${semanas}">
+                    <td th:each="celda : ${semana}"
+                        th:classappend="${!celda['enMes']} ? 'bg-light text-muted' : ''"
+                        style="height: 135px; vertical-align: top; overflow-y: auto;">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="font-weight-bold" th:text="${celda['fecha'].dayOfMonth}"></span>
+                            <small class="text-muted" th:text="${celda['fecha'].dayOfMonth} + '/' + ${celda['fecha'].monthValue}"></small>
+                        </div>
+
+                        <div th:each="t : ${celda['tareas']}"
+                             class="mb-1 p-1 rounded shadow-sm"
+                             th:style="${t.colorCalendario} + ' font-size: 0.78rem;'">
+                            <div class="font-weight-bold text-truncate text-dark"
+                                 th:title="${t.titulo}"
+                                 th:text="${t.titulo}"
+                                 th:style="${t.completada} ? 'text-decoration: line-through; opacity: 0.7;' : ''">
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-1">
+                                <span th:if="${t.fechaInicio != null and t.fechaInicio.equals(celda['fecha'])}"
+                                      class="badge badge-dark">Creada</span>
+                                <span th:if="${t.fechaFin != null and t.fechaFin.equals(celda['fecha'])}"
+                                      class="badge badge-danger">Fin previsto</span>
+                                <span th:if="${t.completada}" class="badge badge-success">Hecha</span>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Asignar / editar fecha prevista de finalización -->
+    <div class="row mt-3 mb-4">
+        <div class="col">
+            <div class="card">
+                <div class="card-header font-weight-bold">
+                    Fecha de creación y finalización prevista por tarea
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                        <tr>
+                            <th>Tarea</th>
+                            <th>Creada el</th>
+                            <th>Fin previsto</th>
+                            <th>Establecer fecha prevista de fin</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tarea : ${tareas}">
+                            <td class="align-middle">
+                                <span class="px-2 py-1 rounded font-weight-bold text-dark"
+                                      th:style="${tarea.colorCalendario}"
+                                      th:text="${tarea.titulo}"></span>
+                            </td>
+                            <td class="align-middle" th:text="${tarea.fechaInicio != null ? tarea.fechaInicio : 'Hoy'}"></td>
+                            <td class="align-middle" th:text="${tarea.fechaFin != null ? tarea.fechaFin : 'Sin asignar'}"></td>
+                            <td class="align-middle">
+                                <form th:action="@{/tareas/{id}/fechas(id=${tarea.id})}" method="post" class="form-inline">
+                                    <label class="mr-2 small">Fin previsto:</label>
+                                    <input type="date"
+                                           name="fechaFin"
+                                           th:value="${tarea.fechaFin}"
+                                           th:min="${tarea.fechaInicio}"
+                                           class="form-control form-control-sm mr-2" />
+                                    <button type="submit" class="btn btn-outline-primary btn-xs">Guardar fecha</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div th:replace="fragments::javascript"/>
+</body>
+</html>

@@ -10,6 +10,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -297,5 +298,180 @@ public class TareaTest {
 
         assertThat(completadas).hasSize(1);
         assertThat(completadas.get(0).getTitulo()).isEqualTo("Tarea completada");
+    }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTienePrioridadMediaPorDefectoYSePuedeModificar() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica 5 de MADS");
+
+        // WHEN
+        tareaRepository.save(tarea);
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getPrioridad()).isEqualTo("MEDIA");
+
+        // WHEN
+        tareaBD.setPrioridad("ALTA");
+        tareaRepository.save(tareaBD);
+
+        // THEN
+        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaActualizada.getPrioridad()).isEqualTo("ALTA");
+    }
+
+    @Test
+    @Transactional
+    public void buscarTareasPorUsuarioYPrioridad() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tareaAlta = new Tarea(usuario, "Tarea urgente");
+        tareaAlta.setPrioridad("ALTA");
+
+        Tarea tareaMedia = new Tarea(usuario, "Tarea normal");
+        // Por defecto es MEDIA
+
+        Tarea tareaAltaCompletada = new Tarea(usuario, "Tarea urgente hecha");
+        tareaAltaCompletada.setPrioridad("ALTA");
+        tareaAltaCompletada.setCompletada(true);
+
+        tareaRepository.save(tareaAlta);
+        tareaRepository.save(tareaMedia);
+        tareaRepository.save(tareaAltaCompletada);
+
+        // WHEN
+        java.util.List<Tarea> altas = tareaRepository.findByUsuarioIdAndPrioridadOrderByIdAsc(usuario.getId(), "ALTA");
+        java.util.List<Tarea> altasPendientes = tareaRepository.findByUsuarioIdAndCompletadaAndPrioridadOrderByIdAsc(usuario.getId(), false, "ALTA");
+
+        // THEN
+        assertThat(altas).hasSize(2);
+        assertThat(altas).extracting(Tarea::getTitulo).containsExactly("Tarea urgente", "Tarea urgente hecha");
+
+        assertThat(altasPendientes).hasSize(1);
+        assertThat(altasPendientes.get(0).getTitulo()).isEqualTo("Tarea urgente");
+    }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneDificultadMediaPorDefectoYSePuedeModificar() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+        Tarea tarea = new Tarea(usuario, "Práctica dificultad");
+
+        // WHEN
+        tareaRepository.save(tarea);
+        Tarea tareaBD = tareaRepository.findById(tarea.getId()).orElse(null);
+
+        // THEN
+        assertThat(tareaBD).isNotNull();
+        assertThat(tareaBD.getDificultad()).isEqualTo("MEDIA");
+
+        // WHEN
+        tareaBD.setDificultad("DIFICIL");
+        tareaRepository.save(tareaBD);
+
+        // THEN
+        Tarea tareaActualizada = tareaRepository.findById(tarea.getId()).orElse(null);
+        assertThat(tareaActualizada.getDificultad()).isEqualTo("DIFICIL");
+    }
+
+    @Test
+    @Transactional
+    public void buscarTareasPorUsuarioYDificultad() {
+        // GIVEN
+        Usuario usuario = new Usuario("user@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea tareaDificil = new Tarea(usuario, "Tarea compleja");
+        tareaDificil.setDificultad("DIFICIL");
+
+        Tarea tareaMedia = new Tarea(usuario, "Tarea estandar");
+        // Por defecto es MEDIA
+
+        Tarea tareaDificilCompletada = new Tarea(usuario, "Tarea compleja hecha");
+        tareaDificilCompletada.setDificultad("DIFICIL");
+        tareaDificilCompletada.setCompletada(true);
+
+        tareaRepository.save(tareaDificil);
+        tareaRepository.save(tareaMedia);
+        tareaRepository.save(tareaDificilCompletada);
+
+        // WHEN
+        java.util.List<Tarea> dificiles = tareaRepository.findByUsuarioIdAndDificultadOrderByIdAsc(usuario.getId(), "DIFICIL");
+        java.util.List<Tarea> dificilesPendientes = tareaRepository.findByUsuarioIdAndCompletadaAndDificultadOrderByIdAsc(usuario.getId(), false, "DIFICIL");
+
+        // THEN
+        assertThat(dificiles).hasSize(2);
+        assertThat(dificiles).extracting(Tarea::getTitulo).containsExactly("Tarea compleja", "Tarea compleja hecha");
+
+        assertThat(dificilesPendientes).hasSize(1);
+        assertThat(dificilesPendientes.get(0).getTitulo()).isEqualTo("Tarea compleja");
+    }
+
+    @Test
+    public void unaTareaEstaVencidaSiSuFechaFinYaHaPasadoYNoEstaCompletada() {
+        // GIVEN
+        // Un usuario con varias tareas creadas en memoria y una fecha de referencia "hoy",
+
+        Usuario usuario = new Usuario("juan.gutierrez@gmail.com");
+        LocalDate hoy = LocalDate.of(2026, 12, 9);
+
+        Tarea atrasada = new Tarea(usuario, "Entregar práctica 4");
+        atrasada.setFechaFin(hoy.minusDays(1));
+
+        Tarea atrasadaPeroCompletada = new Tarea(usuario, "Entregar práctica 3");
+        atrasadaPeroCompletada.setFechaFin(hoy.minusDays(10));
+        atrasadaPeroCompletada.setCompletada(true);
+
+        Tarea venceHoy = new Tarea(usuario, "Entregar práctica 5");
+        venceHoy.setFechaFin(hoy);
+
+        Tarea futura = new Tarea(usuario, "Entregar práctica 6");
+        futura.setFechaFin(hoy.plusDays(7));
+
+        Tarea sinFechaFin = new Tarea(usuario, "Leer apuntes");
+
+        // WHEN, THEN
+        // solo está vencida la tarea cuya fecha de fin es anterior a hoy y no está completada.
+
+        assertThat(atrasada.isVencida(hoy)).isTrue();
+        assertThat(atrasadaPeroCompletada.isVencida(hoy)).isFalse();
+        assertThat(venceHoy.isVencida(hoy)).isFalse();
+        assertThat(futura.isVencida(hoy)).isFalse();
+        assertThat(sinFechaFin.isVencida(hoy)).isFalse();
+    }
+
+    @Test
+    @Transactional
+    public void tareaNuevaTieneEliminadaFalseYConsultasPapeleraFiltranCorrectamente() {
+        // GIVEN
+        Usuario usuario = new Usuario("papelera.repo@ua");
+        usuarioRepository.save(usuario);
+
+        Tarea activa = new Tarea(usuario, "Tarea activa");
+        Tarea descartada = new Tarea(usuario, "Tarea descartada");
+        descartada.setEliminada(true);
+        descartada.setFechaEliminacion(java.time.LocalDateTime.now());
+
+        tareaRepository.save(activa);
+        tareaRepository.save(descartada);
+
+        // WHEN
+        java.util.List<Tarea> activas = tareaRepository.findByUsuarioIdAndEliminadaFalseOrderByIdAsc(usuario.getId());
+        java.util.List<Tarea> papelera = tareaRepository.findByUsuarioIdAndEliminadaTrueOrderByFechaEliminacionDesc(usuario.getId());
+
+        // THEN
+        assertThat(activa.isEliminada()).isFalse();
+        assertThat(activa.getFechaEliminacion()).isNull();
+        assertThat(activas).extracting(Tarea::getTitulo).containsExactly("Tarea activa");
+        assertThat(papelera).extracting(Tarea::getTitulo).containsExactly("Tarea descartada");
     }
 }

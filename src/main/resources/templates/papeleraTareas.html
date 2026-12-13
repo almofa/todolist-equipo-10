@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="fragments :: head (titulo='Papelera de reciclaje')"></head>
+
+<body>
+<div th:replace="fragments :: menu"></div>
+
+<div class="container pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 mb-3">
+        <div>
+            <h2 class="mb-0 text-danger">Papelera de reciclaje</h2>
+            <small class="text-muted">Las tareas descartadas permanecen aquí hasta que las restaures o vacíes la papelera</small>
+        </div>
+        <div class="d-flex align-items-center mt-2 mt-md-0">
+            <a class="btn btn-outline-secondary mr-2"
+               th:href="@{/usuarios/{id}/tareas(id=${usuario.id})}">
+                &larr; Volver al tablero
+            </a>
+            <form th:if="${tareasPapelera != null and !tareasPapelera.empty}"
+                  th:action="@{/usuarios/{id}/papelera/vaciar(id=${usuario.id})}"
+                  method="post"
+                  onsubmit="return confirm('¿Estás seguro/a de que quieres vaciar la papelera? Las tareas se eliminarán definitivamente.');">
+                <button type="submit" id="btnVaciarPapelera" class="btn btn-danger">
+                    Vaciar papelera
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Alertas flash -->
+    <div class="alert alert-success alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(mensaje)}">
+        <span th:text="${mensaje}"></span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+    <div class="alert alert-danger alert-dismissible fade show" role="alert" th:if="${!#strings.isEmpty(error)}">
+        <span th:text="${error}"></span>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <p class="text-muted mb-0" th:if="${tareasPapelera == null or tareasPapelera.empty}">
+                La papelera está vacía.
+            </p>
+
+            <div class="table-responsive" th:if="${tareasPapelera != null and !tareasPapelera.empty}">
+                <table class="table table-hover mb-0">
+                    <thead class="thead-light">
+                    <tr>
+                        <th>Título</th>
+                        <th>Prioridad</th>
+                        <th>Dificultad</th>
+                        <th>Fecha de eliminación</th>
+                        <th class="text-right">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="tareaElim : ${tareasPapelera}">
+                        <td class="font-weight-bold" th:text="${tareaElim.titulo}">Título</td>
+                        <td>
+                            <span class="badge badge-secondary" th:text="${tareaElim.prioridad}">MEDIA</span>
+                        </td>
+                        <td>
+                            <span class="badge badge-light border" th:text="${tareaElim.dificultad}">MEDIA</span>
+                        </td>
+                        <td>
+                            <small class="text-muted"
+                                   th:text="${tareaElim.fechaEliminacion != null ? #temporals.format(tareaElim.fechaEliminacion, 'dd/MM/yyyy HH:mm') : '-'}">
+                                -
+                            </small>
+                        </td>
+                        <td class="text-right">
+                            <form th:action="@{/tareas/{id}/restaurar(id=${tareaElim.id})}"
+                                  method="post"
+                                  style="display:inline;">
+                                <button type="submit" class="btn btn-outline-success btn-sm">
+                                    Restaurar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments::javascript"/>
+</body>
+</html>

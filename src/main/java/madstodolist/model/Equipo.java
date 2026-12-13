@@ -2,7 +2,9 @@ package madstodolist.model;
 
 import javax.persistence.*;
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -26,6 +28,14 @@ public class Equipo implements Serializable {
     )
     private Set<Usuario> usuarios = new HashSet<>();
 
+    // Tareas del equipo: se borran al borrar el equipo
+    @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<TareaEquipo> tareas = new ArrayList<>();
+
+    // Actividad reciente del equipo (historia 011). Se borra con el equipo.
+    @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<ActividadEquipo> actividades = new ArrayList<>();
+
     public Equipo() {}
     // Constructor mínimo que recibe el nombre
     public Equipo(String nombre) {
@@ -37,6 +47,31 @@ public class Equipo implements Serializable {
         this.descripcion = descripcion;
     }
 
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "lider_id")
+    private Usuario lider;
+
+    // Miembros que ayudan al líder a organizar el equipo (historia 017)
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "equipo_colaboradores",
+            joinColumns = @JoinColumn(name = "equipo_id"),
+            inverseJoinColumns = @JoinColumn(name = "usuario_id")
+    )
+    private Set<Usuario> colaboradores = new HashSet<>();
+
+    public Set<Usuario> getColaboradores() {
+        return colaboradores;
+    }
+
+    public Usuario getLider() {
+        return lider;
+    }
+
+    public void setLider(Usuario lider) {
+        this.lider = lider;
+    }
+
     // Getters y Setters previos
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -44,6 +79,14 @@ public class Equipo implements Serializable {
     public void setNombre(String nombre) { this.nombre = nombre; }
     public String getDescripcion() { return descripcion; }
     public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+
+    public List<TareaEquipo> getTareas() {
+        return tareas;
+    }
+    public List<ActividadEquipo> getActividades() {
+        return actividades;
+    }
+
 
     //método helper para obtener los usuarios del equipo
     public Set<Usuario> getUsuarios() {

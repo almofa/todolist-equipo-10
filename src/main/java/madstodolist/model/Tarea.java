@@ -3,7 +3,13 @@ package madstodolist.model;
 import javax.persistence.*;
 import javax.validation.constraints.NotNull;
 import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "tareas")
@@ -14,29 +20,59 @@ public class Tarea implements Serializable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     @NotNull
     private String titulo;
+
     private boolean completada = false;
 
     @NotNull
-    // Relación muchos-a-uno entre tareas y usuario
+    @Column(nullable = false)
+    private String prioridad = "MEDIA";
+
+    @NotNull
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'MEDIA'")
+    private String dificultad = "MEDIA";
+
+    @Column(nullable = false, columnDefinition = "integer default 0")
+    private Integer progreso = 0;
+
+    @Column(name = "fecha_inicio")
+    private LocalDate fechaInicio;
+
+    @Column(name = "fecha_fin")
+    private LocalDate fechaFin;
+
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean eliminada = false;
+
+    @Column(name = "fecha_eliminacion")
+    private LocalDateTime fechaEliminacion;
+
+
+    @NotNull
     @ManyToOne
-    // Nombre de la columna en la BD que guarda físicamente
-    // el ID del usuario con el que está asociado una tarea
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
 
-    // Constructor vacío necesario para JPA/Hibernate.
-    // No debe usarse desde la aplicación.
+    @OneToMany(mappedBy = "tarea", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Subtarea> subtareas = new ArrayList<>();
+
+    // Relación N:M con Etiqueta. La tarea es la propietaria de la tabla intermedia.
+    @ManyToMany
+    @JoinTable(name = "tarea_etiqueta",
+            joinColumns = @JoinColumn(name = "tarea_id"),
+            inverseJoinColumns = @JoinColumn(name = "etiqueta_id"))
+    private Set<Etiqueta> etiquetas = new HashSet<>();
+
     public Tarea() {}
 
-    // Al crear una tarea la asociamos automáticamente a un usuario
     public Tarea(Usuario usuario, String titulo) {
         this.titulo = titulo;
-        setUsuario(usuario); // Esto añadirá la tarea a la lista de tareas del usuario
-    }
+        this.fechaInicio = LocalDate.now();
 
-    // Getters y setters básicos
+        setUsuario(usuario);
+    }
 
     public Long getId() {
         return id;
@@ -62,34 +98,121 @@ public class Tarea implements Serializable {
         this.completada = completada;
     }
 
-    // Getters y setters de la relación muchos-a-uno con Usuario
+    public String getPrioridad() {
+        return prioridad;
+    }
+
+    public void setPrioridad(String prioridad) {
+        this.prioridad = prioridad;
+    }
+
+    public String getDificultad() {
+        return dificultad;
+    }
+
+    public void setDificultad(String dificultad) {
+        this.dificultad = dificultad;
+    }
+
+    public Integer getProgreso() {
+        return progreso;
+    }
+
+    public void setProgreso(Integer progreso) {
+        if (progreso == null || progreso < 0) {
+            this.progreso = 0;
+        } else if (progreso > 100) {
+            this.progreso = 100;
+        } else {
+            this.progreso = progreso;
+        }
+    }
+
+    public LocalDate getFechaInicio() {
+        return fechaInicio;
+    }
+
+    public void setFechaInicio(LocalDate fechaInicio) {
+        this.fechaInicio = fechaInicio;
+    }
+
+    public LocalDate getFechaFin() {
+        return fechaFin;
+    }
+
+    public void setFechaFin(LocalDate fechaFin) {
+        this.fechaFin = fechaFin;
+    }
+
+    // Una tarea está vencida si su fecha de fin es anterior a hoy y todavía no está completada
+    public boolean isVencida(LocalDate hoy) {
+        return fechaFin != null && fechaFin.isBefore(hoy) && !completada;
+    }
+
 
     public Usuario getUsuario() {
         return usuario;
     }
 
-    // Método para establecer la relación con el usuario
-
     public void setUsuario(Usuario usuario) {
-        // Comprueba si el usuario ya está establecido
-        if(this.usuario != usuario) {
+        if (this.usuario != usuario) {
             this.usuario = usuario;
-            // Añade la tarea a la lista de tareas del usuario
             usuario.addTarea(this);
         }
     }
+
+    public List<Subtarea> getSubtareas() {
+        return subtareas;
+    }
+
+    public void setSubtareas(List<Subtarea> subtareas) {
+        this.subtareas = subtareas;
+    }
+
+    public Set<Etiqueta> getEtiquetas() {
+        return etiquetas;
+    }
+
+    public boolean isEliminada() {
+        return eliminada;
+    }
+
+    public void setEliminada(boolean eliminada) {
+        this.eliminada = eliminada;
+    }
+
+    public java.time.LocalDateTime getFechaEliminacion() {
+        return fechaEliminacion;
+    }
+
+    public void setFechaEliminacion(java.time.LocalDateTime fechaEliminacion) {
+        this.fechaEliminacion = fechaEliminacion;
+    }
+    // Método helper para añadir una etiqueta y mantener la relación inversa
+    public void addEtiqueta(Etiqueta etiqueta) {
+        if (etiquetas.add(etiqueta)) {
+            etiqueta.getTareas().add(this);
+        }
+    }
+
+    // Método helper para quitar una etiqueta y mantener la relación inversa
+    public void removeEtiqueta(Etiqueta etiqueta) {
+        if (etiquetas.remove(etiqueta)) {
+            etiqueta.getTareas().remove(this);
+        }
+    }
+
+
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Tarea tarea = (Tarea) o;
-        if (id != null && tarea.id != null)
-            // Si tenemos los ID, comparamos por ID
+        if (id != null && tarea.id != null) {
             return Objects.equals(id, tarea.id);
-        // si no comparamos por campos obligatorios
-        return titulo.equals(tarea.titulo) &&
-                usuario.equals(tarea.usuario);
+        }
+        return titulo.equals(tarea.titulo) && usuario.equals(tarea.usuario);
     }
 
     @Override

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="fragments :: head('Tablero del equipo')"></head>
+<body class="bg-light">
+
+<nav th:replace="fragments :: menu"></nav>
+
+<!--/* Mismo estilo que el tablero de tareas personales (listaTareas.html) */-->
+
+<div class="container py-4">
+    <!-- Cabecera -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 pb-2 border-bottom">
+        <h2 class="font-weight-bold text-dark mb-2" th:text="'Tablero de ' + ${equipo.nombre}">Tablero de Proyecto Backend</h2>
+        <a class="btn btn-outline-secondary btn-sm mb-2" th:href="@{/equipos/{id}(id=${equipo.id})}">
+            <i class="bi bi-arrow-left mr-1"></i>Volver al equipo
+        </a>
+    </div>
+
+    <!-- Mensaje de error al mover una tarjeta (lo rellena el JavaScript) -->
+    <div id="error-tablero" class="alert alert-danger" hidden></div>
+
+    <p class="text-secondary" th:if="${totalTareas == 0}">Este equipo todavía no tiene tareas.</p>
+
+    <!-- Las tres columnas del tablero -->
+    <div class="kanban-board" th:attr="data-equipo=${equipo.id}">
+        <div class="kanban-column" th:each="columna : ${columnas}" th:attr="data-estado=${columna.key}">
+            <h6 class="font-weight-bold text-uppercase text-secondary mb-3">
+                <span th:text="${columna.key == 'PENDIENTE'} ? 'Pendiente' : (${columna.key == 'EN_CURSO'} ? 'En curso' : 'Hecha')">Pendiente</span>
+                (<span class="contador" th:text="${#lists.size(columna.value)}">0</span>)
+            </h6>
+            <div class="kanban-card" draggable="true"
+                 th:each="tarea : ${columna.value}"
+                 th:id="'tarjeta-' + ${tarea.id}"
+                 th:attr="data-id=${tarea.id}"
+                 th:classappend="${tarea.asignadoId != null and tarea.asignadoId == usuario.id ? 'asignada-a-mi' : ''} + ${tarea.completada ? ' completada' : ''}">
+                <div class="titulo-tarea font-weight-bold" th:text="${tarea.titulo}">Diseñar el login</div>
+                <small class="text-secondary d-block">
+                    <i class="bi bi-person-fill mr-1"></i>
+                    <span th:text="${tarea.asignadoNombre != null} ? 'Asignada a ' + ${tarea.asignadoNombre} : 'Sin asignar'">Sin asignar</span>
+                </small>
+                <span class="badge badge-primary mt-1"
+                      th:if="${tarea.asignadoId != null and tarea.asignadoId == usuario.id}">★ Asignada a ti</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="fragments :: javascript"></div>
+
+<script>
+    // Arrastrar y soltar tarjetas entre columnas. Al soltar se guarda el cambio en el servidor;
+    // si el servidor lo rechaza, la tarjeta vuelve a su columna y se muestra el error.
+    (function () {
+        const tablero = document.querySelector('.kanban-board');
+        const idEquipo = tablero.getAttribute('data-equipo');
+        const error = document.getElementById('error-tablero');
+        let tarjetaArrastrada = null;
+
+        function actualizarContadores() {
+            document.querySelectorAll('.kanban-column').forEach(col => {
+                col.querySelector('.contador').textContent = col.querySelectorAll('.kanban-card').length;
+            });
+        }
+
+        document.querySelectorAll('.kanban-card').forEach(tarjeta => {
+            tarjeta.addEventListener('dragstart', () => {
+                tarjetaArrastrada = tarjeta;
+                tarjeta.classList.add('dragging');
+            });
+            tarjeta.addEventListener('dragend', () => {
+                tarjeta.classList.remove('dragging');
+                document.querySelectorAll('.kanban-column').forEach(c => c.classList.remove('drag-over'));
+            });
+        });
+
+        document.querySelectorAll('.kanban-column').forEach(columna => {
+            columna.addEventListener('dragover', e => {
+                e.preventDefault();
+                columna.classList.add('drag-over');
+            });
+            columna.addEventListener('dragleave', () => columna.classList.remove('drag-over'));
+            columna.addEventListener('drop', e => {
+                e.preventDefault();
+                columna.classList.remove('drag-over');
+                if (!tarjetaArrastrada) return;
+                const tarjeta = tarjetaArrastrada;
+                const origen = tarjeta.parentElement;
+                const destino = columna.getAttribute('data-estado');
+                if (origen === columna) return;
+
+                // Movemos la tarjeta enseguida y lo confirmamos con el servidor
+                columna.appendChild(tarjeta);
+                actualizarContadores();
+                fetch('/equipos/' + idEquipo + '/tareas/' + tarjeta.getAttribute('data-id')
+                        + '/mover?columna=' + encodeURIComponent(destino), {method: 'POST'})
+                    .then(r => r.json().then(datos => ({ok: r.ok, datos: datos})))
+                    .then(({ok, datos}) => {
+                        if (!ok) throw new Error(datos.error || 'No se ha podido mover la tarea');
+                        tarjeta.classList.toggle('completada', datos.completada);
+                        error.hidden = true;
+                    })
+                    .catch(err => {
+                        origen.appendChild(tarjeta);
+                        actualizarContadores();
+                        error.textContent = err.message;
+                        error.hidden = false;
+                    });
+            });
+        });
+    })();
+</script>
+</body>
+</html>

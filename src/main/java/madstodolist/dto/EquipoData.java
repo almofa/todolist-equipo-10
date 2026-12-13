@@ -56,4 +56,14 @@ public class EquipoData {
         // Generamos un hash basado en los campos obligatorios
         return Objects.hash(nombre);
     }
+
+    private Long liderId;
+
+    public Long getLiderId() {
+        return liderId;
+    }
+
+    public void setLiderId(Long liderId) {
+        this.liderId = liderId;
+    }
 }

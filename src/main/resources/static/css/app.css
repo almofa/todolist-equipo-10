@@ -1,0 +1,181 @@
+/*
+ * Estilo común de la aplicación ToDoList.
+ * Se carga después de Bootstrap 4 (fragments.html) y ajusta sus colores, bordes y tipografía
+ * para que todas las páginas tengan el mismo aspecto.
+ */
+
+:root {
+    --fondo: #f5f6f8;
+    --superficie: #ffffff;
+    --borde: #e3e6ea;
+    --texto: #1f2a37;
+    --texto-suave: #6b7480;
+    --acento: #2d5b88;
+    --acento-oscuro: #224870;
+    --acento-claro: #eef3f8;
+    --verde: #2f7a57;
+    --rojo: #b0443d;
+    --ambar: #8a5a12;
+    --radio: 8px;
+}
+
+body {
+    background: var(--fondo) !important;
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 0.95rem;
+}
+
+h1, .h1 { font-size: 1.6rem; font-weight: 600; letter-spacing: -0.01em; }
+h2, .h2 { font-size: 1.3rem; font-weight: 600; }
+h3, h4, h5, h6 { font-weight: 600; }
+.text-muted, .text-secondary { color: var(--texto-suave) !important; }
+
+/* ===== Barra superior ===== */
+
+.navbar.navbar-dark.bg-dark {
+    background: var(--superficie) !important;
+    border-bottom: 1px solid var(--borde);
+}
+.navbar-dark .navbar-brand { color: var(--texto); font-weight: 700; }
+.navbar-dark .navbar-brand:hover,
+.navbar-dark .navbar-brand:focus { color: var(--acento); }
+.navbar-dark .navbar-nav .nav-link { color: var(--texto-suave); font-weight: 500; }
+.navbar-dark .navbar-nav .nav-link:hover,
+.navbar-dark .navbar-nav .nav-link:focus { color: var(--texto); }
+.navbar-dark .navbar-nav .nav-link.text-warning { color: var(--ambar) !important; }
+.navbar-dark .navbar-toggler { border-color: var(--borde); }
+.navbar-dark .navbar-toggler-icon { filter: invert(1); }
+
+/* ===== Tarjetas, tablas y listas ===== */
+
+.card, .list-group-item, .table, .modal-content {
+    border-color: var(--borde);
+}
+.card { border-radius: var(--radio); }
+.card, .shadow-sm, .shadow, .shadow-lg { box-shadow: none !important; }
+.card-header {
+    background: var(--superficie);
+    border-bottom: 1px solid var(--borde);
+}
+.table thead th { border-bottom-width: 1px; color: var(--texto-suave); font-weight: 600; }
+.bg-light { background-color: var(--fondo) !important; }
+
+/* ===== Botones ===== */
+
+.btn { border-radius: 6px; font-weight: 500; }
+.btn-primary { background: var(--acento); border-color: var(--acento); }
+.btn-primary:hover, .btn-primary:focus,
+.btn-primary:not(:disabled):not(.disabled):active { background: var(--acento-oscuro); border-color: var(--acento-oscuro); }
+.btn-success { background: var(--verde); border-color: var(--verde); }
+.btn-danger { background: var(--rojo); border-color: var(--rojo); }
+.btn-secondary { background: var(--texto-suave); border-color: var(--texto-suave); }
+.btn-info, .btn-light, .btn-warning,
+.btn-success:not(.btn-sm):not(.btn-xs) {
+    background: var(--superficie);
+    color: var(--texto);
+    border-color: var(--borde);
+}
+.btn-info:hover, .btn-light:hover, .btn-warning:hover,
+.btn-success:not(.btn-sm):not(.btn-xs):hover {
+    background: var(--acento-claro);
+    color: var(--acento-oscuro);
+    border-color: var(--borde);
+}
+.btn-outline-primary { color: var(--acento); border-color: var(--acento); }
+.btn-outline-primary:hover { background: var(--acento); border-color: var(--acento); color: #fff; }
+.btn-outline-secondary, .btn-outline-dark { color: var(--texto-suave); border-color: var(--borde); }
+.btn-outline-success { color: var(--verde); border-color: var(--borde); }
+.btn-outline-danger { color: var(--rojo); border-color: var(--borde); }
+.btn-outline-info { color: var(--acento); border-color: var(--borde); }
+
+/* ===== Formularios ===== */
+
+.form-control, .custom-select {
+    border-color: var(--borde);
+    border-radius: 6px;
+}
+.form-control:focus, .custom-select:focus {
+    border-color: var(--acento);
+    box-shadow: 0 0 0 0.15rem rgba(45, 91, 136, 0.15);
+}
+
+/* ===== Pestañas, badges y alertas ===== */
+
+.nav-pills .nav-link { color: var(--texto-suave); border-radius: 6px; }
+.nav-pills .nav-link.active { background: var(--acento); color: #fff; }
+
+.badge { font-weight: 500; border-radius: 4px; }
+.badge-primary, .badge-info { background: #e2ebf4; color: var(--acento); }
+.badge-success { background: #e3f0e8; color: var(--verde); }
+.badge-warning { background: #f6ecd6; color: var(--ambar); }
+.badge-danger { background: #f6e1df; color: var(--rojo); }
+.badge-secondary { background: #e6e9ed; color: #4b5563; }
+.badge-dark { background: var(--texto); }
+
+.text-primary, .text-info { color: var(--acento) !important; }
+.text-success { color: var(--verde) !important; }
+.text-danger { color: var(--rojo) !important; }
+.text-warning { color: var(--ambar) !important; }
+.border-primary, .border-info { border-color: var(--borde) !important; }
+.bg-success { background-color: var(--verde) !important; }
+.bg-primary { background-color: var(--acento) !important; }
+
+.alert { border-radius: var(--radio); }
+.list-group-item-primary, .table-primary, .alert-primary { background-color: var(--acento-claro); color: var(--texto); }
+.progress { background: #e6e9ed; border-radius: 4px; }
+
+/* ===== Tablero Kanban (tareas personales y de equipo) ===== */
+
+.kanban-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    align-items: start;
+}
+@media (max-width: 991.98px) {
+    .kanban-board { grid-template-columns: 1fr; }
+}
+
+.kanban-column {
+    background: #eceff3;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    padding: 0.85rem;
+    min-height: 320px;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.kanban-column.drag-over {
+    background: var(--acento-claro);
+    border-color: var(--acento);
+}
+/* Solo la cabecera de cada columna, no los títulos de las tarjetas */
+.kanban-column > h6,
+.kanban-column > .border-bottom h5 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--texto-suave) !important;
+}
+.kanban-column .border-bottom { border-color: var(--borde) !important; }
+
+.kanban-card {
+    background: var(--superficie);
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    box-shadow: 0 1px 2px rgba(31, 42, 55, 0.06);
+    margin-bottom: 0.75rem;
+    cursor: grab;
+    transition: box-shadow 0.12s ease, opacity 0.12s ease;
+}
+.kanban-card:hover { box-shadow: 0 2px 6px rgba(31, 42, 55, 0.10); }
+.kanban-card.dragging { opacity: 0.55; cursor: grabbing; }
+
+/* Las tarjetas del tablero de equipo no llevan card-body */
+.kanban-column > .kanban-card { padding: 0.65rem 0.8rem; }
+
+.kanban-card.asignada-a-mi { background: var(--acento-claro); }
+.kanban-card.completada .titulo-tarea { text-decoration: line-through; color: var(--texto-suave); }
+
+/* Tarea vencida: borde rojo suave, el aviso lo da su badge «Vencida» */
+.kanban-card.tarjeta-vencida { border-color: #e2b5b1; }

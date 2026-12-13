@@ -82,6 +82,7 @@ public class AccountController {
         if (idUsuarioLogueado == null) {
             return "redirect:/login";
         }
+        model.addAttribute("usuario", usuarioService.findById(idUsuarioLogueado));
         return "cambiarPassword";
     }
 
@@ -99,6 +100,7 @@ public class AccountController {
         boolean actualizado = usuarioService.cambiarPassword(idUsuarioLogueado, passwordActual, passwordNueva);
         if (!actualizado) {
             model.addAttribute("error", "La contraseña actual no es correcta.");
+            model.addAttribute("usuario", usuarioService.findById(idUsuarioLogueado));
             return "cambiarPassword";
         }
 

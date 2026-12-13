@@ -9,46 +9,234 @@
     <!-- Botón para regresar -->
     <div class="mb-3">
         <a th:href="@{/equipos}" class="btn btn-outline-secondary btn-sm">
-            <i class="bi bi-arrow-left me-1"></i> Volver a equipos
+            <i class="bi bi-arrow-left mr-1"></i> Volver a equipos
         </a>
     </div>
 
-    <!-- Cabecera del Equipo -->
-    <div class="card shadow-sm border rounded-3 mb-4 bg-white">
-        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
-            <div>
-                <span class="text-secondary small fw-bold d-block mb-1" th:text="${'EQUIPO ID: #' + equipo.id}"></span>
-                <h2 class="fw-bold text-dark mb-2" th:text="${equipo.nombre}">Nombre del Equipo</h2>
-                <p class="text-secondary mb-0" th:text="${equipo.descripcion != null && !equipo.descripcion.isEmpty() ? equipo.descripcion : 'Sin descripción.'}">Descripción del equipo</p>
-            </div>
-            <div>
+    <!-- Mensajes flash -->
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+    <!-- Quien no es miembro no ve la sección de tareas: su error se muestra aquí -->
+    <div th:if="${errorTareas != null and !esMiembro}" class="alert alert-danger" th:text="${errorTareas}"></div>
 
+    <!-- Cabecera del Equipo -->
+    <div class="card shadow-sm border rounded mb-4 bg-white">
+        <div class="card-body p-4 d-flex justify-content-between align-items-center flex-wrap">
+            <div>
+                <span class="text-secondary small font-weight-bold d-block mb-1" th:text="${'EQUIPO ID: #' + equipo.id}"></span>
+                <h2 class="font-weight-bold text-dark mb-2" th:text="${equipo.nombre}">Nombre del Equipo</h2>
+                <p class="text-secondary mb-0" th:text="${equipo.descripcion != null ? equipo.descripcion : 'Sin descripción.'}">Descripción del equipo</p>
             </div>
         </div>
     </div>
 
-    <!-- Tabla de Miembros -->
-    <div class="card shadow-sm border rounded-3 bg-white">
+    <!-- Líder del equipo -->
+    <div class="card shadow-sm border rounded mb-4 bg-white">
+        <div class="card-body p-4">
+            <p class="mb-3">
+                <strong>Líder actual:</strong>
+                <span th:if="${equipo == null or equipo.liderId == null}">Sin asignar</span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider != null and lider.nombre != null}"
+                      th:text="${lider.nombre}"></span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider != null and lider.nombre == null}"
+                      th:text="${lider.email}"></span>
+                <span th:if="${equipo != null and equipo.liderId != null and lider == null}"
+                      th:text="${'ID #' + equipo.liderId}"></span>
+            </p>
+
+            <!-- Asignar líder cuando el equipo no tiene líder y el usuario pertenece al equipo -->
+            <form th:if="${equipo != null and equipo.liderId == null and usuario != null and usuarios != null and #lists.contains(usuarios, usuario)}"
+                  th:action="@{/equipos/{id}/asignar-lider(id=${equipo.id})}"
+                  method="post"
+                  class="d-inline">
+                <input type="hidden" name="usuarioId" th:value="${usuario.id}" />
+                <button type="submit" class="btn btn-primary btn-sm">Asignarme como líder</button>
+            </form>
+
+            <!-- Transferir liderazgo si el usuario actual es el líder y hay otros miembros -->
+            <div th:if="${usuario != null and equipo != null and equipo.liderId != null and equipo.liderId == usuario.id}">
+                <form th:if="${usuarios != null and !#lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                      th:action="@{/equipos/{id}/transferir-liderazgo(id=${equipo.id})}"
+                      method="post"
+                      class="d-flex align-items-center flex-wrap">
+                    <select name="nuevoLiderId" class="custom-select w-auto mr-2">
+                        <option th:each="miembro : ${usuarios}"
+                                th:if="${miembro.id != equipo.liderId}"
+                                th:value="${miembro.id}"
+                                th:text="${miembro.email}">
+                        </option>
+                    </select>
+                    <button type="submit" class="btn btn-warning btn-sm">Transferir liderazgo</button>
+                </form>
+
+                <small th:if="${usuarios == null or #lists.isEmpty(usuarios.?[id != #vars.equipo.liderId])}"
+                       class="text-muted">
+                    No hay otros miembros en el equipo a los que transferir el liderazgo.
+                </small>
+            </div>
+        </div>
+    </div>
+
+    <!--/* Tareas del equipo (historia 007): solo visibles para los miembros */-->
+    <div class="card shadow-sm border rounded bg-white mb-4" id="tareas-equipo" th:if="${esMiembro}">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="font-weight-bold mb-0 text-dark">
+                <i class="bi bi-check2-square mr-2 text-primary"></i>Tareas del equipo
+            </h5>
+            <a class="btn btn-outline-primary btn-sm ver-tablero" th:href="@{/equipos/{id}/tablero(id=${equipo.id})}">
+                <i class="bi bi-kanban mr-1"></i>Ver tablero
+            </a>
+        </div>
+        <div class="card-body px-4">
+            <!-- Mensajes de las acciones sobre las tareas, junto a ellas -->
+            <div th:if="${mensajeTareas}" class="alert alert-success py-2" th:text="${mensajeTareas}"></div>
+            <div th:if="${errorTareas}" class="alert alert-danger py-2" th:text="${errorTareas}"></div>
+
+            <!-- Formulario para añadir una tarea al equipo -->
+            <form th:action="@{/equipos/{id}/tareas(id=${equipo.id})}" method="post" class="form-row mb-3">
+                <div class="col-md-9 mb-2 mb-md-0">
+                    <label for="tituloTareaEquipo" class="sr-only">Título de la nueva tarea</label>
+                    <input type="text" id="tituloTareaEquipo" name="titulo" class="form-control"
+                           placeholder="Título de la nueva tarea..." maxlength="255" required/>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary btn-block">
+                        <i class="bi bi-plus-lg mr-1"></i>Añadir tarea
+                    </button>
+                </div>
+            </form>
+
+            <!-- Lista de tareas del equipo -->
+            <ul class="list-group" th:if="${!tareasEquipo.empty}">
+                <li class="list-group-item d-flex flex-wrap align-items-center justify-content-between tarea-equipo"
+                    th:each="tarea : ${tareasEquipo}"
+                    th:classappend="${tarea.asignadoId != null and tarea.asignadoId == usuario.id} ? 'list-group-item-primary' : ''">
+                    <div>
+                        <!-- El título enlaza al detalle de la tarea, con sus comentarios (historia 010) -->
+                        <a class="tarea-equipo-titulo text-dark" th:text="${tarea.titulo}"
+                           th:href="@{/equipos/{idEquipo}/tareas/{idTarea}(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                           th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Título</a>
+                        <small class="text-muted ml-2" th:text="${'· creada por ' + tarea.creadorNombre}">· creada por Ana</small>
+                        <span class="badge badge-light border ml-2 num-comentarios" th:if="${tarea.numComentarios > 0}"
+                              th:title="${tarea.numComentarios} + ' comentarios'"
+                              th:text="'💬 ' + ${tarea.numComentarios}">💬 2</span>
+                        <span class="badge badge-success ml-2" th:if="${tarea.completada}">Completada</span>
+                        <span class="badge badge-primary ml-2 asignada-a-ti"
+                              th:if="${tarea.asignadoId != null and tarea.asignadoId == usuario.id}">★ Asignada a ti</span>
+                        <!-- A quién está asignada (historia 008) -->
+                        <div class="small text-secondary tarea-asignacion">
+                            <i class="bi bi-person-fill mr-1"></i>
+                            <span th:text="${tarea.asignadoNombre != null} ? 'Asignada a ' + ${tarea.asignadoNombre} : 'Sin asignar'">Sin asignar</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <!-- Solo el líder puede asignar la tarea a un miembro -->
+                        <form th:if="${puedeAsignar}" class="form-inline mr-2 form-asignar"
+                              th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/asignar(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post">
+                            <label class="sr-only" th:for="'asignado-' + ${tarea.id}">Asignar a</label>
+                            <select class="custom-select custom-select-sm mr-1" name="usuarioId" th:id="'asignado-' + ${tarea.id}">
+                                <option value="" th:selected="${tarea.asignadoId == null}">Sin asignar</option>
+                                <option th:each="miembro : ${usuarios}"
+                                        th:value="${miembro.id}"
+                                        th:selected="${tarea.asignadoId == miembro.id}"
+                                        th:text="${miembro.nombre != null ? miembro.nombre : miembro.email}">Ana</option>
+                            </select>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Asignar</button>
+                        </form>
+                        <form th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/estado(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post" class="mr-1">
+                            <button type="submit"
+                                    th:class="${tarea.completada} ? 'btn btn-outline-secondary btn-sm' : 'btn btn-success btn-sm'"
+                                    th:title="${tarea.completada} ? 'Marcar como pendiente' : 'Marcar como completada'"
+                                    th:text="${tarea.completada} ? '↺' : '✓'">✓</button>
+                        </form>
+                        <form th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/borrar(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                              method="post" onsubmit="return confirm('¿Seguro que quieres borrar esta tarea del equipo?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Borrar tarea">
+                                <i class="bi bi-trash-fill"></i>
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            </ul>
+
+            <p class="text-secondary text-center mb-0" th:if="${tareasEquipo.empty}">
+                Este equipo todavía no tiene tareas.
+            </p>
+        </div>
+    </div>
+
+    <!--/* Actividad reciente del equipo (historia 011), solo para sus miembros */-->
+    <div class="card shadow-sm border rounded bg-white mb-4" id="actividad-equipo" th:if="${esMiembro}">
         <div class="card-header bg-white py-3 px-4 border-bottom">
-            <h5 class="fw-bold mb-0 text-dark">
-                <i class="bi bi-people me-2 text-primary"></i>Miembros del Equipo
+            <h5 class="font-weight-bold mb-0 text-dark">
+                <i class="bi bi-clock-history mr-2 text-primary"></i>Actividad reciente
+            </h5>
+        </div>
+        <div class="card-body px-4">
+            <ul class="list-unstyled mb-0" th:unless="${actividadEquipo.empty}">
+                <li class="d-flex justify-content-between align-items-start py-2 border-bottom actividad"
+                    th:each="actividad : ${actividadEquipo}">
+                    <span>
+                        <strong class="actividad-autor" th:text="${actividad.autorNombre}">Ana</strong>
+                        <span class="actividad-descripcion" th:text="${actividad.descripcion}">completó la tarea «Diseñar el login»</span>
+                    </span>
+                    <small class="text-muted text-nowrap ml-3 actividad-fecha"
+                           th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">13/12/2026 18:05</small>
+                </li>
+            </ul>
+            <p class="text-secondary text-center mb-0 sin-actividad" th:if="${actividadEquipo.empty}">
+                Todavía no hay actividad en este equipo.
+            </p>
+        </div>
+    </div>
+
+    <!-- Tabla de Miembros, con el rol de cada uno (historia 017) -->
+    <div class="card shadow-sm border rounded bg-white" id="miembros-equipo">
+        <div class="card-header bg-white py-3 px-4 border-bottom">
+            <h5 class="font-weight-bold mb-0 text-dark">
+                <i class="bi bi-people mr-2 text-primary"></i>Miembros del Equipo
             </h5>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive" th:if="${!usuarios.empty}">
+            <div th:if="${mensajeMiembros}" class="alert alert-success py-2 m-3" th:text="${mensajeMiembros}"></div>
+            <div th:if="${errorMiembros}" class="alert alert-danger py-2 m-3" th:text="${errorMiembros}"></div>
+            <div class="table-responsive" th:if="${usuarios != null and !usuarios.empty}">
                 <table class="table table-striped table-hover align-middle mb-0">
                     <thead class="table-light">
                     <tr>
-                        <th class="ps-4 text-dark" style="width: 15%;">ID Usuario</th>
+                        <th class="pl-4 text-dark" style="width: 15%;">ID Usuario</th>
                         <th class="text-dark">Correo Electrónico</th>
+                        <th class="text-dark">Rol</th>
+                        <th class="text-dark" th:if="${esLider}"></th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="usuario : ${usuarios}">
-                        <td class="ps-4 fw-bold text-secondary" th:text="${'#' + usuario.id}">#1</td>
-                        <td class="text-dark fw-semibold">
-                            <i class="bi bi-envelope me-2 text-primary"></i>
+                        <td class="pl-4 font-weight-bold text-secondary" th:text="${'#' + usuario.id}">#1</td>
+                        <td class="text-dark font-weight-bold">
+                            <i class="bi bi-envelope mr-2 text-primary"></i>
                             <span th:text="${usuario.email}">usuario@example.com</span>
+                        </td>
+                        <td class="rol-miembro">
+                            <span th:if="${usuario.id == equipo.liderId}" class="badge badge-primary">Líder</span>
+                            <span th:if="${usuario.id != equipo.liderId and colaboradoresIds.contains(usuario.id)}"
+                                  class="badge badge-info">Colaborador</span>
+                            <span th:if="${usuario.id != equipo.liderId and !colaboradoresIds.contains(usuario.id)}"
+                                  class="badge badge-light">Miembro</span>
+                        </td>
+                        <td th:if="${esLider}" class="text-right pr-4">
+                            <form th:if="${usuario.id != equipo.liderId and !colaboradoresIds.contains(usuario.id)}"
+                                  th:action="@{/equipos/{id}/colaboradores(id=${equipo.id})}" method="post" class="d-inline">
+                                <input type="hidden" name="usuarioId" th:value="${usuario.id}"/>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Hacer colaborador</button>
+                            </form>
+                            <form th:if="${usuario.id != equipo.liderId and colaboradoresIds.contains(usuario.id)}"
+                                  th:action="@{/equipos/{id}/colaboradores/{u}/quitar(id=${equipo.id},u=${usuario.id})}"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Quitar colaborador</button>
+                            </form>
                         </td>
                     </tr>
                     </tbody>
@@ -56,9 +244,9 @@
             </div>
 
             <!-- Si no hay usuarios asignados -->
-            <div class="p-4 text-center text-secondary" th:if="${usuarios.empty}">
-                <i class="bi bi-person-x fs-2 d-block mb-2 text-secondary"></i>
-                <p class="mb-0 fw-semibold">Este equipo aún no tiene miembros asignados.</p>
+            <div class="p-4 text-center text-secondary" th:if="${usuarios == null or usuarios.empty}">
+                <i class="bi bi-person-x h2 d-block mb-2 text-secondary"></i>
+                <p class="mb-0 font-weight-bold">Este equipo aún no tiene miembros asignados.</p>
             </div>
         </div>
     </div>

@@ -101,16 +101,16 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 | # | Fecha | Captura |
 |---|---|---|
 | 1 | 03/12/2026 | ![Trello 03/12/2026](semana_1.png) |
-| 2 | 11/12/2026 | ![Trello 11/12/2026](semana_2.png) |
-| 3 | 13/12/2026 | ![Trello 13/12/2026](trello_2026-12-13.jpg) |
-| 4 | _pendiente_ | _pendiente (al cerrar el sprint)_ |
+| 2 | 10/12/2026 | ![Trello 10/12/2026](trello_2026-12-10.png) |
+| 3 | 11/12/2026 | ![Trello 11/12/2026](semana_2.png) |
+| 4 | 13/12/2026 | ![Trello 13/12/2026](trello_2026-12-13.jpg) |
 
 ### Tablero GitHub
 
 | # | Fecha | Captura |
 |---|---|---|
-| 1 | 13/12/2026 | ![GitHub 13/12/2026](github_2026-12-13.jpg) |
-| 2 | _pendiente_ | _pendiente_ |
+| 1 | 10/12/2026 | ![GitHub 10/12/2026](github_2026-12-10.png) |
+| 2 | 13/12/2026 | ![GitHub 13/12/2026](github_2026-12-13.jpg) |
 | 3 | _pendiente_ | _pendiente_ |
 | 4 | _pendiente_ | _pendiente (al cerrar el sprint)_ |
 

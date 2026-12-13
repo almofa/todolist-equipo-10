@@ -223,4 +223,23 @@ public class TareaEtiquetaWebTest {
                 "background-color:#ff0000", "background-color:#ffa500");
         assertThat(html.split("badge-etiqueta", -1).length - 1).isEqualTo(2);
     }
+
+    @Test
+    public void formEditarTareaMuestraElMenuDelUsuarioLogeado() throws Exception {
+        // GIVEN
+        // Un usuario logeado con una tarea,
+
+        Long usuarioId = addUsuarioBD("user@ua");
+        TareaData tarea = tareaService.nuevaTareaUsuario(usuarioId, "Práctica 5");
+        when(managerUserSession.usuarioLogeado()).thenReturn(usuarioId);
+
+        // WHEN, THEN
+        // el formulario de edición muestra el menú de usuario logeado, no el de Login y Registro.
+
+        this.mockMvc.perform(get("/tareas/" + tarea.getId() + "/editar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(allOf(
+                        containsString("Cerrar sesión"),
+                        not(containsString("href=\"/registro\"")))));
+    }
 }

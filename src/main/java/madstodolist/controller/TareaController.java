@@ -245,6 +245,7 @@ public class TareaController {
 
         comprobarUsuarioLogeado(tarea.getUsuarioId());
 
+        model.addAttribute("usuario", usuarioService.findById(tarea.getUsuarioId()));
         model.addAttribute("tarea", tarea);
         model.addAttribute("etiquetasUsuario", etiquetaService.allEtiquetasUsuario(tarea.getUsuarioId()));
         model.addAttribute("idsEtiquetasTarea", tarea.getEtiquetas().stream()

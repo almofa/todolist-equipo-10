@@ -150,6 +150,16 @@ public class EquipoService {
                 .collect(Collectors.toList());
     }
 
+    // El líder hace colaborador a un miembro del equipo (historia 017)
+    @Transactional
+    public void hacerColaborador(Long idEquipo, Long idLider, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
+        equipo.getColaboradores().add(usuario);
+    }
+
     // Colaboradores del equipo (historia 017)
     @Transactional(readOnly = true)
     public List<UsuarioData> colaboradoresEquipo(Long idEquipo) {

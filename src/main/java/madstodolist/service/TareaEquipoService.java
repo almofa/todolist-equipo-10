@@ -147,6 +147,8 @@ public class TareaEquipoService {
             data.setAsignadoId(tarea.getAsignado().getId());
             data.setAsignadoNombre(nombreVisible(tarea.getAsignado()));
         }
+        // Se cuenta dentro de la transacción, porque la relación es LAZY
+        data.setNumComentarios(tarea.getComentarios().size());
         return data;
     }
 

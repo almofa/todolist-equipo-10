@@ -137,4 +137,17 @@ public class ComentarioTareaEquipoServiceTest {
         // THEN: no queda ningún comentario
         assertThat(comentarioRepository.count()).isZero();
     }
+
+    @Test
+    public void laListaDeTareasDelEquipoIndicaCuantosComentariosTieneCadaTarea() {
+        crearEquipoConTarea();
+        Long otraTareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Otra tarea").getId();
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Uno");
+        tareaEquipoService.comentarTareaEquipo(tareaId, nicoleId, "Dos");
+
+        List<madstodolist.dto.TareaEquipoData> tareas = tareaEquipoService.tareasEquipo(equipoId, anaId);
+
+        assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getId).containsExactly(tareaId, otraTareaId);
+        assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getNumComentarios).containsExactly(2, 0);
+    }
 }

@@ -18,13 +18,16 @@ Equipo 10: Àlex Morell, Iker Roig, Óscar y Nicole Manresa.
 | 009 Tablero Kanban del equipo | Nicole | 2 |
 | 010 Comentarios en tareas de equipo | Nicole | 1 |
 | 011 Actividad del equipo | Nicole | 1 |
+| 017 Roles en el equipo: colaboradores | Nicole | 1 |
 | 012 Gestionar mis etiquetas | Iker | 2 |
 | 013 Etiquetar una tarea | Iker | 1 |
 | 014 Filtrar tareas por etiqueta | Iker | 1 |
 | 015 Tareas vencidas resaltadas | Iker | 1 |
-| Crear subtareas | Óscar | _pendiente_ |
-| Crear calendario para tareas | Óscar | _pendiente_ |
-| Listar estadísticas del progreso de tareas | Óscar | _pendiente_ |
+| Progreso de las tareas con porcentaje y colores | Óscar | 2 |
+| Líder de equipo | Óscar | 2 |
+| Crear subtareas | Óscar | 2 |
+| Crear calendario para tareas | Óscar | 2 |
+| Listar estadísticas del progreso de tareas | Óscar | 2 |
 
 ## Metodología
 
@@ -51,13 +54,15 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **009 Tablero Kanban del equipo** | Tablero con las columnas *Pendiente*, *En curso* y *Hecha*. Las tarjetas se arrastran entre columnas y el cambio lo ven todos los miembros. Mover a *Hecha* completa la tarea. |
 | **010 Comentarios en tareas de equipo** | Página de detalle de cada tarea con una conversación entre los miembros. En la página del equipo, cada tarea muestra cuántos comentarios tiene (💬). |
 | **011 Actividad del equipo** | Sección «Actividad reciente» en la página del equipo: quién creó, completó, movió, asignó, comentó o borró cada tarea y cuándo. |
+| **017 Roles en el equipo: colaboradores** | La lista de miembros muestra el rol de cada uno (Líder, Colaborador o Miembro). El líder puede nombrar colaboradores y quitarles el rol, y los colaboradores también pueden asignar las tareas del equipo. |
 
 **Decisiones técnicas:**
 - Entidades nuevas `TareaEquipo`, `ComentarioTareaEquipo` y `ActividadEquipo`, separadas de las tareas personales.
+- En la 017 los colaboradores son una relación `@ManyToMany` de `Equipo` con `Usuario` (tabla `equipo_colaboradores`). Un colaborador deja de serlo si sale del equipo o pasa a ser el líder, para que nadie tenga los dos roles a la vez.
 - Las relaciones usan `cascade = REMOVE`: al borrar un equipo se borran sus tareas, comentarios y actividad, sin errores de clave ajena.
 - En la 009 una tarea tiene `estado` (columna del tablero) y `completada` (de la 007). El servicio los mantiene sincronizados: *Hecha* ⇔ completada.
 - La actividad guarda el título de la tarea como texto, para que el historial se conserve aunque la tarea se borre.
-- Todos los permisos (miembro, líder) se comprueban en el servicio, no solo en la vista.
+- Todos los permisos (miembro, líder, colaborador) se comprueban en el servicio, no solo en la vista.
 
 ### Tareas personales (Àlex)
 
@@ -77,10 +82,12 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **014 Filtrar tareas por etiqueta** | Filtrar el listado por etiqueta, combinándolo con los demás filtros. |
 | **015 Tareas vencidas resaltadas** | Las tareas pendientes con la fecha límite pasada se resaltan como «Vencida». |
 
-### Planificación (Óscar)
+### Planificación y líder de equipo (Óscar)
 
 | Historia | Qué puede hacer el usuario |
 |---|---|
+| **Progreso de las tareas** | Indicar el porcentaje de avance de cada tarea, que se muestra con un color según lo avanzada que está. |
+| **Líder de equipo** | Cada equipo tiene un líder, y se puede elegir o transferir quién lo es. |
 | **Crear subtareas** | Dividir una tarea en subtareas y ver su progreso. |
 | **Crear calendario para tareas** | Ver las tareas en un calendario según su fecha de creación y de fin. |
 | **Listar estadísticas** | Ver estadísticas del progreso: total, realizadas, pendientes y progreso medio. |

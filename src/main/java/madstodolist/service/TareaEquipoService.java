@@ -87,9 +87,10 @@ public class TareaEquipoService {
     // Devuelve el id del equipo al que pertenecía la tarea borrada
     public Long borrarTareaEquipo(Long idTarea, Long idUsuario) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         Long idEquipo = tarea.getEquipo().getId();
         tareaEquipoRepository.delete(tarea);
+        registrarActividad(tarea.getEquipo(), usuario, "borró la tarea «" + tarea.getTitulo() + "»");
         return idEquipo;
     }
 

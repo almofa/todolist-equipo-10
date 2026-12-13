@@ -105,4 +105,18 @@ public class ActividadEquipoServiceTest {
                 "Nicole asignó la tarea «Diseñar el login» a Ana",
                 "Nicole creó la tarea «Diseñar el login»");
     }
+
+    @Test
+    public void borrarUnaTareaQuedaRegistradoYSuActividadAnteriorSeSigueViendo() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Tarea temporal").getId();
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Esta sobra");
+
+        tareaEquipoService.borrarTareaEquipo(tareaId, anaId);
+
+        assertThat(textos()).containsExactly(
+                "Ana borró la tarea «Tarea temporal»",
+                "Ana comentó la tarea «Tarea temporal»",
+                "Nicole creó la tarea «Tarea temporal»");
+    }
 }

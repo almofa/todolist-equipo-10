@@ -167,6 +167,31 @@
         </div>
     </div>
 
+    <!--/* Actividad reciente del equipo (historia 011), solo para sus miembros */-->
+    <div class="card shadow-sm border rounded bg-white mb-4" id="actividad-equipo" th:if="${esMiembro}">
+        <div class="card-header bg-white py-3 px-4 border-bottom">
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-clock-history mr-2 text-primary"></i>Actividad reciente
+            </h5>
+        </div>
+        <div class="card-body px-4">
+            <ul class="list-unstyled mb-0" th:unless="${actividadEquipo.empty}">
+                <li class="d-flex justify-content-between align-items-start py-2 border-bottom actividad"
+                    th:each="actividad : ${actividadEquipo}">
+                    <span>
+                        <strong class="actividad-autor" th:text="${actividad.autorNombre}">Ana</strong>
+                        <span class="actividad-descripcion" th:text="${actividad.descripcion}">completó la tarea «Diseñar el login»</span>
+                    </span>
+                    <small class="text-muted text-nowrap ml-3 actividad-fecha"
+                           th:text="${#temporals.format(actividad.fecha, 'dd/MM/yyyy HH:mm')}">13/12/2026 18:05</small>
+                </li>
+            </ul>
+            <p class="text-secondary text-center mb-0 sin-actividad" th:if="${actividadEquipo.empty}">
+                Todavía no hay actividad en este equipo.
+            </p>
+        </div>
+    </div>
+
     <!-- Tabla de Miembros -->
     <div class="card shadow-sm border rounded-3 bg-white">
         <div class="card-header bg-white py-3 px-4 border-bottom">

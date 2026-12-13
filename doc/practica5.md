@@ -152,21 +152,38 @@ Dos sesiones, cada una con 4 turnos de 20 minutos.
 
 ## Retrospectiva del sprint
 
-- **Fecha:** _pendiente_
-- **Duración:** _pendiente_
-- **Participantes:** _pendiente_
+- **Fecha:** 12/12/2026
+- **Lugar:** clase de prácticas
+- **Duración:** 20 minutos
+- **Participantes:** Àlex, Iker, Óscar y Nicole
+
+Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionado y qué le había costado, y acordamos qué cambiar en lo que queda de práctica.
 
 ### Qué ha funcionado bien
 
-- _pendiente_
+- **TDD con un commit por ciclo.** Nos obligó a pensar primero en las condiciones de satisfacción y deja en el historial cómo se construyó cada funcionalidad.
+- **Las revisiones de código han servido.** Varias revisiones encontraron fallos reales antes de llegar a `develop`, por ejemplo tests rotos en la historia de la IA y un guardado a medias al editar las etiquetas de una tarea.
+- **GitHub Actions en todos los PRs.** Ningún PR se ha fusionado con los tests en rojo.
+- **Dividir cada historia en un issue de servicio y otro de vista.** Los PRs son más pequeños y se revisan antes.
+- **Reparto por temas** (trabajo en equipo, etiquetas, planificación, tareas personales). Cada uno ha podido avanzar sin pisar el código de los demás.
 
 ### Qué ha funcionado regular y hay que mejorar
 
-- _pendiente_
+- **El script de migración se quedó atrás.** Hasta el 11/12 solo tenía la columna de prioridad; faltaban casi todos los cambios del sprint y la 1.4.0 no habría arrancado en producción. Lo mismo nos pasó con `completada` en la 1.3.0.
+- **Algunos PRs se fusionaron sin aprobación.** Saltarse la revisión es justo lo que permite que pasen errores.
+- **Las pruebas manuales se acumularon en «En prueba».** Varias historias estuvieron días esperando a que alguien las probara con PostgreSQL.
+- **No todas las historias tenían Google Doc** antes de empezar a desarrollarlas, y las etiquetas de puntos no siempre se pusieron al crear la tarjeta.
+- **Las revisiones a veces tardaban** y bloqueaban al que tenía que seguir con el siguiente issue de su historia.
+- **Conflictos al fusionar** cuando dos historias tocaban la misma página o el mismo servicio.
 
-### Acciones para el próximo sprint
+### Acciones acordadas
 
-- _pendiente_
+1. **Cada PR que cambie el modelo actualiza también `sql/schema-1.3.0-1.4.0.sql`.** Quien lo revisa lo comprueba.
+2. **Nadie fusiona un PR sin al menos una aprobación**, aunque los tests estén en verde.
+3. **Cuando una historia llega a «En prueba», otro miembro la prueba en uno o dos días** y la pasa a *Terminadas* o abre un issue de bug.
+4. **Google Doc y puntos antes de pasar una historia a «En marcha».**
+5. **Revisar los PRs en cuanto se pide la revisión** y avisar por el grupo cuando uno bloquea a otro.
+6. **Traer `develop` a la rama antes de abrir el PR** para resolver los conflictos en local.
 
 ## Release 1.4.0
 

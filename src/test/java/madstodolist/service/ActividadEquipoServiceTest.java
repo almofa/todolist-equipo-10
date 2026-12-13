@@ -119,4 +119,23 @@ public class ActividadEquipoServiceTest {
                 "Ana comentó la tarea «Tarea temporal»",
                 "Nicole creó la tarea «Tarea temporal»");
     }
+
+    @Test
+    public void lasAccionesQueFallanNoQuedanRegistradas() {
+        crearEquipo();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        // Comentario vacío, usuario que no es miembro, asignar sin ser líder y columna que no existe
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "  "))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.crearTareaEquipo(equipoId, ajenoId, "Intrusa"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, anaId, anaId))
+                .isInstanceOf(TareaEquipoServiceException.class);
+        assertThatThrownBy(() -> tareaEquipoService.moverTareaEquipo(tareaId, anaId, "ARCHIVADA"))
+                .isInstanceOf(TareaEquipoServiceException.class);
+
+        assertThat(textos()).containsExactly("Nicole creó la tarea «Diseñar el login»");
+    }
 }

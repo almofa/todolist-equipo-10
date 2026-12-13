@@ -3,6 +3,7 @@ DELETE FROM comentarios_tarea_equipo;
 DELETE FROM tarea_etiqueta;
 DELETE FROM tareas_equipo;
 DELETE FROM subtareas;
+DELETE FROM equipo_colaboradores;
 DELETE FROM equipo_usuario;
 DELETE FROM tareas;
 DELETE FROM etiquetas;

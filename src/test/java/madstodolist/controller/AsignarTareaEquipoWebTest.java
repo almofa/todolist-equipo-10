@@ -142,7 +142,7 @@ public class AsignarTareaEquipoWebTest {
         this.mockMvc.perform(post("/equipos/" + equipoId + "/tareas/" + tareaId + "/asignar")
                         .param("usuarioId", anaId.toString()))
                 .andExpect(redirectedUrl("/equipos/" + equipoId + "#tareas-equipo"))
-                .andExpect(flash().attribute("errorTareas", "Solo el líder del equipo puede realizar esta acción"));
+                .andExpect(flash().attribute("errorTareas", "Solo el líder o un colaborador del equipo puede realizar esta acción"));
         assertThat(tareaEquipoService.tareasEquipo(equipoId, anaId).get(0).getAsignadoId()).isNull();
     }
 

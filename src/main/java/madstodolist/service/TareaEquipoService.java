@@ -95,15 +95,16 @@ public class TareaEquipoService {
     }
 
     @Transactional
-    public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
+    public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idUsuario, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        Usuario lider = comprobarLider(tarea.getEquipo(), idLider);
+        // Pueden asignar el líder y los colaboradores del equipo (historias 008 y 017)
+        Usuario autor = comprobarPuedeAsignar(tarea.getEquipo(), idUsuario);
         // idAsignado null significa dejar la tarea sin asignar
         // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
         Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
         tarea.setAsignado(asignado);
         String titulo = "«" + tarea.getTitulo() + "»";
-        registrarActividad(tarea.getEquipo(), lider, asignado == null
+        registrarActividad(tarea.getEquipo(), autor, asignado == null
                 ? "dejó sin asignar la tarea " + titulo
                 : "asignó la tarea " + titulo + " a " + nombreVisible(asignado));
         return mapear(tarea);
@@ -228,12 +229,16 @@ public class TareaEquipoService {
         return data;
     }
 
-    // Lanza una excepción si el usuario no es el líder del equipo
-    private Usuario comprobarLider(Equipo equipo, Long idUsuario) {
+    // Devuelve el usuario si es el líder o un colaborador del equipo; si no, lanza una excepción
+    private Usuario comprobarPuedeAsignar(Equipo equipo, Long idUsuario) {
         Usuario lider = equipo.getLider();
-        if (lider == null || !lider.getId().equals(idUsuario))
-            throw new TareaEquipoServiceException("Solo el líder del equipo puede realizar esta acción");
-        return lider;
+        if (lider != null && lider.getId().equals(idUsuario))
+            return lider;
+        return equipo.getColaboradores().stream()
+                .filter(colaborador -> colaborador.getId().equals(idUsuario))
+                .findFirst()
+                .orElseThrow(() -> new TareaEquipoServiceException(
+                        "Solo el líder o un colaborador del equipo puede realizar esta acción"));
     }
 
     // Nombre del usuario, o su email si no tiene nombre

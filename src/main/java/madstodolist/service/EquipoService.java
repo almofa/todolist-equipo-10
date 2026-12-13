@@ -107,6 +107,8 @@ public class EquipoService {
         boolean eraLider = equipo.getLider() != null && equipo.getLider().getId().equals(idUsuario);
 
         equipo.removeUsuario(usuario);
+        // Si era colaborador, deja de serlo (historia 017)
+        equipo.getColaboradores().remove(usuario);
 
         // Las tareas del equipo que tenía asignadas quedan sin asignar
         equipo.getTareas().stream()
@@ -116,6 +118,7 @@ public class EquipoService {
         if (eraLider) {
             Usuario siguienteLider = equipo.getUsuarios().stream().findFirst().orElse(null);
             equipo.setLider(siguienteLider);
+            equipo.getColaboradores().remove(siguienteLider);
             equipoRepository.save(equipo);
         }
     }
@@ -146,6 +149,51 @@ public class EquipoService {
                 .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
 
         return equipo.getUsuarios().stream()
+                .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
+                .collect(Collectors.toList());
+    }
+
+    // El líder hace colaborador a un miembro del equipo (historia 017)
+    @Transactional
+    public void hacerColaborador(Long idEquipo, Long idLider, Long idUsuario) {
+        Equipo equipo = buscarEquipo(idEquipo);
+        comprobarLiderEquipo(equipo, idLider);
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+        if (usuario.equals(equipo.getLider())) {
+            throw new EquipoServiceException("El usuario ya es el líder del equipo");
+        }
+        equipo.getColaboradores().add(usuario);
+    }
+
+    // El líder quita el rol de colaborador; el usuario sigue siendo miembro (historia 017)
+    @Transactional
+    public void quitarColaborador(Long idEquipo, Long idLider, Long idUsuario) {
+        Equipo equipo = buscarEquipo(idEquipo);
+        comprobarLiderEquipo(equipo, idLider);
+        equipo.getColaboradores().removeIf(usuario -> usuario.getId().equals(idUsuario));
+    }
+
+    private Equipo buscarEquipo(Long idEquipo) {
+        return equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+    }
+
+    // Lanza una excepción si el usuario no es el líder del equipo
+    private void comprobarLiderEquipo(Equipo equipo, Long idUsuario) {
+        if (equipo.getLider() == null || !equipo.getLider().getId().equals(idUsuario)) {
+            throw new EquipoServiceException("Solo el líder del equipo puede gestionar los colaboradores");
+        }
+    }
+
+    // Colaboradores del equipo (historia 017)
+    @Transactional(readOnly = true)
+    public List<UsuarioData> colaboradoresEquipo(Long idEquipo) {
+        Equipo equipo = buscarEquipo(idEquipo);
+        return equipo.getColaboradores().stream()
                 .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
                 .collect(Collectors.toList());
     }
@@ -207,6 +255,8 @@ public class EquipoService {
         }
 
         equipo.setLider(nuevoLider);
+        // El nuevo líder deja de ser colaborador (historia 017)
+        equipo.getColaboradores().remove(nuevoLider);
         return equipoRepository.save(equipo);
     }
 

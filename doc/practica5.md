@@ -42,7 +42,7 @@ Hemos seguido el flujo de trabajo de la práctica 4, organizado como un sprint d
 
 ### Trabajo en equipo (Nicole)
 
-Hasta ahora los equipos solo tenían miembros. Esta épica los convierte en un espacio de trabajo compartido.
+Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en un espacio de trabajo compartido.
 
 | Historia | Qué puede hacer el usuario |
 |---|---|

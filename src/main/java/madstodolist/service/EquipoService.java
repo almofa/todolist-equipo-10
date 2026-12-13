@@ -107,6 +107,8 @@ public class EquipoService {
         boolean eraLider = equipo.getLider() != null && equipo.getLider().getId().equals(idUsuario);
 
         equipo.removeUsuario(usuario);
+        // Si era colaborador, deja de serlo (historia 017)
+        equipo.getColaboradores().remove(usuario);
 
         // Las tareas del equipo que tenía asignadas quedan sin asignar
         equipo.getTareas().stream()
@@ -116,6 +118,7 @@ public class EquipoService {
         if (eraLider) {
             Usuario siguienteLider = equipo.getUsuarios().stream().findFirst().orElse(null);
             equipo.setLider(siguienteLider);
+            equipo.getColaboradores().remove(siguienteLider);
             equipoRepository.save(equipo);
         }
     }
@@ -250,6 +253,8 @@ public class EquipoService {
         }
 
         equipo.setLider(nuevoLider);
+        // El nuevo líder deja de ser colaborador (historia 017)
+        equipo.getColaboradores().remove(nuevoLider);
         return equipoRepository.save(equipo);
     }
 

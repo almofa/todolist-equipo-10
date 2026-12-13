@@ -149,4 +149,22 @@ public class RolesEquipoServiceTest {
         assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, e[2], e[2]))
                 .isInstanceOf(TareaEquipoServiceException.class);
     }
+
+    @Test
+    public void unColaboradorDejaDeSerloAlSalirDelEquipoOAlPasarASerLider() {
+        // GIVEN
+        // Ana e Iker son colaboradores del equipo de Nicole
+        Long[] e = crearEquipo();
+        equipoService.hacerColaborador(e[0], e[1], e[2]);
+        equipoService.hacerColaborador(e[0], e[1], e[3]);
+
+        // WHEN
+        // Ana sale del equipo y Nicole le pasa el liderazgo a Iker
+        equipoService.eliminarUsuarioDeEquipo(e[0], e[2]);
+        equipoService.transferirLiderazgo(e[0], e[3], e[1]);
+
+        // THEN
+        // Ya no queda ningún colaborador: Ana no está en el equipo e Iker ahora es el líder
+        assertThat(equipoService.colaboradoresEquipo(e[0])).isEmpty();
+    }
 }

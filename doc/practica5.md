@@ -98,11 +98,12 @@ Además de las historias de usuario, durante el sprint hicimos estas mejoras:
 
 - **Script de migración 1.3.0 → 1.4.0 completo (#88).** El script solo tenía la columna de prioridad. Se completó con todos los cambios del modelo del sprint (dificultad, progreso, fechas, papelera, líder de equipo, subtareas, etiquetas y tareas de equipo), generándolos con Hibernate sobre PostgreSQL, y se probó aplicándolo al backup de la versión 1.3.0 y arrancando la aplicación con el perfil `postgres-prod`. Después, cada historia que cambió el modelo añadió sus cambios al script en su propio PR.
 - **Menú de usuario en «Editar tarea» y «Cambiar contraseña» (#108).** El menú superior aparecía como si no hubiera sesión iniciada porque esas vistas no recibían el usuario. Se detectó al probar a mano las historias en *En prueba* y se corrigió con TDD.
+- **Estilo de la interfaz unificado (#110).** Hoja de estilos común `static/css/app.css` para todas las páginas, con los estilos de los tableros Kanban que antes estaban repetidos en cada plantilla. También se cambiaron las clases de Bootstrap 5 por las de Bootstrap 4, que es la versión que usa el proyecto (por ejemplo, el botón de cerrar de las alertas no funcionaba).
 
 ## Integración continua y tests
 
 - Cada PR a `develop` lanza en GitHub Actions los tests con H2 y con PostgreSQL.
-- Al final del sprint el proyecto tiene **339 tests** automáticos.
+- Al final del sprint el proyecto tiene **352 tests** automáticos.
 - Ningún PR se ha fusionado con los tests en rojo.
 
 ## Evolución de los tableros
@@ -199,8 +200,14 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 
 ## Release 1.4.0
 
-- **Script de migración:** `sql/schema-1.3.0-1.4.0.sql`
-- **Esquema de la nueva versión:** _pendiente_ (`sql/schema-1.4.0.sql`)
-- **Copia de seguridad antes de migrar:** _pendiente_
-- **Copia de seguridad después de migrar y probar:** _pendiente_
-- **Imagen Docker:** _pendiente_ (`nicoleepeiro/mads-todolist-equipo10:1.4.0`)
+La versión 1.4.0 se ha publicado con el mismo flujo que la 1.3.0:
+
+1. **Rama `release-1.4.0`** creada desde `develop`, con la versión 1.4.0 en el `pom.xml` y en la página «Acerca de».
+2. **Esquema de la nueva versión** generado por Hibernate sobre PostgreSQL: `sql/schema-1.4.0.sql`.
+3. **Puesta en producción:**
+   1. Copia de seguridad de la base de datos de producción **antes** de migrar: `sql/backup-1.4.0-antes.sql`.
+   2. Aplicación del script de migración `sql/schema-1.3.0-1.4.0.sql`.
+   3. Arranque de la versión 1.4.0 con el perfil `postgres-prod` (Hibernate en modo `validate`, que comprueba que el esquema coincide con el modelo) y prueba de las funcionalidades nuevas añadiendo datos.
+   4. Copia de seguridad **después** de migrar y probar: `sql/backup-1.4.0-despues.sql`.
+4. **Pull request de `release-1.4.0` a `main`**, etiqueta `1.4.0` y release en GitHub. Después, `main` se vuelve a integrar en `develop`.
+5. **Imagen Docker** publicada en Docker Hub: `nicoleepeiro/mads-todolist-equipo10:1.4.0`.

@@ -120,4 +120,27 @@ public class AccountControllerTest {
                 .andExpect(view().name("cambiarPassword"))
                 .andExpect(model().attributeExists("error"));
     }
+
+    @Test
+    public void testCambiarPasswordMuestraElMenuDelUsuarioLogeado() throws Exception {
+        // GIVEN
+        // Un usuario logeado,
+        when(managerUserSession.usuarioLogeado()).thenReturn(1L);
+        UsuarioData usuario = new UsuarioData();
+        usuario.setId(1L);
+        usuario.setEmail("test@ua.es");
+        when(usuarioService.findById(1L)).thenReturn(usuario);
+        when(usuarioService.cambiarPassword(eq(1L), eq("mal"), eq("nueva123"))).thenReturn(false);
+
+        // WHEN, THEN
+        // el formulario para cambiar la contraseña recibe el usuario para mostrar su menú,
+        // también cuando se vuelve a mostrar porque la contraseña actual no es correcta.
+        mockMvc.perform(get("/cuenta/password"))
+                .andExpect(model().attribute("usuario", usuario));
+        mockMvc.perform(post("/cuenta/password")
+                        .param("passwordActual", "mal")
+                        .param("passwordNueva", "nueva123"))
+                .andExpect(view().name("cambiarPassword"))
+                .andExpect(model().attribute("usuario", usuario));
+    }
 }

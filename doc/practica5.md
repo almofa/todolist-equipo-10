@@ -22,9 +22,11 @@ Equipo 10: Àlex Morell, Iker Roig, Óscar y Nicole Manresa.
 | 013 Etiquetar una tarea | Iker | 1 |
 | 014 Filtrar tareas por etiqueta | Iker | 1 |
 | 015 Tareas vencidas resaltadas | Iker | 1 |
-| Crear subtareas | Óscar | _pendiente_ |
-| Crear calendario para tareas | Óscar | _pendiente_ |
-| Listar estadísticas del progreso de tareas | Óscar | _pendiente_ |
+| Progreso de las tareas con porcentaje y colores | Óscar | 2 |
+| Líder de equipo | Óscar | 2 |
+| Crear subtareas | Óscar | 2 |
+| Crear calendario para tareas | Óscar | 2 |
+| Listar estadísticas del progreso de tareas | Óscar | 2 |
 
 ## Metodología
 
@@ -77,10 +79,12 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **014 Filtrar tareas por etiqueta** | Filtrar el listado por etiqueta, combinándolo con los demás filtros. |
 | **015 Tareas vencidas resaltadas** | Las tareas pendientes con la fecha límite pasada se resaltan como «Vencida». |
 
-### Planificación (Óscar)
+### Planificación y equipos (Óscar)
 
 | Historia | Qué puede hacer el usuario |
 |---|---|
+| **Progreso de las tareas** | Indicar el porcentaje de avance de cada tarea, que se muestra con un color según lo avanzada que está. |
+| **Líder de equipo** | Cada equipo tiene un líder, y se puede elegir o transferir quién lo es. |
 | **Crear subtareas** | Dividir una tarea en subtareas y ver su progreso. |
 | **Crear calendario para tareas** | Ver las tareas en un calendario según su fecha de creación y de fin. |
 | **Listar estadísticas** | Ver estadísticas del progreso: total, realizadas, pendientes y progreso medio. |

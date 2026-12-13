@@ -25,23 +25,23 @@
                     <form th:action="@{/registro}" th:object="${registroData}" method="post">
 
                         <div class="form-group mb-3">
-                            <label for="email" class="form-label font-weight-bold">Correo electrónico</label>
+                            <label for="email" class="font-weight-bold">Correo electrónico</label>
                             <input type="email" id="email" th:field="*{email}" class="form-control" placeholder="usuario@example.com" required />
                         </div>
 
                         <div class="form-group mb-3">
-                            <label for="nombre" class="form-label font-weight-bold">Nombre completo</label>
+                            <label for="nombre" class="font-weight-bold">Nombre completo</label>
                             <input type="text" id="nombre" th:field="*{nombre}" class="form-control" placeholder="Nombre y Apellidos" />
                         </div>
 
                         <div class="form-group mb-3">
-                            <label for="password" class="form-label font-weight-bold">Contraseña</label>
+                            <label for="password" class="font-weight-bold">Contraseña</label>
                             <input type="password" id="password" th:field="*{password}" class="form-control" required />
                         </div>
 
                         <!-- Selector de fecha corregido con el formato correcto -->
                         <div class="form-group mb-4">
-                            <label for="fechaNacimiento" class="form-label font-weight-bold">Fecha de nacimiento</label>
+                            <label for="fechaNacimiento" class="font-weight-bold">Fecha de nacimiento</label>
                             <input type="date" id="fechaNacimiento" th:field="*{fechaNacimiento}" class="form-control" max="2026-12-31" />
                         </div>
 

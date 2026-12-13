@@ -150,6 +150,16 @@ public class EquipoService {
                 .collect(Collectors.toList());
     }
 
+    // Colaboradores del equipo (historia 017)
+    @Transactional(readOnly = true)
+    public List<UsuarioData> colaboradoresEquipo(Long idEquipo) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        return equipo.getColaboradores().stream()
+                .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
+                .collect(Collectors.toList());
+    }
+
     @Transactional(readOnly = true)
     public List<EquipoData> equiposUsuario(Long idUsuario) {
         Usuario usuario = usuarioRepository.findById(idUsuario)

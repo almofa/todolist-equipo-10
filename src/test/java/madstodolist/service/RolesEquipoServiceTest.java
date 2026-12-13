@@ -99,4 +99,28 @@ public class RolesEquipoServiceTest {
         // Y no se ha añadido ningún colaborador
         assertThat(equipoService.colaboradoresEquipo(e[0])).isEmpty();
     }
+
+    @Test
+    public void elLiderQuitaElRolDeColaborador() {
+        // GIVEN
+        // Ana e Iker son colaboradores del equipo de Nicole
+        Long[] e = crearEquipo();
+        equipoService.hacerColaborador(e[0], e[1], e[2]);
+        equipoService.hacerColaborador(e[0], e[1], e[3]);
+
+        // WHEN
+        // Nicole le quita el rol a Ana
+        equipoService.quitarColaborador(e[0], e[1], e[2]);
+
+        // THEN
+        // Solo queda Iker como colaborador, y Ana sigue siendo miembro del equipo
+        assertThat(equipoService.colaboradoresEquipo(e[0]))
+                .extracting(UsuarioData::getId).containsExactly(e[3]);
+        assertThat(equipoService.usuariosEquipo(e[0]))
+                .extracting(UsuarioData::getId).contains(e[2]);
+        // Un miembro que no es el líder no puede quitar el rol
+        assertThatThrownBy(() -> equipoService.quitarColaborador(e[0], e[2], e[3]))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("Solo el líder");
+    }
 }

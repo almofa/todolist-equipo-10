@@ -167,6 +167,15 @@ public class EquipoService {
         equipo.getColaboradores().add(usuario);
     }
 
+    // El líder quita el rol de colaborador; el usuario sigue siendo miembro (historia 017)
+    @Transactional
+    public void quitarColaborador(Long idEquipo, Long idLider, Long idUsuario) {
+        Equipo equipo = equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        comprobarLiderEquipo(equipo, idLider);
+        equipo.getColaboradores().removeIf(usuario -> usuario.getId().equals(idUsuario));
+    }
+
     // Lanza una excepción si el usuario no es el líder del equipo
     private void comprobarLiderEquipo(Equipo equipo, Long idUsuario) {
         if (equipo.getLider() == null || !equipo.getLider().getId().equals(idUsuario)) {

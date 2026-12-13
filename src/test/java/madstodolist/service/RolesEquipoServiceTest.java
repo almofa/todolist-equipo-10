@@ -167,4 +167,22 @@ public class RolesEquipoServiceTest {
         // Ya no queda ningún colaborador: Ana no está en el equipo e Iker ahora es el líder
         assertThat(equipoService.colaboradoresEquipo(e[0])).isEmpty();
     }
+
+    @Test
+    public void borrarUnEquipoConColaboradoresNoDaError() {
+        // GIVEN
+        // Un equipo con una colaboradora
+        Long[] e = crearEquipo();
+        equipoService.hacerColaborador(e[0], e[1], e[2]);
+
+        // WHEN
+        // Se borra el equipo
+        equipoService.borrarEquipo(e[0]);
+
+        // THEN
+        // El equipo ya no existe y la colaboradora sigue siendo un usuario de la aplicación
+        assertThatThrownBy(() -> equipoService.recuperarEquipo(e[0]))
+                .isInstanceOf(EquipoServiceException.class);
+        assertThat(usuarioService.findById(e[2])).isNotNull();
+    }
 }

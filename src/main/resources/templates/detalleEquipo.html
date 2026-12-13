@@ -112,9 +112,14 @@
                     th:each="tarea : ${tareasEquipo}"
                     th:classappend="${tarea.asignadoId != null and tarea.asignadoId == usuario.id} ? 'list-group-item-primary' : ''">
                     <div>
-                        <span class="tarea-equipo-titulo" th:text="${tarea.titulo}"
-                              th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Título</span>
+                        <!-- El título enlaza al detalle de la tarea, con sus comentarios (historia 010) -->
+                        <a class="tarea-equipo-titulo text-dark" th:text="${tarea.titulo}"
+                           th:href="@{/equipos/{idEquipo}/tareas/{idTarea}(idEquipo=${equipo.id},idTarea=${tarea.id})}"
+                           th:style="${tarea.completada} ? 'text-decoration: line-through; color: #6c757d;' : ''">Título</a>
                         <small class="text-muted ml-2" th:text="${'· creada por ' + tarea.creadorNombre}">· creada por Ana</small>
+                        <span class="badge badge-light border ml-2 num-comentarios" th:if="${tarea.numComentarios > 0}"
+                              th:title="${tarea.numComentarios} + ' comentarios'"
+                              th:text="'💬 ' + ${tarea.numComentarios}">💬 2</span>
                         <span class="badge badge-success ml-2" th:if="${tarea.completada}">Completada</span>
                         <span class="badge badge-primary ml-2 asignada-a-ti"
                               th:if="${tarea.asignadoId != null and tarea.asignadoId == usuario.id}">★ Asignada a ti</span>

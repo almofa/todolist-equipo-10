@@ -301,6 +301,55 @@ public class EquipoController {
         }
     }
 
+    // ===== Comentarios en las tareas de equipo (historia 010) =====
+
+    @GetMapping("/equipos/{idEquipo}/tareas/{idTarea}")
+    public String detalleTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                     @PathVariable("idTarea") Long idTarea,
+                                     Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        TareaEquipoData tarea;
+        try {
+            tarea = tareaEquipoService.tareaEquipo(idTarea, idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            // No es miembro o la tarea no existe: volvemos al equipo con el error arriba
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
+        }
+        // Si la URL indica otro equipo, redirigimos a la URL correcta de la tarea
+        if (!tarea.getEquipoId().equals(idEquipo))
+            return "redirect:/equipos/" + tarea.getEquipoId() + "/tareas/" + idTarea;
+        model.addAttribute("usuario", usuarioService.findById(idUsuario));
+        model.addAttribute("tarea", tarea);
+        model.addAttribute("comentarios", tareaEquipoService.comentariosTareaEquipo(idTarea, idUsuario));
+        return "detalleTareaEquipo";
+    }
+
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/comentarios")
+    public String comentarTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                      @PathVariable("idTarea") Long idTarea,
+                                      @RequestParam(value = "texto", required = false) String texto,
+                                      RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        TareaEquipoData tarea;
+        try {
+            // Primero se comprueba que es miembro y que la tarea existe
+            tarea = tareaEquipoService.tareaEquipo(idTarea, idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
+        }
+        String detalle = "redirect:/equipos/" + tarea.getEquipoId() + "/tareas/" + idTarea + "#comentarios";
+        try {
+            tareaEquipoService.comentarTareaEquipo(idTarea, idUsuario, texto);
+            flash.addFlashAttribute("mensajeComentario", "Comentario añadido");
+        } catch (TareaEquipoServiceException e) {
+            // Texto vacío o demasiado largo: se queda en la página de la tarea con el error
+            flash.addFlashAttribute("errorComentario", e.getMessage());
+        }
+        return detalle;
+    }
+
     // ===== Tablero Kanban del equipo (historia 009) =====
 
     @GetMapping("/equipos/{id}/tablero")

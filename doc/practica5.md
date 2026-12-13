@@ -73,6 +73,11 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **006 IA generativa de tareas** | Generar tareas automáticamente con IA. |
 | **016 Papelera de reciclaje** | Las tareas borradas van a una papelera, desde donde se pueden recuperar o borrar definitivamente. |
 
+**Decisiones técnicas:**
+- La prioridad y la dificultad son columnas de `tareas` con valor por defecto `MEDIA`, para que las tareas que ya existían en producción sigan siendo válidas tras la migración.
+- La papelera es un **borrado lógico**: borrar una tarea solo marca `eliminada = true` y guarda `fecha_eliminacion`. Restaurarla desmarca el campo, y solo «Vaciar papelera» la borra de verdad. Los listados normales ignoran las tareas eliminadas.
+- La IA (`GeneradorTareasIAService`) llama a una API externa con `RestTemplate`. El proveedor (Gemini u OpenAI) se detecta por el prefijo de la clave de API, y si la API falla o no hay clave se usa un analizador local, así que la funcionalidad nunca deja de responder.
+
 ### Etiquetas (Iker)
 
 | Historia | Qué puede hacer el usuario |
@@ -81,6 +86,12 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **013 Etiquetar una tarea** | Poner una o varias etiquetas a cada tarea y verlas en el listado. |
 | **014 Filtrar tareas por etiqueta** | Filtrar el listado por etiqueta, combinándolo con los demás filtros. |
 | **015 Tareas vencidas resaltadas** | Las tareas pendientes con la fecha límite pasada se resaltan como «Vencida». |
+
+**Decisiones técnicas:**
+- Entidad nueva `Etiqueta`, que pertenece a un usuario (cada uno tiene las suyas). La relación con las tareas es `@ManyToMany` con la tabla `tarea_etiqueta`, porque una tarea puede tener varias etiquetas y una etiqueta, varias tareas.
+- Al borrar una etiqueta, antes se quita de todas sus tareas, para que no falle la clave ajena.
+- El filtro por etiqueta se añadió al método de filtrado que ya existía, así que se combina con los filtros de estado, prioridad y dificultad.
+- «Vencida» no se guarda en la base de datos: lo calcula `Tarea.isVencida()` comparando la fecha de fin con la de hoy, y una tarea completada nunca está vencida.
 
 ### Planificación y líder de equipo (Óscar)
 
@@ -92,22 +103,30 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **Crear calendario para tareas** | Ver las tareas en un calendario según su fecha de creación y de fin. |
 | **Listar estadísticas** | Ver estadísticas del progreso: total, realizadas, pendientes y progreso medio. |
 
+**Decisiones técnicas:**
+- El progreso es una columna de `tareas` con valor entre 0 y 100. El propio modelo lo limita a ese rango.
+- Entidad nueva `Subtarea`, unida a su tarea con `cascade = ALL` y `orphanRemoval`. Si una tarea tiene subtareas, su progreso se calcula solo a partir de las completadas, y al llegar al 100 % la tarea se marca como completada.
+- El líder es una relación `@ManyToOne` de `Equipo` con `Usuario` (columna `lider_id`). Solo el líder actual puede transferir el liderazgo, y si sale del equipo pasa a otro miembro.
+- El calendario usa las fechas de inicio y de fin de cada tarea: una tarea aparece en todos los días entre las dos.
+- Las estadísticas se calculan en el servicio a partir de las tareas del usuario, sin guardar nada nuevo en la base de datos.
+
 ## Mejoras técnicas
 
 Además de las historias de usuario, durante el sprint hicimos estas mejoras:
 
 - **Script de migración 1.3.0 → 1.4.0 completo (#88).** El script solo tenía la columna de prioridad. Se completó con todos los cambios del modelo del sprint (dificultad, progreso, fechas, papelera, líder de equipo, subtareas, etiquetas y tareas de equipo), generándolos con Hibernate sobre PostgreSQL, y se probó aplicándolo al backup de la versión 1.3.0 y arrancando la aplicación con el perfil `postgres-prod`. Después, cada historia que cambió el modelo añadió sus cambios al script en su propio PR.
 - **Menú de usuario en «Editar tarea» y «Cambiar contraseña» (#108).** El menú superior aparecía como si no hubiera sesión iniciada porque esas vistas no recibían el usuario. Se detectó al probar a mano las historias en *En prueba* y se corrigió con TDD.
+- **Estilo de la interfaz unificado (#110).** Hoja de estilos común `static/css/app.css` para todas las páginas, con los estilos de los tableros Kanban que antes estaban repetidos en cada plantilla. También se cambiaron las clases de Bootstrap 5 por las de Bootstrap 4, que es la versión que usa el proyecto (por ejemplo, el botón de cerrar de las alertas no funcionaba).
 
 ## Integración continua y tests
 
 - Cada PR a `develop` lanza en GitHub Actions los tests con H2 y con PostgreSQL.
-- Al final del sprint el proyecto tiene **339 tests** automáticos.
+- Al final del sprint el proyecto tiene **352 tests** automáticos.
 - Ningún PR se ha fusionado con los tests en rojo.
 
 ## Evolución de los tableros
 
-El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
+Capturas de los dos tableros en distintos momentos del sprint.
 
 ### Tablero Trello
 
@@ -124,8 +143,7 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 |---|---|---|
 | 1 | 10/12/2026 | ![GitHub 10/12/2026](github_2026-12-10.png) |
 | 2 | 13/12/2026 | ![GitHub 13/12/2026](github_2026-12-13.jpg) |
-| 3 | _pendiente_ | _pendiente_ |
-| 4 | _pendiente_ | _pendiente (al cerrar el sprint)_ |
+| 3 | 13/12/2026 (noche, sprint terminado: todo en *Done*) | ![GitHub 13/12/2026 sprint terminado](github_2026-12-13-final.jpg) |
 
 ## Sesiones de pair programming
 
@@ -199,8 +217,14 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 
 ## Release 1.4.0
 
-- **Script de migración:** `sql/schema-1.3.0-1.4.0.sql`
-- **Esquema de la nueva versión:** _pendiente_ (`sql/schema-1.4.0.sql`)
-- **Copia de seguridad antes de migrar:** _pendiente_
-- **Copia de seguridad después de migrar y probar:** _pendiente_
-- **Imagen Docker:** _pendiente_ (`nicoleepeiro/mads-todolist-equipo10:1.4.0`)
+La versión 1.4.0 se ha publicado con el mismo flujo que la 1.3.0:
+
+1. **Rama `release-1.4.0`** creada desde `develop`, con la versión 1.4.0 en el `pom.xml` y en la página «Acerca de».
+2. **Esquema de la nueva versión** generado por Hibernate sobre PostgreSQL: `sql/schema-1.4.0.sql`.
+3. **Puesta en producción:**
+   1. Copia de seguridad de la base de datos de producción **antes** de migrar: `sql/backup-1.4.0-antes.sql`.
+   2. Aplicación del script de migración `sql/schema-1.3.0-1.4.0.sql`.
+   3. Arranque de la versión 1.4.0 con el perfil `postgres-prod` (Hibernate en modo `validate`, que comprueba que el esquema coincide con el modelo) y prueba de las funcionalidades nuevas añadiendo datos.
+   4. Copia de seguridad **después** de migrar y probar: `sql/backup-1.4.0-despues.sql`.
+4. **Pull request de `release-1.4.0` a `main`**, etiqueta `1.4.0` y release en GitHub. Después, `main` se vuelve a integrar en `develop`.
+5. **Imagen Docker** publicada en Docker Hub: `nicoleepeiro/mads-todolist-equipo10:1.4.0`.

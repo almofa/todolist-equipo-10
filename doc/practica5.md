@@ -79,7 +79,7 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 | **014 Filtrar tareas por etiqueta** | Filtrar el listado por etiqueta, combinándolo con los demás filtros. |
 | **015 Tareas vencidas resaltadas** | Las tareas pendientes con la fecha límite pasada se resaltan como «Vencida». |
 
-### Planificación y equipos (Óscar)
+### Planificación y líder de equipo (Óscar)
 
 | Historia | Qué puede hacer el usuario |
 |---|---|

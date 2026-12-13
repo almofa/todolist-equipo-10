@@ -87,9 +87,10 @@ Hasta ahora los equipos solo tenían miembros. Estas historias los convierten en
 
 ## Mejoras técnicas
 
-Además de las historias de usuario, durante el sprint hicimos esta mejora:
+Además de las historias de usuario, durante el sprint hicimos estas mejoras:
 
 - **Script de migración 1.3.0 → 1.4.0 completo (#88).** El script solo tenía la columna de prioridad. Se completó con todos los cambios del modelo del sprint (dificultad, progreso, fechas, papelera, líder de equipo, subtareas, etiquetas y tareas de equipo), generándolos con Hibernate sobre PostgreSQL, y se probó aplicándolo al backup de la versión 1.3.0 y arrancando la aplicación con el perfil `postgres-prod`. Después, cada historia que cambió el modelo añadió sus cambios al script en su propio PR.
+- **Menú de usuario en «Editar tarea» y «Cambiar contraseña» (#108).** El menú superior aparecía como si no hubiera sesión iniciada porque esas vistas no recibían el usuario. Se detectó al probar a mano las historias en *En prueba* y se corrigió con TDD.
 
 ## Integración continua y tests
 

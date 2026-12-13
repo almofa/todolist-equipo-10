@@ -1,6 +1,6 @@
 # Práctica 5 · Iteraciones Scrum
 
-Equipo 10: Àlex Morell, Iker Roig, Óscar y Nicole Peiró.
+Equipo 10: Àlex Morell, Iker Roig, Óscar y Nicole Manresa.
 
 - Tablero Trello (backlog del producto): https://trello.com/b/eRWzFoCy/todolist-equipo-10
 - Tablero GitHub (backlog del sprint): https://github.com/users/almofa/projects/4

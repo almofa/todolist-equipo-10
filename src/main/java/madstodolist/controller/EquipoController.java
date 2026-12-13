@@ -33,6 +33,8 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Set;
 import java.util.Map;
 
 @Controller
@@ -82,7 +84,13 @@ public class EquipoController {
             boolean esMiembro = miembros.stream().anyMatch(m -> idUsuario.equals(m.getId()));
             model.addAttribute("esMiembro", esMiembro);
             // Solo el líder puede asignar las tareas del equipo (historia 008)
-            model.addAttribute("esLider", idUsuario.equals(equipo.getLiderId()));
+            boolean esLider = idUsuario.equals(equipo.getLiderId());
+            model.addAttribute("esLider", esLider);
+            // Colaboradores del equipo (historia 017): pueden asignar tareas, igual que el líder
+            Set<Long> colaboradoresIds = equipoService.colaboradoresEquipo(idEquipo).stream()
+                    .map(UsuarioData::getId).collect(Collectors.toSet());
+            model.addAttribute("colaboradoresIds", colaboradoresIds);
+            model.addAttribute("puedeAsignar", esLider || colaboradoresIds.contains(idUsuario));
             model.addAttribute("tareasEquipo", esMiembro ? tareasDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
             // Actividad reciente del equipo, también solo para sus miembros (historia 011)
             model.addAttribute("actividadEquipo", esMiembro ? actividadDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
@@ -230,6 +238,37 @@ public class EquipoController {
             flash.addFlashAttribute("error", e.getMessage());
         }
         return "redirect:/equipos/" + idEquipo;
+    }
+
+    // ===== Roles en el equipo: colaboradores (historia 017) =====
+    // Vuelven a la lista de miembros (#miembros-equipo) con su mensaje en "mensajeMiembros" / "errorMiembros"
+
+    @PostMapping("/equipos/{idEquipo}/colaboradores")
+    public String hacerColaborador(@PathVariable("idEquipo") Long idEquipo,
+                                   @RequestParam("usuarioId") Long usuarioId,
+                                   RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            equipoService.hacerColaborador(idEquipo, idUsuario, usuarioId);
+            flash.addFlashAttribute("mensajeMiembros", "Rol de colaborador asignado");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("errorMiembros", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "#miembros-equipo";
+    }
+
+    @PostMapping("/equipos/{idEquipo}/colaboradores/{usuarioId}/quitar")
+    public String quitarColaborador(@PathVariable("idEquipo") Long idEquipo,
+                                    @PathVariable("usuarioId") Long usuarioId,
+                                    RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        try {
+            equipoService.quitarColaborador(idEquipo, idUsuario, usuarioId);
+            flash.addFlashAttribute("mensajeMiembros", "Rol de colaborador quitado");
+        } catch (EquipoServiceException e) {
+            flash.addFlashAttribute("errorMiembros", e.getMessage());
+        }
+        return "redirect:/equipos/" + idEquipo + "#miembros-equipo";
     }
 
     // Las acciones sobre tareas de equipo vuelven a la sección de tareas (#tareas-equipo)

@@ -99,7 +99,9 @@ public class ComentarioTareaEquipoWebTest {
                         containsString("Preparar la base de datos"),
                         containsString("Proyecto Backend"),
                         containsString("Asignada a Ana"),
-                        containsString("Pendiente"))));
+                        containsString("Pendiente"),
+                        // El botón «Volver al equipo» lleva a la sección de tareas del equipo
+                        containsString("href=\"/equipos/" + equipoId + "#tareas-equipo\""))));
     }
 
     // COS 9: si no hay comentarios se indica

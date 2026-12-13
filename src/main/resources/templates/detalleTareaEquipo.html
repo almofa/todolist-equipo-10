@@ -20,7 +20,7 @@
                 <span th:text="${tarea.completada} ? 'Completada' : 'Pendiente'">Pendiente</span>
             </p>
         </div>
-        <a class="btn btn-outline-secondary btn-sm" th:href="@{/equipos/{id}(id=${tarea.equipoId}) + '#tareas-equipo'}">← Volver al equipo</a>
+        <a class="btn btn-outline-secondary btn-sm" th:href="@{'/equipos/' + ${tarea.equipoId} + '#tareas-equipo'}">← Volver al equipo</a>
     </div>
 
     <!-- Comentarios -->

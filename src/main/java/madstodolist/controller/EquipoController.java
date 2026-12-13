@@ -4,6 +4,7 @@ import madstodolist.authentication.ManagerUserSession;
 import madstodolist.controller.exception.EquipoControllerException;
 import madstodolist.controller.exception.UnauthorizedException;
 import madstodolist.controller.exception.UsuarioNoLogeadoException;
+import madstodolist.dto.ActividadEquipoData;
 import madstodolist.dto.EquipoData;
 import madstodolist.dto.TareaEquipoData;
 import madstodolist.dto.UsuarioData;
@@ -83,6 +84,8 @@ public class EquipoController {
             // Solo el líder puede asignar las tareas del equipo (historia 008)
             model.addAttribute("esLider", idUsuario.equals(equipo.getLiderId()));
             model.addAttribute("tareasEquipo", esMiembro ? tareasDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
+            // Actividad reciente del equipo, también solo para sus miembros (historia 011)
+            model.addAttribute("actividadEquipo", esMiembro ? actividadDelEquipo(idEquipo, idUsuario) : Collections.emptyList());
             return "detalleEquipo";
         } catch (EquipoServiceException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -417,6 +420,16 @@ public class EquipoController {
         model.addAttribute("usuario", usuarioService.findById(idUsuario));
         model.addAttribute("tareasPorEquipo", tareasPorEquipo);
         return "misTareasEquipo";
+    }
+
+    // Si no se puede recuperar la actividad, la página del equipo se muestra igual, sin ella
+    private List<ActividadEquipoData> actividadDelEquipo(Long idEquipo, Long idUsuario) {
+        try {
+            return tareaEquipoService.actividadEquipo(idEquipo, idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            logger.warn("No se ha podido cargar la actividad del equipo {}: {}", idEquipo, e.getMessage());
+            return Collections.emptyList();
+        }
     }
 
     // Si no se pueden recuperar las tareas, la página del equipo se muestra igual, sin ellas

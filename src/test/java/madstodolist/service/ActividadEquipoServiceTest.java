@@ -2,6 +2,7 @@ package madstodolist.service;
 
 import madstodolist.dto.ActividadEquipoData;
 import madstodolist.dto.UsuarioData;
+import madstodolist.repository.ActividadEquipoRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -9,6 +10,7 @@ import org.springframework.test.context.jdbc.Sql;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -53,7 +55,7 @@ public class ActividadEquipoServiceTest {
     List<String> textos() {
         return tareaEquipoService.actividadEquipo(equipoId, nicoleId).stream()
                 .map(a -> a.getAutorNombre() + " " + a.getDescripcion())
-                .collect(java.util.stream.Collectors.toList());
+                .collect(Collectors.toList());
     }
 
     @Test
@@ -154,7 +156,7 @@ public class ActividadEquipoServiceTest {
     }
 
     @Autowired
-    madstodolist.repository.ActividadEquipoRepository actividadRepository;
+    ActividadEquipoRepository actividadRepository;
 
     @Test
     public void alBorrarElEquipoSeBorraSuActividad() {

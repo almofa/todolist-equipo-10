@@ -24,6 +24,11 @@ public class TareaEquipo implements Serializable {
 
     private boolean completada = false;
 
+    // Columna del tablero del equipo: PENDIENTE, EN_CURSO o HECHA (historia 009)
+    @NotNull
+    @Column(nullable = false, columnDefinition = "varchar(255) default 'PENDIENTE'")
+    private String estado = "PENDIENTE";
+
     @NotNull
     @ManyToOne
     @JoinColumn(name = "equipo_id")
@@ -59,6 +64,8 @@ public class TareaEquipo implements Serializable {
     public void setTitulo(String titulo) { this.titulo = titulo; }
     public boolean isCompletada() { return completada; }
     public void setCompletada(boolean completada) { this.completada = completada; }
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
     public Equipo getEquipo() { return equipo; }
     public void setEquipo(Equipo equipo) { this.equipo = equipo; }
     public Usuario getCreador() { return creador; }

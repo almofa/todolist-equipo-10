@@ -21,11 +21,15 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import javax.servlet.http.HttpSession;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -344,6 +348,55 @@ public class EquipoController {
             flash.addFlashAttribute("errorComentario", e.getMessage());
         }
         return detalle;
+    }
+
+    // ===== Tablero Kanban del equipo (historia 009) =====
+
+    @GetMapping("/equipos/{id}/tablero")
+    public String tableroEquipo(@PathVariable("id") Long idEquipo, Model model, RedirectAttributes flash) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        List<TareaEquipoData> tareas;
+        try {
+            // tareasEquipo comprueba que el usuario es miembro del equipo
+            tareas = tareaEquipoService.tareasEquipo(idEquipo, idUsuario);
+        } catch (TareaEquipoServiceException e) {
+            flash.addFlashAttribute("errorTareas", e.getMessage());
+            return "redirect:/equipos/" + idEquipo;
+        }
+        // Repartimos las tareas en las tres columnas del tablero
+        Map<String, List<TareaEquipoData>> columnas = new LinkedHashMap<>();
+        columnas.put("PENDIENTE", new ArrayList<>());
+        columnas.put("EN_CURSO", new ArrayList<>());
+        columnas.put("HECHA", new ArrayList<>());
+        for (TareaEquipoData tarea : tareas) {
+            columnas.computeIfAbsent(tarea.getEstado(), k -> new ArrayList<>()).add(tarea);
+        }
+        model.addAttribute("usuario", usuarioService.findById(idUsuario));
+        model.addAttribute("equipo", equipoService.recuperarEquipo(idEquipo));
+        model.addAttribute("columnas", columnas);
+        model.addAttribute("totalTareas", tareas.size());
+        return "tableroEquipo";
+    }
+
+    // Lo llama el JavaScript del tablero al soltar una tarjeta en otra columna
+    @PostMapping("/equipos/{idEquipo}/tareas/{idTarea}/mover")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> moverTareaEquipo(@PathVariable("idEquipo") Long idEquipo,
+                                                                @PathVariable("idTarea") Long idTarea,
+                                                                @RequestParam(value = "columna", required = false) String columna) {
+        Long idUsuario = managerUserSession.comprobarUsuarioLogeado();
+        Map<String, Object> respuesta = new HashMap<>();
+        try {
+            TareaEquipoData tarea = tareaEquipoService.moverTareaEquipo(idTarea, idUsuario, columna);
+            respuesta.put("estado", tarea.getEstado());
+            respuesta.put("completada", tarea.isCompletada());
+            return ResponseEntity.ok(respuesta);
+        } catch (TareaEquipoServiceException e) {
+            respuesta.put("error", e.getMessage());
+            // Columna no válida: 400; no ser miembro o tarea inexistente: 403
+            HttpStatus status = e.getMessage().startsWith("Estado no válido") ? HttpStatus.BAD_REQUEST : HttpStatus.FORBIDDEN;
+            return ResponseEntity.status(status).body(respuesta);
+        }
     }
 
     @GetMapping("/mis-tareas-equipo")

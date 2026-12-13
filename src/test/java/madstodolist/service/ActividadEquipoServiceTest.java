@@ -89,4 +89,20 @@ public class ActividadEquipoServiceTest {
                 "Ana completó la tarea «Diseñar el login»",
                 "Nicole creó la tarea «Diseñar el login»");
     }
+
+    @Test
+    public void asignarQuitarLaAsignacionYComentarQuedanRegistrados() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, anaId);
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Me pongo con ella");
+        tareaEquipoService.asignarTareaEquipo(tareaId, nicoleId, null);
+
+        assertThat(textos()).containsExactly(
+                "Nicole dejó sin asignar la tarea «Diseñar el login»",
+                "Ana comentó la tarea «Diseñar el login»",
+                "Nicole asignó la tarea «Diseñar el login» a Ana",
+                "Nicole creó la tarea «Diseñar el login»");
+    }
 }

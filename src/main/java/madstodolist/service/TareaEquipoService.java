@@ -96,11 +96,15 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData asignarTareaEquipo(Long idTarea, Long idLider, Long idAsignado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarLider(tarea.getEquipo(), idLider);
+        Usuario lider = comprobarLider(tarea.getEquipo(), idLider);
         // idAsignado null significa dejar la tarea sin asignar
         // Solo se puede asignar a un miembro del equipo (comprobarMiembro lanza la excepción si no lo es)
         Usuario asignado = (idAsignado == null) ? null : comprobarMiembro(tarea.getEquipo(), idAsignado);
         tarea.setAsignado(asignado);
+        String titulo = "«" + tarea.getTitulo() + "»";
+        registrarActividad(tarea.getEquipo(), lider, asignado == null
+                ? "dejó sin asignar la tarea " + titulo
+                : "asignó la tarea " + titulo + " a " + nombreVisible(asignado));
         return mapear(tarea);
     }
 
@@ -179,6 +183,7 @@ public class TareaEquipoService {
         Usuario autor = comprobarMiembro(tarea.getEquipo(), idUsuario);
         ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());
         comentarioRepository.save(comentario);
+        registrarActividad(tarea.getEquipo(), autor, "comentó la tarea «" + tarea.getTitulo() + "»");
         return mapearComentario(comentario);
     }
 
@@ -222,10 +227,11 @@ public class TareaEquipoService {
     }
 
     // Lanza una excepción si el usuario no es el líder del equipo
-    private void comprobarLider(Equipo equipo, Long idUsuario) {
+    private Usuario comprobarLider(Equipo equipo, Long idUsuario) {
         Usuario lider = equipo.getLider();
         if (lider == null || !lider.getId().equals(idUsuario))
             throw new TareaEquipoServiceException("Solo el líder del equipo puede realizar esta acción");
+        return lider;
     }
 
     // Nombre del usuario, o su email si no tiene nombre

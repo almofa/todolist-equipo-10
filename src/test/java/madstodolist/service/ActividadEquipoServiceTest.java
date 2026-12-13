@@ -138,4 +138,18 @@ public class ActividadEquipoServiceTest {
 
         assertThat(textos()).containsExactly("Nicole creó la tarea «Diseñar el login»");
     }
+
+    @Test
+    public void unUsuarioQueNoEsMiembroNoVeLaActividad() {
+        crearEquipo();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login");
+
+        assertThatThrownBy(() -> tareaEquipoService.actividadEquipo(equipoId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        assertThatThrownBy(() -> tareaEquipoService.actividadEquipo(999L, nicoleId))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("No existe el equipo");
+    }
 }

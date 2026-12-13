@@ -144,6 +144,7 @@ public class TareaEquipoService {
     // Las 20 acciones más recientes del equipo, de la más reciente a la más antigua
     @Transactional(readOnly = true)
     public List<ActividadEquipoData> actividadEquipo(Long idEquipo, Long idUsuario) {
+        comprobarMiembro(buscarEquipo(idEquipo), idUsuario);
         return actividadRepository.findTop20ByEquipoIdOrderByFechaDescIdDesc(idEquipo).stream()
                 .map(this::mapearActividad)
                 .collect(Collectors.toList());

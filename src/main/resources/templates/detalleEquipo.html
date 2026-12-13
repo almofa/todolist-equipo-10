@@ -131,7 +131,7 @@
                     </div>
                     <div class="d-flex align-items-center">
                         <!-- Solo el líder puede asignar la tarea a un miembro -->
-                        <form th:if="${esLider}" class="form-inline mr-2 form-asignar"
+                        <form th:if="${puedeAsignar}" class="form-inline mr-2 form-asignar"
                               th:action="@{/equipos/{idEquipo}/tareas/{idTarea}/asignar(idEquipo=${equipo.id},idTarea=${tarea.id})}"
                               method="post">
                             <label class="sr-only" th:for="'asignado-' + ${tarea.id}">Asignar a</label>
@@ -192,20 +192,24 @@
         </div>
     </div>
 
-    <!-- Tabla de Miembros -->
-    <div class="card shadow-sm border rounded-3 bg-white">
+    <!-- Tabla de Miembros, con el rol de cada uno (historia 017) -->
+    <div class="card shadow-sm border rounded-3 bg-white" id="miembros-equipo">
         <div class="card-header bg-white py-3 px-4 border-bottom">
             <h5 class="fw-bold mb-0 text-dark">
                 <i class="bi bi-people me-2 text-primary"></i>Miembros del Equipo
             </h5>
         </div>
         <div class="card-body p-0">
+            <div th:if="${mensajeMiembros}" class="alert alert-success py-2 m-3" th:text="${mensajeMiembros}"></div>
+            <div th:if="${errorMiembros}" class="alert alert-danger py-2 m-3" th:text="${errorMiembros}"></div>
             <div class="table-responsive" th:if="${usuarios != null and !usuarios.empty}">
                 <table class="table table-striped table-hover align-middle mb-0">
                     <thead class="table-light">
                     <tr>
                         <th class="ps-4 text-dark" style="width: 15%;">ID Usuario</th>
                         <th class="text-dark">Correo Electrónico</th>
+                        <th class="text-dark">Rol</th>
+                        <th class="text-dark" th:if="${esLider}"></th>
                     </tr>
                     </thead>
                     <tbody>
@@ -214,6 +218,25 @@
                         <td class="text-dark fw-semibold">
                             <i class="bi bi-envelope me-2 text-primary"></i>
                             <span th:text="${usuario.email}">usuario@example.com</span>
+                        </td>
+                        <td class="rol-miembro">
+                            <span th:if="${usuario.id == equipo.liderId}" class="badge badge-primary">Líder</span>
+                            <span th:if="${usuario.id != equipo.liderId and colaboradoresIds.contains(usuario.id)}"
+                                  class="badge badge-info">Colaborador</span>
+                            <span th:if="${usuario.id != equipo.liderId and !colaboradoresIds.contains(usuario.id)}"
+                                  class="badge badge-light">Miembro</span>
+                        </td>
+                        <td th:if="${esLider}" class="text-right pr-4">
+                            <form th:if="${usuario.id != equipo.liderId and !colaboradoresIds.contains(usuario.id)}"
+                                  th:action="@{/equipos/{id}/colaboradores(id=${equipo.id})}" method="post" class="d-inline">
+                                <input type="hidden" name="usuarioId" th:value="${usuario.id}"/>
+                                <button type="submit" class="btn btn-outline-primary btn-sm">Hacer colaborador</button>
+                            </form>
+                            <form th:if="${usuario.id != equipo.liderId and colaboradoresIds.contains(usuario.id)}"
+                                  th:action="@{/equipos/{id}/colaboradores/{u}/quitar(id=${equipo.id},u=${usuario.id})}"
+                                  method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Quitar colaborador</button>
+                            </form>
                         </td>
                     </tr>
                     </tbody>

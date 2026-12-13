@@ -155,9 +155,23 @@ public class EquipoService {
     public void hacerColaborador(Long idEquipo, Long idLider, Long idUsuario) {
         Equipo equipo = equipoRepository.findById(idEquipo)
                 .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        comprobarLiderEquipo(equipo, idLider);
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
+        if (!equipo.getUsuarios().contains(usuario)) {
+            throw new EquipoServiceException("El usuario no pertenece al equipo");
+        }
+        if (usuario.equals(equipo.getLider())) {
+            throw new EquipoServiceException("El usuario ya es el líder del equipo");
+        }
         equipo.getColaboradores().add(usuario);
+    }
+
+    // Lanza una excepción si el usuario no es el líder del equipo
+    private void comprobarLiderEquipo(Equipo equipo, Long idUsuario) {
+        if (equipo.getLider() == null || !equipo.getLider().getId().equals(idUsuario)) {
+            throw new EquipoServiceException("Solo el líder del equipo puede gestionar los colaboradores");
+        }
     }
 
     // Colaboradores del equipo (historia 017)

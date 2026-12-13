@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.jdbc.Sql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Tests de la historia 017: roles en el equipo (colaboradores)
 @SpringBootTest
@@ -73,5 +74,29 @@ public class RolesEquipoServiceTest {
         // Ana es la única colaboradora del equipo
         assertThat(equipoService.colaboradoresEquipo(e[0]))
                 .extracting(UsuarioData::getId).containsExactly(e[2]);
+    }
+
+    @Test
+    public void soloSePuedeHacerColaboradorAUnMiembroQueNoEsElLiderYSoloLoHaceElLider() {
+        // GIVEN
+        // Un equipo con Nicole como líder y Ana e Iker como miembros, y un usuario de fuera
+        Long[] e = crearEquipo();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+
+        // WHEN, THEN
+        // Ana, que no es líder, no puede nombrar colaboradores
+        assertThatThrownBy(() -> equipoService.hacerColaborador(e[0], e[2], e[3]))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("Solo el líder");
+        // No se puede hacer colaborador a alguien que no pertenece al equipo
+        assertThatThrownBy(() -> equipoService.hacerColaborador(e[0], e[1], ajenoId))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        // El líder no puede ser también colaborador
+        assertThatThrownBy(() -> equipoService.hacerColaborador(e[0], e[1], e[1]))
+                .isInstanceOf(EquipoServiceException.class)
+                .hasMessageContaining("ya es el líder");
+        // Y no se ha añadido ningún colaborador
+        assertThat(equipoService.colaboradoresEquipo(e[0])).isEmpty();
     }
 }

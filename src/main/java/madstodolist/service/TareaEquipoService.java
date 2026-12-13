@@ -74,10 +74,12 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData cambiarEstadoTareaEquipo(Long idTarea, Long idUsuario) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         tarea.setCompletada(!tarea.isCompletada());
         // La columna del tablero sigue al botón: completada -> HECHA, pendiente -> PENDIENTE
         tarea.setEstado(tarea.isCompletada() ? "HECHA" : "PENDIENTE");
+        registrarActividad(tarea.getEquipo(), usuario,
+                (tarea.isCompletada() ? "completó" : "reabrió") + " la tarea «" + tarea.getTitulo() + "»");
         return mapear(tarea);
     }
 
@@ -114,11 +116,21 @@ public class TareaEquipoService {
     @Transactional
     public TareaEquipoData moverTareaEquipo(Long idTarea, Long idUsuario, String estado) {
         TareaEquipo tarea = buscarTarea(idTarea);
-        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        Usuario usuario = comprobarMiembro(tarea.getEquipo(), idUsuario);
         estado = normalizarEstado(estado);
+        boolean estabaCompletada = tarea.isCompletada();
         tarea.setEstado(estado);
         // Hecha y completada son lo mismo
         tarea.setCompletada("HECHA".equals(estado));
+        String titulo = "«" + tarea.getTitulo() + "»";
+        String descripcion;
+        if (tarea.isCompletada())
+            descripcion = "completó la tarea " + titulo;
+        else if (estabaCompletada)
+            descripcion = "reabrió la tarea " + titulo;
+        else
+            descripcion = "movió la tarea " + titulo + " a " + ("EN_CURSO".equals(estado) ? "En curso" : "Pendiente");
+        registrarActividad(tarea.getEquipo(), usuario, descripcion);
         return mapear(tarea);
     }
 

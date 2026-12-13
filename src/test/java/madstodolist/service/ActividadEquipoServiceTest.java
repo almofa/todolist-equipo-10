@@ -69,4 +69,24 @@ public class ActividadEquipoServiceTest {
         assertThat(actividad.get(0).getDescripcion()).isEqualTo("creó la tarea «Diseñar el login»");
         assertThat(actividad.get(0).getFecha()).isAfter(antes);
     }
+
+    @Test
+    public void completarReabrirYMoverEnElTableroQuedanRegistrados() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+
+        tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, anaId);           // completar con el botón
+        tareaEquipoService.cambiarEstadoTareaEquipo(tareaId, anaId);           // reabrir con el botón
+        tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "EN_CURSO");    // tablero
+        tareaEquipoService.moverTareaEquipo(tareaId, nicoleId, "HECHA");       // tablero: es completarla
+        tareaEquipoService.moverTareaEquipo(tareaId, anaId, "PENDIENTE");      // tablero: es reabrirla
+
+        assertThat(textos()).containsExactly(
+                "Ana reabrió la tarea «Diseñar el login»",
+                "Nicole completó la tarea «Diseñar el login»",
+                "Nicole movió la tarea «Diseñar el login» a En curso",
+                "Ana reabrió la tarea «Diseñar el login»",
+                "Ana completó la tarea «Diseñar el login»",
+                "Nicole creó la tarea «Diseñar el login»");
+    }
 }

@@ -71,4 +71,24 @@ public class ComentarioTareaEquipoServiceTest {
         assertThat(comentarios).extracting(ComentarioTareaEquipoData::getAutorNombre)
                 .containsExactly("Ana", "Nicole");
     }
+
+    @Test
+    public void noSePuedeComentarConUnTextoVacioODemasiadoLargo() {
+        crearEquipoConTarea();
+        String texto500 = new String(new char[500]).replace('\0', 'a');
+
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "   "))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("vacío");
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(tareaId, anaId, null))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("vacío");
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(tareaId, anaId, texto500 + "a"))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("500");
+
+        // 500 caracteres sí se aceptan, y solo se ha guardado ese
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, texto500);
+        assertThat(tareaEquipoService.comentariosTareaEquipo(tareaId, anaId)).hasSize(1);
+    }
 }

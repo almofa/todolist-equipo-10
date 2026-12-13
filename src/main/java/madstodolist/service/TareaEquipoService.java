@@ -24,6 +24,9 @@ public class TareaEquipoService {
     // Longitud máxima de la columna titulo (varchar(255))
     private static final int MAX_LONGITUD_TITULO = 255;
 
+    // Longitud máxima de un comentario (columna texto varchar(500))
+    private static final int MAX_LONGITUD_COMENTARIO = 500;
+
     @Autowired
     private TareaEquipoRepository tareaEquipoRepository;
 
@@ -100,6 +103,10 @@ public class TareaEquipoService {
 
     @Transactional
     public ComentarioTareaEquipoData comentarTareaEquipo(Long idTarea, Long idUsuario, String texto) {
+        if (texto == null || texto.trim().isEmpty())
+            throw new TareaEquipoServiceException("El comentario no puede estar vacío");
+        if (texto.length() > MAX_LONGITUD_COMENTARIO)
+            throw new TareaEquipoServiceException("El comentario no puede tener más de " + MAX_LONGITUD_COMENTARIO + " caracteres");
         TareaEquipo tarea = buscarTarea(idTarea);
         Usuario autor = usuarioRepository.findById(idUsuario).orElse(null);
         ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());

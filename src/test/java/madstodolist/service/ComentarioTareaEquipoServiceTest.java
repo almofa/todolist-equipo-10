@@ -91,4 +91,26 @@ public class ComentarioTareaEquipoServiceTest {
         tareaEquipoService.comentarTareaEquipo(tareaId, anaId, texto500);
         assertThat(tareaEquipoService.comentariosTareaEquipo(tareaId, anaId)).hasSize(1);
     }
+
+    @Test
+    public void unUsuarioQueNoEsMiembroNoPuedeComentarNiVerLosComentarios() {
+        crearEquipoConTarea();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Comentario interno");
+
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(tareaId, ajenoId, "Intruso"))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        assertThatThrownBy(() -> tareaEquipoService.comentariosTareaEquipo(tareaId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+
+        // Una tarea que no existe
+        assertThatThrownBy(() -> tareaEquipoService.comentarTareaEquipo(999L, anaId, "Hola"))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("No existe la tarea");
+
+        // Solo está el comentario de Ana
+        assertThat(tareaEquipoService.comentariosTareaEquipo(tareaId, anaId)).hasSize(1);
+    }
 }

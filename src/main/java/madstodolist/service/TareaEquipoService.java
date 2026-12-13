@@ -108,7 +108,7 @@ public class TareaEquipoService {
         if (texto.length() > MAX_LONGITUD_COMENTARIO)
             throw new TareaEquipoServiceException("El comentario no puede tener más de " + MAX_LONGITUD_COMENTARIO + " caracteres");
         TareaEquipo tarea = buscarTarea(idTarea);
-        Usuario autor = usuarioRepository.findById(idUsuario).orElse(null);
+        Usuario autor = comprobarMiembro(tarea.getEquipo(), idUsuario);
         ComentarioTareaEquipo comentario = new ComentarioTareaEquipo(tarea, autor, texto, LocalDateTime.now());
         comentarioRepository.save(comentario);
         return mapearComentario(comentario);
@@ -116,6 +116,8 @@ public class TareaEquipoService {
 
     @Transactional(readOnly = true)
     public List<ComentarioTareaEquipoData> comentariosTareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
         return comentarioRepository.findByTareaIdOrderByFechaAscIdAsc(idTarea).stream()
                 .map(this::mapearComentario)
                 .collect(Collectors.toList());

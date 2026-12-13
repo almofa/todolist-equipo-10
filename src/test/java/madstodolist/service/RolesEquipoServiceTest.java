@@ -1,5 +1,6 @@
 package madstodolist.service;
 
+import madstodolist.dto.TareaEquipoData;
 import madstodolist.dto.UsuarioData;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -122,5 +123,30 @@ public class RolesEquipoServiceTest {
         assertThatThrownBy(() -> equipoService.quitarColaborador(e[0], e[2], e[3]))
                 .isInstanceOf(EquipoServiceException.class)
                 .hasMessageContaining("Solo el líder");
+    }
+
+    @Test
+    public void unColaboradorPuedeAsignarTareasYUnMiembroNormalNo() {
+        // GIVEN
+        // Ana es colaboradora del equipo de Nicole, Iker es un miembro normal y hay una tarea sin asignar
+        Long[] e = crearEquipo();
+        equipoService.hacerColaborador(e[0], e[1], e[2]);
+        Long tareaId = tareaEquipoService.crearTareaEquipo(e[0], e[1], "Diseñar el login").getId();
+
+        // WHEN
+        // Ana asigna la tarea a Iker
+        TareaEquipoData tarea = tareaEquipoService.asignarTareaEquipo(tareaId, e[2], e[3]);
+
+        // THEN
+        // La tarea queda asignada a Iker
+        assertThat(tarea.getAsignadoId()).isEqualTo(e[3]);
+        // Pero Iker, que es un miembro normal, no puede asignarla
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, e[3], e[2]))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("Solo el líder o un colaborador");
+        // Y si a Ana le quitan el rol, tampoco puede
+        equipoService.quitarColaborador(e[0], e[1], e[2]);
+        assertThatThrownBy(() -> tareaEquipoService.asignarTareaEquipo(tareaId, e[2], e[2]))
+                .isInstanceOf(TareaEquipoServiceException.class);
     }
 }

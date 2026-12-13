@@ -113,4 +113,28 @@ public class ComentarioTareaEquipoServiceTest {
         // Solo está el comentario de Ana
         assertThat(tareaEquipoService.comentariosTareaEquipo(tareaId, anaId)).hasSize(1);
     }
+
+    @Autowired
+    madstodolist.repository.ComentarioTareaEquipoRepository comentarioRepository;
+
+    @Test
+    public void alBorrarLaTareaOElEquipoSeBorranSusComentarios() {
+        crearEquipoConTarea();
+        Long otraTareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Otra tarea").getId();
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Uno");
+        tareaEquipoService.comentarTareaEquipo(tareaId, nicoleId, "Dos");
+        tareaEquipoService.comentarTareaEquipo(otraTareaId, anaId, "Tres");
+
+        // WHEN: se borra la primera tarea
+        tareaEquipoService.borrarTareaEquipo(tareaId, nicoleId);
+
+        // THEN: solo queda el comentario de la otra tarea
+        assertThat(comentarioRepository.count()).isEqualTo(1);
+
+        // WHEN: se borra el equipo
+        equipoService.borrarEquipo(equipoId);
+
+        // THEN: no queda ningún comentario
+        assertThat(comentarioRepository.count()).isZero();
+    }
 }

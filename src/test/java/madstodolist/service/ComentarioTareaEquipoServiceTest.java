@@ -150,4 +150,24 @@ public class ComentarioTareaEquipoServiceTest {
         assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getId).containsExactly(tareaId, otraTareaId);
         assertThat(tareas).extracting(madstodolist.dto.TareaEquipoData::getNumComentarios).containsExactly(2, 0);
     }
+
+    @Test
+    public void obtenerElDetalleDeUnaTareaSoloSiEresMiembro() {
+        crearEquipoConTarea();
+        Long ajenoId = addUsuario("ajeno@ua", "Ajeno");
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Uno");
+
+        madstodolist.dto.TareaEquipoData tarea = tareaEquipoService.tareaEquipo(tareaId, anaId);
+        assertThat(tarea.getTitulo()).isEqualTo("Preparar la base de datos");
+        assertThat(tarea.getEquipoId()).isEqualTo(equipoId);
+        assertThat(tarea.getEquipoNombre()).isEqualTo("Proyecto 1");
+        assertThat(tarea.getNumComentarios()).isEqualTo(1);
+
+        assertThatThrownBy(() -> tareaEquipoService.tareaEquipo(tareaId, ajenoId))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("no pertenece al equipo");
+        assertThatThrownBy(() -> tareaEquipoService.tareaEquipo(999L, anaId))
+                .isInstanceOf(TareaEquipoServiceException.class)
+                .hasMessageContaining("No existe la tarea");
+    }
 }

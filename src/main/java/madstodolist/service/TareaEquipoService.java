@@ -101,6 +101,14 @@ public class TareaEquipoService {
 
     // ===== Comentarios en las tareas de equipo (historia 010) =====
 
+    // Detalle de una tarea de equipo (solo para los miembros del equipo)
+    @Transactional(readOnly = true)
+    public TareaEquipoData tareaEquipo(Long idTarea, Long idUsuario) {
+        TareaEquipo tarea = buscarTarea(idTarea);
+        comprobarMiembro(tarea.getEquipo(), idUsuario);
+        return mapear(tarea);
+    }
+
     @Transactional
     public ComentarioTareaEquipoData comentarTareaEquipo(Long idTarea, Long idUsuario, String texto) {
         if (texto == null || texto.trim().isEmpty())

@@ -152,4 +152,19 @@ public class ActividadEquipoServiceTest {
                 .isInstanceOf(TareaEquipoServiceException.class)
                 .hasMessageContaining("No existe el equipo");
     }
+
+    @Autowired
+    madstodolist.repository.ActividadEquipoRepository actividadRepository;
+
+    @Test
+    public void alBorrarElEquipoSeBorraSuActividad() {
+        crearEquipo();
+        Long tareaId = tareaEquipoService.crearTareaEquipo(equipoId, nicoleId, "Diseñar el login").getId();
+        tareaEquipoService.comentarTareaEquipo(tareaId, anaId, "Hola");
+        assertThat(actividadRepository.count()).isEqualTo(2);
+
+        equipoService.borrarEquipo(equipoId);
+
+        assertThat(actividadRepository.count()).isZero();
+    }
 }

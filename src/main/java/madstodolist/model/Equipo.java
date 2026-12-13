@@ -32,6 +32,10 @@ public class Equipo implements Serializable {
     @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<TareaEquipo> tareas = new ArrayList<>();
 
+    // Actividad reciente del equipo (historia 011). Se borra con el equipo.
+    @OneToMany(mappedBy = "equipo", cascade = CascadeType.REMOVE, orphanRemoval = true)
+    private List<ActividadEquipo> actividades = new ArrayList<>();
+
     public Equipo() {}
     // Constructor mínimo que recibe el nombre
     public Equipo(String nombre) {
@@ -66,6 +70,10 @@ public class Equipo implements Serializable {
     public List<TareaEquipo> getTareas() {
         return tareas;
     }
+    public List<ActividadEquipo> getActividades() {
+        return actividades;
+    }
+
 
     //método helper para obtener los usuarios del equipo
     public Set<Usuario> getUsuarios() {

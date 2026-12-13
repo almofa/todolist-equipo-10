@@ -70,11 +70,12 @@ ALTER TABLE ONLY public.tarea_etiqueta
 ALTER TABLE ONLY public.tarea_etiqueta
     ADD CONSTRAINT fkkwt3iaarfhys9d7ebsk14suyj FOREIGN KEY (tarea_id) REFERENCES public.tareas(id);
 
--- ===== Tareas de equipo (007) y su asignación a un miembro (008) =====
+-- ===== Tareas de equipo (007), su asignación a un miembro (008) y su columna del tablero (009) =====
 
 CREATE TABLE public.tareas_equipo (
     id bigint NOT NULL,
     completada boolean NOT NULL,
+    estado character varying(255) DEFAULT 'PENDIENTE'::character varying NOT NULL,
     titulo character varying(255) NOT NULL,
     asignado_id bigint,
     creador_id bigint NOT NULL,

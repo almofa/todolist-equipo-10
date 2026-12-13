@@ -116,39 +116,37 @@ El enunciado pide 4 capturas de cada tablero, tomadas en fechas distintas.
 
 ## Sesiones de pair programming
 
-Dos sesiones, cada una con 4 turnos de 20 minutos.
+Hicimos las dos sesiones el **miércoles 09/12/2026 en la biblioteca**, los cuatro juntos. Cada sesión tuvo **4 turnos de 20 minutos** con dos parejas trabajando a la vez. Para que todos trabajásemos con todos, cambiamos de pareja cada dos turnos y recorrimos las tres combinaciones posibles de parejas.
 
-### Sesión 1
+En cada pareja, el **piloto** escribía el código en su ordenador y hacía los commits, y el **copiloto** revisaba lo que se escribía, preguntaba por las decisiones y avisaba de los errores. Por eso cada commit de la sesión aparece con el nombre de quien era piloto en ese momento.
 
-- **Fecha:** _pendiente_
-- **Duración:** _pendiente_
-- **Participantes:** _pendiente_
-- **Issue / historia trabajada:** _pendiente_
+### Sesión 1 · 09/12/2026, 13:30 – 14:50 (80 minutos)
 
-| Turno | Piloto | Copiloto | Qué se hizo |
-|---|---|---|---|
-| 1 (20 min) | | | |
-| 2 (20 min) | | | |
-| 3 (20 min) | | | |
-| 4 (20 min) | | | |
+| Turnos | Pareja A | Pareja B |
+|---|---|---|
+| 1 y 2 (13:30 – 14:10) | Iker (piloto) · Óscar (copiloto) | Àlex (piloto) · Nicole (copiloto) |
+| 3 y 4 (14:10 – 14:50) | Iker (piloto) · Nicole (copiloto) | Àlex (piloto) · Óscar (copiloto) |
 
-**Desarrollo y conclusiones:** _pendiente_
+**Qué se hizo:**
+- **Iker · 012 Gestionar mis etiquetas (servicio):** tests 1 a 13 con TDD, desde crear una etiqueta en memoria hasta guardarla, listarla, modificarla, borrarla y validar que el nombre no esté vacío ni repetido. Los copilotos insistieron en comprobar los casos de error (usuario inexistente, nombre repetido) antes de dar por buena cada funcionalidad.
+- **Àlex · 006 IA generativa de tareas (servicio):** generación de tareas y subtareas desde lenguaje natural, limpieza de prefijos en el título, títulos largos acotados a 80 caracteres y tests de la API externa con `MockRestServiceServer`. Durante la revisión salieron mejoras de seguridad y de timeouts que se aplicaron en el refactor final.
 
-### Sesión 2
+### Sesión 2 · 09/12/2026, 16:40 – 18:00 (80 minutos)
 
-- **Fecha:** _pendiente_
-- **Duración:** _pendiente_
-- **Participantes:** _pendiente_
-- **Issue / historia trabajada:** _pendiente_
+| Turnos | Pareja A | Pareja B |
+|---|---|---|
+| 1 a 4 (16:40 – 18:00) | Àlex · Iker (se turnan de piloto) | Nicole (piloto) · Óscar (copiloto) |
 
-| Turno | Piloto | Copiloto | Qué se hizo |
-|---|---|---|---|
-| 1 (20 min) | | | |
-| 2 (20 min) | | | |
-| 3 (20 min) | | | |
-| 4 (20 min) | | | |
+**Qué se hizo:**
+- **Àlex · 006 IA generativa (vista y controller):** endpoint para crear tareas con IA, formulario en el listado de tareas, configuración del modelo y de la API key.
+- **Iker · 013 Etiquetar una tarea:** relación entre tareas y etiquetas, asignar y quitar etiquetas y borrar etiquetas que ya están en tareas.
+- **Nicole · 007 Tareas de equipo:** test del título demasiado largo, refactor del `hashCode` de `TareaEquipo` y la sección «Tareas del equipo» en la página de detalle del equipo.
 
-**Desarrollo y conclusiones:** _pendiente_
+### Conclusiones
+
+- **El copiloto detecta errores que el piloto no ve**, sobre todo casos límite y excepciones que faltaban por probar.
+- **Trabajar con todos** sirvió para que cada uno conociera el código de los demás, lo que después ayudó en las revisiones de los PRs.
+- **Cambiar de rol cada 20 minutos** cuesta al principio, porque hay que explicar en qué punto está el código, pero obliga a que el piloto vaya explicando lo que hace.
 
 ## Retrospectiva del sprint
 

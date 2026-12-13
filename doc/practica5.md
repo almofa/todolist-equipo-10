@@ -40,7 +40,7 @@ Hemos seguido el flujo de trabajo de la práctica 4, organizado como un sprint d
 
 ## Nuevas funcionalidades
 
-### Épica «Trabajo en equipo» (Nicole)
+### Trabajo en equipo (Nicole)
 
 Hasta ahora los equipos solo tenían miembros. Esta épica los convierte en un espacio de trabajo compartido.
 
@@ -87,10 +87,9 @@ Hasta ahora los equipos solo tenían miembros. Esta épica los convierte en un e
 
 ## Mejoras técnicas
 
-Además de las historias de usuario, durante el sprint hicimos estas mejoras:
+Además de las historias de usuario, durante el sprint hicimos esta mejora:
 
 - **Script de migración 1.3.0 → 1.4.0 completo (#88).** El script solo tenía la columna de prioridad. Se completó con todos los cambios del modelo del sprint (dificultad, progreso, fechas, papelera, líder de equipo, subtareas, etiquetas y tareas de equipo), generándolos con Hibernate sobre PostgreSQL, y se probó aplicándolo al backup de la versión 1.3.0 y arrancando la aplicación con el perfil `postgres-prod`. Después, cada historia que cambió el modelo añadió sus cambios al script en su propio PR.
-- **Menú de usuario en «Editar tarea» y «Cambiar contraseña» (#108).** El menú superior aparecía como si no hubiera sesión iniciada porque esas vistas no recibían el usuario. Se detectó al probar a mano las historias en *En prueba* y se corrigió con TDD.
 
 ## Integración continua y tests
 
@@ -159,8 +158,8 @@ En cada pareja, el **piloto** escribía el código y el **copiloto** revisaba lo
 
 ## Retrospectiva del sprint
 
-- **Fecha:** 12/12/2026
-- **Lugar:** clase de prácticas
+- **Fecha:** 11/12/2026
+- **Lugar:** sala de estudio
 - **Duración:** 20 minutos
 - **Participantes:** Àlex, Iker, Óscar y Nicole
 
@@ -179,7 +178,6 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 - **El script de migración se quedó atrás.** Hasta el 11/12 solo tenía la columna de prioridad; faltaban casi todos los cambios del sprint y la 1.4.0 no habría arrancado en producción. Lo mismo nos pasó con `completada` en la 1.3.0.
 - **Algunos PRs se fusionaron sin aprobación.** Saltarse la revisión es justo lo que permite que pasen errores.
 - **Las pruebas manuales se acumularon en «En prueba».** Varias historias estuvieron días esperando a que alguien las probara con PostgreSQL.
-- **Las etiquetas de puntos no siempre se pusieron al crear la tarjeta**, y así no se veía bien si el reparto entre el equipo era equilibrado.
 - **Las revisiones a veces tardaban** y bloqueaban al que tenía que seguir con el siguiente issue de su historia.
 - **Conflictos al fusionar** cuando dos historias tocaban la misma página o el mismo servicio.
 
@@ -188,9 +186,8 @@ Repasamos el sprint entre los cuatro: cada uno comentó qué le había funcionad
 1. **Cada PR que cambie el modelo actualiza también `sql/schema-1.3.0-1.4.0.sql`.** Quien lo revisa lo comprueba.
 2. **Nadie fusiona un PR sin al menos una aprobación**, aunque los tests estén en verde.
 3. **Cuando una historia llega a «En prueba», otro miembro la prueba en uno o dos días** y la pasa a *Terminadas* o abre un issue de bug.
-4. **Poner los puntos a cada historia antes de pasarla a «En marcha».**
-5. **Revisar los PRs en cuanto se pide la revisión** y avisar por el grupo cuando uno bloquea a otro.
-6. **Traer `develop` a la rama antes de abrir el PR** para resolver los conflictos en local.
+4. **Revisar los PRs en cuanto se pide la revisión** y avisar por el grupo cuando uno bloquea a otro.
+5. **Traer `develop` a la rama antes de abrir el PR** para resolver los conflictos en local.
 
 ## Release 1.4.0
 

@@ -156,8 +156,7 @@ public class EquipoService {
     // El líder hace colaborador a un miembro del equipo (historia 017)
     @Transactional
     public void hacerColaborador(Long idEquipo, Long idLider, Long idUsuario) {
-        Equipo equipo = equipoRepository.findById(idEquipo)
-                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        Equipo equipo = buscarEquipo(idEquipo);
         comprobarLiderEquipo(equipo, idLider);
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new EquipoServiceException("Usuario no encontrado"));
@@ -173,10 +172,14 @@ public class EquipoService {
     // El líder quita el rol de colaborador; el usuario sigue siendo miembro (historia 017)
     @Transactional
     public void quitarColaborador(Long idEquipo, Long idLider, Long idUsuario) {
-        Equipo equipo = equipoRepository.findById(idEquipo)
-                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        Equipo equipo = buscarEquipo(idEquipo);
         comprobarLiderEquipo(equipo, idLider);
         equipo.getColaboradores().removeIf(usuario -> usuario.getId().equals(idUsuario));
+    }
+
+    private Equipo buscarEquipo(Long idEquipo) {
+        return equipoRepository.findById(idEquipo)
+                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
     }
 
     // Lanza una excepción si el usuario no es el líder del equipo
@@ -189,8 +192,7 @@ public class EquipoService {
     // Colaboradores del equipo (historia 017)
     @Transactional(readOnly = true)
     public List<UsuarioData> colaboradoresEquipo(Long idEquipo) {
-        Equipo equipo = equipoRepository.findById(idEquipo)
-                .orElseThrow(() -> new EquipoServiceException("Equipo no encontrado"));
+        Equipo equipo = buscarEquipo(idEquipo);
         return equipo.getColaboradores().stream()
                 .map(usuario -> modelMapper.map(usuario, UsuarioData.class))
                 .collect(Collectors.toList());

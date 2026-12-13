@@ -1,11 +1,14 @@
 package madstodolist.service;
 
+import madstodolist.dto.ActividadEquipoData;
 import madstodolist.dto.ComentarioTareaEquipoData;
 import madstodolist.dto.TareaEquipoData;
+import madstodolist.model.ActividadEquipo;
 import madstodolist.model.ComentarioTareaEquipo;
 import madstodolist.model.Equipo;
 import madstodolist.model.TareaEquipo;
 import madstodolist.model.Usuario;
+import madstodolist.repository.ActividadEquipoRepository;
 import madstodolist.repository.ComentarioTareaEquipoRepository;
 import madstodolist.repository.EquipoRepository;
 import madstodolist.repository.TareaEquipoRepository;
@@ -42,6 +45,9 @@ public class TareaEquipoService {
     @Autowired
     private ComentarioTareaEquipoRepository comentarioRepository;
 
+    @Autowired
+    private ActividadEquipoRepository actividadRepository;
+
     @Transactional
     public TareaEquipoData crearTareaEquipo(Long idEquipo, Long idUsuario, String titulo) {
         Equipo equipo = buscarEquipo(idEquipo);
@@ -52,6 +58,7 @@ public class TareaEquipoService {
             throw new TareaEquipoServiceException("El título no puede tener más de " + MAX_LONGITUD_TITULO + " caracteres");
         TareaEquipo tarea = new TareaEquipo(equipo, usuario, titulo);
         tareaEquipoRepository.save(tarea);
+        registrarActividad(equipo, usuario, "creó la tarea «" + titulo + "»");
         return mapear(tarea);
     }
 
@@ -113,6 +120,31 @@ public class TareaEquipoService {
         // Hecha y completada son lo mismo
         tarea.setCompletada("HECHA".equals(estado));
         return mapear(tarea);
+    }
+
+    // ===== Actividad reciente del equipo (historia 011) =====
+
+    // Las 20 acciones más recientes del equipo, de la más reciente a la más antigua
+    @Transactional(readOnly = true)
+    public List<ActividadEquipoData> actividadEquipo(Long idEquipo, Long idUsuario) {
+        return actividadRepository.findTop20ByEquipoIdOrderByFechaDescIdDesc(idEquipo).stream()
+                .map(this::mapearActividad)
+                .collect(Collectors.toList());
+    }
+
+    // Se llama al final de cada acción, cuando ya se ha comprobado que es válida
+    private void registrarActividad(Equipo equipo, Usuario autor, String descripcion) {
+        actividadRepository.save(new ActividadEquipo(equipo, autor, descripcion, LocalDateTime.now()));
+    }
+
+    private ActividadEquipoData mapearActividad(ActividadEquipo actividad) {
+        ActividadEquipoData data = new ActividadEquipoData();
+        data.setId(actividad.getId());
+        data.setDescripcion(actividad.getDescripcion());
+        data.setFecha(actividad.getFecha());
+        data.setAutorId(actividad.getAutor().getId());
+        data.setAutorNombre(nombreVisible(actividad.getAutor()));
+        return data;
     }
 
     // ===== Comentarios en las tareas de equipo (historia 010) =====

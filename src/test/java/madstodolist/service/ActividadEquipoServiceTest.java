@@ -1,0 +1,72 @@
+package madstodolist.service;
+
+import madstodolist.dto.ActividadEquipoData;
+import madstodolist.dto.UsuarioData;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.jdbc.Sql;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// Tests de la historia 011: actividad reciente del equipo
+@SpringBootTest
+@Sql(scripts = "/clean-db.sql")
+public class ActividadEquipoServiceTest {
+
+    @Autowired
+    TareaEquipoService tareaEquipoService;
+
+    @Autowired
+    EquipoService equipoService;
+
+    @Autowired
+    UsuarioService usuarioService;
+
+    private Long nicoleId;   // líder
+    private Long anaId;
+    private Long equipoId;
+
+    Long addUsuario(String email, String nombre) {
+        UsuarioData usuario = new UsuarioData();
+        usuario.setEmail(email);
+        usuario.setNombre(nombre);
+        usuario.setPassword("123");
+        return usuarioService.registrar(usuario).getId();
+    }
+
+    // Equipo con Nicole (líder) y Ana como miembros, sin tareas
+    void crearEquipo() {
+        nicoleId = addUsuario("nicole@ua", "Nicole");
+        anaId = addUsuario("ana@ua", "Ana");
+        equipoId = equipoService.crearEquipo("Proyecto 1").getId();
+        equipoService.añadirUsuarioAEquipo(equipoId, nicoleId);
+        equipoService.añadirUsuarioAEquipo(equipoId, anaId);
+        equipoService.asignarLiderInicial(equipoId, nicoleId);
+    }
+
+    // Textos de la actividad ("Autor descripción"), de la más reciente a la más antigua
+    List<String> textos() {
+        return tareaEquipoService.actividadEquipo(equipoId, nicoleId).stream()
+                .map(a -> a.getAutorNombre() + " " + a.getDescripcion())
+                .collect(java.util.stream.Collectors.toList());
+    }
+
+    @Test
+    public void crearUnaTareaQuedaRegistradoEnLaActividad() {
+        crearEquipo();
+        LocalDateTime antes = LocalDateTime.now().minusSeconds(1);
+
+        tareaEquipoService.crearTareaEquipo(equipoId, anaId, "Diseñar el login");
+
+        List<ActividadEquipoData> actividad = tareaEquipoService.actividadEquipo(equipoId, nicoleId);
+        assertThat(actividad).hasSize(1);
+        assertThat(actividad.get(0).getAutorNombre()).isEqualTo("Ana");
+        assertThat(actividad.get(0).getDescripcion()).isEqualTo("creó la tarea «Diseñar el login»");
+        assertThat(actividad.get(0).getFecha()).isAfter(antes);
+    }
+}
